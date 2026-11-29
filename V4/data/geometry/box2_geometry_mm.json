@@ -1,0 +1,1382 @@
+{
+  "schema_version": "1.0",
+  "rack_id": "rack_10x10_125mm_box2_gap65mm",
+  "units": "mm",
+  "coordinate_frame": {
+    "frame_id": "rack",
+    "origin": "top-left corner of box 1 slot A1; shared frame for both boxes",
+    "axis_x": "downwards along rows A,B,C,D,E,F,G,H,J,K",
+    "axis_y": "rightwards along columns 1..10",
+    "axis_z": "upwards from the rack grid upper surface",
+    "slot_plane_z_mm": 0.0,
+    "description": "Box 2 is expressed in the existing box 1 rack frame. Positive Y points from box 1 toward box 2. ArUco ID 4 is physically on box 1. Coordinates contain no robot-base or hand-eye calibration.",
+    "reference_box_id": 1,
+    "represented_box_id": 2,
+    "relative_placement": {
+      "reference_box_id": 1,
+      "reference_geometry_path": "/home/danny/TubesPickAndPlace/V4/data/geometry/box1_geometry_mm.json",
+      "reference_geometry_sha256": "7307e650912f4a7537e49fc0b1391b2709ef9b33e4cc5869ed0632b0a750c0d2",
+      "edge_gap_mm": 65.0,
+      "edge_gap_definition": "Box 1 slot-area right edge to box 2 slot-area left edge, excluding box rims and lids",
+      "box2_origin_in_box1_mm": [
+        0.0,
+        190.0,
+        0.0
+      ],
+      "R_box2_to_box1": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "confirmed_by_operator": [
+        "same orientation and parallel",
+        "A-row front edges aligned",
+        "grid upper surfaces at equal height"
+      ],
+      "confirmation_date": "2026-10-15",
+      "requires_fixed_relative_placement": true,
+      "marker_physically_attached_to_box_id": 1,
+      "marker_ids_used": [
+        4
+      ],
+      "independent_physical_box2_marker": false
+    }
+  },
+  "rack": {
+    "row_count": 10,
+    "column_count": 10,
+    "slot_count": 100,
+    "row_labels": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "J",
+      "K"
+    ],
+    "column_labels": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "slot_width_mm": 12.095,
+    "tube_mouth_height_mm": 15.0,
+    "slot_pitch_x_mm": 12.545,
+    "slot_pitch_y_mm": 12.545,
+    "total_width_x_mm": 125.0,
+    "total_width_y_mm": 125.0,
+    "a1_center_mm": [
+      6.0475,
+      196.0475,
+      0.0
+    ],
+    "k10_center_mm": [
+      118.9525,
+      308.9525,
+      0.0
+    ],
+    "outer_bounds_mm": {
+      "x_min": 0.0,
+      "x_max": 125.0,
+      "y_min": 190.0,
+      "y_max": 315.0,
+      "z": 0.0
+    },
+    "local_origin_in_shared_frame_mm": [
+      0.0,
+      190.0,
+      0.0
+    ]
+  },
+  "aruco": {
+    "marker_id": 4,
+    "dictionary": "DICT_4X4_50",
+    "marker_size_mm": 52.5,
+    "plane_z_mm": -35.0,
+    "physical_top_right_corner_mm": [
+      -13.75,
+      -46.25,
+      -35.0
+    ],
+    "corners_rack_frame_mm": {
+      "top_left": [
+        -13.75,
+        -98.75,
+        -35.0
+      ],
+      "top_right": [
+        -13.75,
+        -46.25,
+        -35.0
+      ],
+      "bottom_right": [
+        38.75,
+        -46.25,
+        -35.0
+      ],
+      "bottom_left": [
+        38.75,
+        -98.75,
+        -35.0
+      ]
+    },
+    "object_points_opencv_mm": [
+      [
+        38.75,
+        -46.25,
+        -35.0
+      ],
+      [
+        38.75,
+        -98.75,
+        -35.0
+      ],
+      [
+        -13.75,
+        -98.75,
+        -35.0
+      ],
+      [
+        -13.75,
+        -46.25,
+        -35.0
+      ]
+    ],
+    "opencv_order_physical_corner_names": [
+      "bottom_right",
+      "bottom_left",
+      "top_left",
+      "top_right"
+    ],
+    "opencv_order_note": "For the marker orientation in the supplied photograph, cv2.aruco detection returns corners in canonical marker order which map to physical rack corners BR, BL, TL, TR. Confirm same mounting orientation on the actual rack; change this correspondence if physically rotated.",
+    "marker_size_definition": "Physical side length of the outer black ArUco code square, excluding the white mounting surround.",
+    "mounted_on_box_id": 1,
+    "reference_note": "The existing marker on box 1 provides the shared frame. Its metric corners are unchanged; only the box 2 slot coordinates are translated."
+  },
+  "slots": [
+    {
+      "slot_id": "A1",
+      "row": "A",
+      "column": 1,
+      "row_index": 0,
+      "column_index": 0,
+      "center_mm": [
+        6.0475,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "A2",
+      "row": "A",
+      "column": 2,
+      "row_index": 0,
+      "column_index": 1,
+      "center_mm": [
+        6.0475,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "A3",
+      "row": "A",
+      "column": 3,
+      "row_index": 0,
+      "column_index": 2,
+      "center_mm": [
+        6.0475,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "A4",
+      "row": "A",
+      "column": 4,
+      "row_index": 0,
+      "column_index": 3,
+      "center_mm": [
+        6.0475,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "A5",
+      "row": "A",
+      "column": 5,
+      "row_index": 0,
+      "column_index": 4,
+      "center_mm": [
+        6.0475,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "A6",
+      "row": "A",
+      "column": 6,
+      "row_index": 0,
+      "column_index": 5,
+      "center_mm": [
+        6.0475,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "A7",
+      "row": "A",
+      "column": 7,
+      "row_index": 0,
+      "column_index": 6,
+      "center_mm": [
+        6.0475,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "A8",
+      "row": "A",
+      "column": 8,
+      "row_index": 0,
+      "column_index": 7,
+      "center_mm": [
+        6.0475,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "A9",
+      "row": "A",
+      "column": 9,
+      "row_index": 0,
+      "column_index": 8,
+      "center_mm": [
+        6.0475,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "A10",
+      "row": "A",
+      "column": 10,
+      "row_index": 0,
+      "column_index": 9,
+      "center_mm": [
+        6.0475,
+        308.9525,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B1",
+      "row": "B",
+      "column": 1,
+      "row_index": 1,
+      "column_index": 0,
+      "center_mm": [
+        18.5925,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B2",
+      "row": "B",
+      "column": 2,
+      "row_index": 1,
+      "column_index": 1,
+      "center_mm": [
+        18.5925,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B3",
+      "row": "B",
+      "column": 3,
+      "row_index": 1,
+      "column_index": 2,
+      "center_mm": [
+        18.5925,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B4",
+      "row": "B",
+      "column": 4,
+      "row_index": 1,
+      "column_index": 3,
+      "center_mm": [
+        18.5925,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B5",
+      "row": "B",
+      "column": 5,
+      "row_index": 1,
+      "column_index": 4,
+      "center_mm": [
+        18.5925,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B6",
+      "row": "B",
+      "column": 6,
+      "row_index": 1,
+      "column_index": 5,
+      "center_mm": [
+        18.5925,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B7",
+      "row": "B",
+      "column": 7,
+      "row_index": 1,
+      "column_index": 6,
+      "center_mm": [
+        18.5925,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B8",
+      "row": "B",
+      "column": 8,
+      "row_index": 1,
+      "column_index": 7,
+      "center_mm": [
+        18.5925,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B9",
+      "row": "B",
+      "column": 9,
+      "row_index": 1,
+      "column_index": 8,
+      "center_mm": [
+        18.5925,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "B10",
+      "row": "B",
+      "column": 10,
+      "row_index": 1,
+      "column_index": 9,
+      "center_mm": [
+        18.5925,
+        308.9525,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C1",
+      "row": "C",
+      "column": 1,
+      "row_index": 2,
+      "column_index": 0,
+      "center_mm": [
+        31.1375,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C2",
+      "row": "C",
+      "column": 2,
+      "row_index": 2,
+      "column_index": 1,
+      "center_mm": [
+        31.1375,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C3",
+      "row": "C",
+      "column": 3,
+      "row_index": 2,
+      "column_index": 2,
+      "center_mm": [
+        31.1375,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C4",
+      "row": "C",
+      "column": 4,
+      "row_index": 2,
+      "column_index": 3,
+      "center_mm": [
+        31.1375,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C5",
+      "row": "C",
+      "column": 5,
+      "row_index": 2,
+      "column_index": 4,
+      "center_mm": [
+        31.1375,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C6",
+      "row": "C",
+      "column": 6,
+      "row_index": 2,
+      "column_index": 5,
+      "center_mm": [
+        31.1375,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C7",
+      "row": "C",
+      "column": 7,
+      "row_index": 2,
+      "column_index": 6,
+      "center_mm": [
+        31.1375,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C8",
+      "row": "C",
+      "column": 8,
+      "row_index": 2,
+      "column_index": 7,
+      "center_mm": [
+        31.1375,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C9",
+      "row": "C",
+      "column": 9,
+      "row_index": 2,
+      "column_index": 8,
+      "center_mm": [
+        31.1375,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "C10",
+      "row": "C",
+      "column": 10,
+      "row_index": 2,
+      "column_index": 9,
+      "center_mm": [
+        31.1375,
+        308.9525,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D1",
+      "row": "D",
+      "column": 1,
+      "row_index": 3,
+      "column_index": 0,
+      "center_mm": [
+        43.6825,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D2",
+      "row": "D",
+      "column": 2,
+      "row_index": 3,
+      "column_index": 1,
+      "center_mm": [
+        43.6825,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D3",
+      "row": "D",
+      "column": 3,
+      "row_index": 3,
+      "column_index": 2,
+      "center_mm": [
+        43.6825,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D4",
+      "row": "D",
+      "column": 4,
+      "row_index": 3,
+      "column_index": 3,
+      "center_mm": [
+        43.6825,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D5",
+      "row": "D",
+      "column": 5,
+      "row_index": 3,
+      "column_index": 4,
+      "center_mm": [
+        43.6825,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D6",
+      "row": "D",
+      "column": 6,
+      "row_index": 3,
+      "column_index": 5,
+      "center_mm": [
+        43.6825,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D7",
+      "row": "D",
+      "column": 7,
+      "row_index": 3,
+      "column_index": 6,
+      "center_mm": [
+        43.6825,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D8",
+      "row": "D",
+      "column": 8,
+      "row_index": 3,
+      "column_index": 7,
+      "center_mm": [
+        43.6825,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D9",
+      "row": "D",
+      "column": 9,
+      "row_index": 3,
+      "column_index": 8,
+      "center_mm": [
+        43.6825,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "D10",
+      "row": "D",
+      "column": 10,
+      "row_index": 3,
+      "column_index": 9,
+      "center_mm": [
+        43.6825,
+        308.9525,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E1",
+      "row": "E",
+      "column": 1,
+      "row_index": 4,
+      "column_index": 0,
+      "center_mm": [
+        56.2275,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E2",
+      "row": "E",
+      "column": 2,
+      "row_index": 4,
+      "column_index": 1,
+      "center_mm": [
+        56.2275,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E3",
+      "row": "E",
+      "column": 3,
+      "row_index": 4,
+      "column_index": 2,
+      "center_mm": [
+        56.2275,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E4",
+      "row": "E",
+      "column": 4,
+      "row_index": 4,
+      "column_index": 3,
+      "center_mm": [
+        56.2275,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E5",
+      "row": "E",
+      "column": 5,
+      "row_index": 4,
+      "column_index": 4,
+      "center_mm": [
+        56.2275,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E6",
+      "row": "E",
+      "column": 6,
+      "row_index": 4,
+      "column_index": 5,
+      "center_mm": [
+        56.2275,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E7",
+      "row": "E",
+      "column": 7,
+      "row_index": 4,
+      "column_index": 6,
+      "center_mm": [
+        56.2275,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E8",
+      "row": "E",
+      "column": 8,
+      "row_index": 4,
+      "column_index": 7,
+      "center_mm": [
+        56.2275,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E9",
+      "row": "E",
+      "column": 9,
+      "row_index": 4,
+      "column_index": 8,
+      "center_mm": [
+        56.2275,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "E10",
+      "row": "E",
+      "column": 10,
+      "row_index": 4,
+      "column_index": 9,
+      "center_mm": [
+        56.2275,
+        308.9525,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F1",
+      "row": "F",
+      "column": 1,
+      "row_index": 5,
+      "column_index": 0,
+      "center_mm": [
+        68.7725,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F2",
+      "row": "F",
+      "column": 2,
+      "row_index": 5,
+      "column_index": 1,
+      "center_mm": [
+        68.7725,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F3",
+      "row": "F",
+      "column": 3,
+      "row_index": 5,
+      "column_index": 2,
+      "center_mm": [
+        68.7725,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F4",
+      "row": "F",
+      "column": 4,
+      "row_index": 5,
+      "column_index": 3,
+      "center_mm": [
+        68.7725,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F5",
+      "row": "F",
+      "column": 5,
+      "row_index": 5,
+      "column_index": 4,
+      "center_mm": [
+        68.7725,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F6",
+      "row": "F",
+      "column": 6,
+      "row_index": 5,
+      "column_index": 5,
+      "center_mm": [
+        68.7725,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F7",
+      "row": "F",
+      "column": 7,
+      "row_index": 5,
+      "column_index": 6,
+      "center_mm": [
+        68.7725,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F8",
+      "row": "F",
+      "column": 8,
+      "row_index": 5,
+      "column_index": 7,
+      "center_mm": [
+        68.7725,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F9",
+      "row": "F",
+      "column": 9,
+      "row_index": 5,
+      "column_index": 8,
+      "center_mm": [
+        68.7725,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "F10",
+      "row": "F",
+      "column": 10,
+      "row_index": 5,
+      "column_index": 9,
+      "center_mm": [
+        68.7725,
+        308.9525,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G1",
+      "row": "G",
+      "column": 1,
+      "row_index": 6,
+      "column_index": 0,
+      "center_mm": [
+        81.3175,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G2",
+      "row": "G",
+      "column": 2,
+      "row_index": 6,
+      "column_index": 1,
+      "center_mm": [
+        81.3175,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G3",
+      "row": "G",
+      "column": 3,
+      "row_index": 6,
+      "column_index": 2,
+      "center_mm": [
+        81.3175,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G4",
+      "row": "G",
+      "column": 4,
+      "row_index": 6,
+      "column_index": 3,
+      "center_mm": [
+        81.3175,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G5",
+      "row": "G",
+      "column": 5,
+      "row_index": 6,
+      "column_index": 4,
+      "center_mm": [
+        81.3175,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G6",
+      "row": "G",
+      "column": 6,
+      "row_index": 6,
+      "column_index": 5,
+      "center_mm": [
+        81.3175,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G7",
+      "row": "G",
+      "column": 7,
+      "row_index": 6,
+      "column_index": 6,
+      "center_mm": [
+        81.3175,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G8",
+      "row": "G",
+      "column": 8,
+      "row_index": 6,
+      "column_index": 7,
+      "center_mm": [
+        81.3175,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G9",
+      "row": "G",
+      "column": 9,
+      "row_index": 6,
+      "column_index": 8,
+      "center_mm": [
+        81.3175,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "G10",
+      "row": "G",
+      "column": 10,
+      "row_index": 6,
+      "column_index": 9,
+      "center_mm": [
+        81.3175,
+        308.9525,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H1",
+      "row": "H",
+      "column": 1,
+      "row_index": 7,
+      "column_index": 0,
+      "center_mm": [
+        93.8625,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H2",
+      "row": "H",
+      "column": 2,
+      "row_index": 7,
+      "column_index": 1,
+      "center_mm": [
+        93.8625,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H3",
+      "row": "H",
+      "column": 3,
+      "row_index": 7,
+      "column_index": 2,
+      "center_mm": [
+        93.8625,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H4",
+      "row": "H",
+      "column": 4,
+      "row_index": 7,
+      "column_index": 3,
+      "center_mm": [
+        93.8625,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H5",
+      "row": "H",
+      "column": 5,
+      "row_index": 7,
+      "column_index": 4,
+      "center_mm": [
+        93.8625,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H6",
+      "row": "H",
+      "column": 6,
+      "row_index": 7,
+      "column_index": 5,
+      "center_mm": [
+        93.8625,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H7",
+      "row": "H",
+      "column": 7,
+      "row_index": 7,
+      "column_index": 6,
+      "center_mm": [
+        93.8625,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H8",
+      "row": "H",
+      "column": 8,
+      "row_index": 7,
+      "column_index": 7,
+      "center_mm": [
+        93.8625,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H9",
+      "row": "H",
+      "column": 9,
+      "row_index": 7,
+      "column_index": 8,
+      "center_mm": [
+        93.8625,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "H10",
+      "row": "H",
+      "column": 10,
+      "row_index": 7,
+      "column_index": 9,
+      "center_mm": [
+        93.8625,
+        308.9525,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J1",
+      "row": "J",
+      "column": 1,
+      "row_index": 8,
+      "column_index": 0,
+      "center_mm": [
+        106.4075,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J2",
+      "row": "J",
+      "column": 2,
+      "row_index": 8,
+      "column_index": 1,
+      "center_mm": [
+        106.4075,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J3",
+      "row": "J",
+      "column": 3,
+      "row_index": 8,
+      "column_index": 2,
+      "center_mm": [
+        106.4075,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J4",
+      "row": "J",
+      "column": 4,
+      "row_index": 8,
+      "column_index": 3,
+      "center_mm": [
+        106.4075,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J5",
+      "row": "J",
+      "column": 5,
+      "row_index": 8,
+      "column_index": 4,
+      "center_mm": [
+        106.4075,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J6",
+      "row": "J",
+      "column": 6,
+      "row_index": 8,
+      "column_index": 5,
+      "center_mm": [
+        106.4075,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J7",
+      "row": "J",
+      "column": 7,
+      "row_index": 8,
+      "column_index": 6,
+      "center_mm": [
+        106.4075,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J8",
+      "row": "J",
+      "column": 8,
+      "row_index": 8,
+      "column_index": 7,
+      "center_mm": [
+        106.4075,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J9",
+      "row": "J",
+      "column": 9,
+      "row_index": 8,
+      "column_index": 8,
+      "center_mm": [
+        106.4075,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "J10",
+      "row": "J",
+      "column": 10,
+      "row_index": 8,
+      "column_index": 9,
+      "center_mm": [
+        106.4075,
+        308.9525,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K1",
+      "row": "K",
+      "column": 1,
+      "row_index": 9,
+      "column_index": 0,
+      "center_mm": [
+        118.9525,
+        196.0475,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K2",
+      "row": "K",
+      "column": 2,
+      "row_index": 9,
+      "column_index": 1,
+      "center_mm": [
+        118.9525,
+        208.5925,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K3",
+      "row": "K",
+      "column": 3,
+      "row_index": 9,
+      "column_index": 2,
+      "center_mm": [
+        118.9525,
+        221.1375,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K4",
+      "row": "K",
+      "column": 4,
+      "row_index": 9,
+      "column_index": 3,
+      "center_mm": [
+        118.9525,
+        233.6825,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K5",
+      "row": "K",
+      "column": 5,
+      "row_index": 9,
+      "column_index": 4,
+      "center_mm": [
+        118.9525,
+        246.2275,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K6",
+      "row": "K",
+      "column": 6,
+      "row_index": 9,
+      "column_index": 5,
+      "center_mm": [
+        118.9525,
+        258.7725,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K7",
+      "row": "K",
+      "column": 7,
+      "row_index": 9,
+      "column_index": 6,
+      "center_mm": [
+        118.9525,
+        271.3175,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K8",
+      "row": "K",
+      "column": 8,
+      "row_index": 9,
+      "column_index": 7,
+      "center_mm": [
+        118.9525,
+        283.8625,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K9",
+      "row": "K",
+      "column": 9,
+      "row_index": 9,
+      "column_index": 8,
+      "center_mm": [
+        118.9525,
+        296.4075,
+        0.0
+      ]
+    },
+    {
+      "slot_id": "K10",
+      "row": "K",
+      "column": 10,
+      "row_index": 9,
+      "column_index": 9,
+      "center_mm": [
+        118.9525,
+        308.9525,
+        0.0
+      ]
+    }
+  ],
+  "box_id": 2
+}

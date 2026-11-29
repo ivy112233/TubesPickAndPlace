@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "operator_verified": false,
+  "camera_serial": "211622069098",
+  "T_base_side_camera": null,
+  "horizontal_flange_rpy_rad": null,
+  "contact_offset_flange_m": null,
+  "height_threshold_m": null,
+  "maximum_depth_spread_m": null,
+  "clearance_m": null,
+  "precontact_gap_m": null,
+  "slots": {
+    "H3": {"roi_px": null, "seated_top_z_m": null}
+  }
+}

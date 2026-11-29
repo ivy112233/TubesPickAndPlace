@@ -1,0 +1,49 @@
+# Tracking-only settings copied from V1.6; no observation, pose, arm or servo settings.
+schema_version: 1
+backend: v1_6_optical_flow
+follow:
+  image_margin_px: 24
+  rack_track_min_points: 20
+  rack_track_lk_error_max: 50.0
+  rack_track_reprojection_error_px: 3.0
+  rack_track_max_pitch_fraction: 0.85
+  rack_track_max_consecutive_misses: 4
+  rack_track_require_local_consensus: true
+  rack_track_local_consensus_max_pitch_fraction: 0.3
+  rack_track_max_consecutive_local_misses: 4
+  rack_track_local_validation_min_updates: 5
+  rack_track_min_local_confirmation_fraction: 0.55
+  rack_track_pitch_ratio_min: 0.88
+  rack_track_pitch_ratio_max: 1.14
+  rack_track_cumulative_pitch_ratio_min: 0.6
+  rack_track_cumulative_pitch_ratio_max: 4.0
+  target_flow_roi_radius_px: 8
+  target_flow_min_points: 6
+  target_flow_retry_roi_radius_px: 10
+  target_flow_retry_min_points: 4
+  target_flow_max_jump_px: 12.0
+  target_flow_lk_error_max: 40.0
+  target_frame_jump_max_px: 12.0
+  opening_search_max_pitch_fraction: 0.45
+  opening_identity_max_pitch_fraction: 0.43
+  opening_min_radius_pitch_fraction: 0.2
+  opening_max_radius_pitch_fraction: 0.62
+  opening_minimum_confidence: 0.2
+  fusion_center_filter_alpha: 0.22
+  fusion_residual_max_pitch_fraction: 0.32
+  fusion_residual_step_pitch_fraction: 0.16
+  fusion_pitch_filter_alpha: 0.3
+  fusion_pitch_step_max_fraction: 0.1
+  fusion_radius_filter_alpha: 0.15
+  fusion_radius_ratio_step_max: 0.1
+  fusion_radius_pitch_ratio_min: 0.18
+  fusion_radius_pitch_ratio_max: 0.68
+perception:
+  tube_hue_ranges:
+  - - 0
+    - 15
+  - - 165
+    - 179
+  tube_min_saturation: 100
+  tube_hough_param1: 70
+  tube_hough_param2: 7

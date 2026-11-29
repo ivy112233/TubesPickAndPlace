@@ -1,0 +1,25 @@
+{
+  "image": "rack_at_calibrated_offset.png",
+  "image_sha256": "fa79b62fa69e50c568c0e261f5f873487db75a2fddfdcd3434750a99c2f57a40",
+  "camera_serial": "801212071416",
+  "grid_corners_px": [
+    [
+      385.0,
+      125.0
+    ],
+    [
+      573.0,
+      128.0
+    ],
+    [
+      583.0,
+      312.0
+    ],
+    [
+      383.0,
+      307.0
+    ]
+  ],
+  "source_run": "20260929T160105.104613Z",
+  "source_pose": "survey followed by flange Y=0.015 m"
+}

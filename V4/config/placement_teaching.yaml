@@ -1,0 +1,33 @@
+# Independent calibration profile; future slot-servo changes do not change this workflow.
+schema_version: 1
+handeye_path: data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json
+# Physical TCP relative to flange, in flange axes. Confirm +Z toward the jaws.
+tcp_offset_flange_m: [0.0, 0.0, 0.113]
+# Rz(yaw) Ry(pitch) Rx(roll); local +Z points down in the base frame.
+target_flange_rpy_rad: [3.141592653589793, 0.0, -1.5707963267948966]
+target_flange_z_m: 0.210
+gripper_width_m: 0.007
+gripper_force_n: 1.0
+gripper_tolerance_m: 0.001
+speed_percent: 10
+transit_flange_z_m: 0.25
+run_timeout_s: 1200.0
+manual_assembly:
+  enabled: true
+  loading_gripper_width_m: 0.015
+  capture_gripper_width_m: 0.030
+  capture_flange_z_m: 0.193
+  capture_timeout_s: 10.0
+  descent_speed_percent: 3
+  # Retain the original center record and explicitly report this width transfer.
+  reuse_center_at_changed_width: true
+# Both codes must be visible; all 8 corners determine one shared rack pose.
+rack_pose:
+  required_ids: [4, 3]
+  max_reprojection_px: 1.0
+# Existing HSV method/thresholds and per-box sampling offsets at the saved
+# observation pose. Each new image is classified anew; inspect its overlays.
+# Historical image-bound settings/report files remain unchanged.
+occupancy:
+  '1': {offset_x_px: 5.0, offset_y_px: 3.0}
+  '2': {offset_x_px: 0.0, offset_y_px: 0.0}

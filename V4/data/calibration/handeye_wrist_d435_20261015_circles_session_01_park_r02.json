@@ -1,0 +1,351 @@
+{
+  "schema_version": 2,
+  "kind": "eye_in_hand_calibration",
+  "accepted": true,
+  "method": "park",
+  "opencv_version": "4.5.4",
+  "units": "metres",
+  "frames": {
+    "base": "piper_base",
+    "end": "piper_flange",
+    "camera": "wrist_color_optical"
+  },
+  "T_flange_camera": [
+    [
+      0.9995272057485045,
+      -0.024288463242193782,
+      0.018852997690518968,
+      -0.010667902024373769
+    ],
+    [
+      0.010912651555014396,
+      0.8534872475808069,
+      0.5209994551369215,
+      -0.07867910413983628
+    ],
+    [
+      -0.028745069222824327,
+      -0.5205473933949382,
+      0.8533487752525991,
+      0.03832772989401913
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "T_base_target_reference": [
+    [
+      0.9999048412237935,
+      -0.011297019389050922,
+      0.007917439620435113,
+      0.3045393385062315
+    ],
+    [
+      -0.011322208259163094,
+      -0.9999309594518654,
+      0.0031438717861436848,
+      0.11804927738607579
+    ],
+    [
+      0.007881376615539141,
+      -0.0032332155194138815,
+      -0.9999637144517038,
+      0.07894369066855281
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "camera_signature": "405506dc824a56096a898c202cf1d723d9d48a2794aceca685d5201e65903dc9",
+  "camera_serial": "801212071416",
+  "arm": {
+    "model": "piper_x",
+    "firmware": "v189",
+    "channel": "can0"
+  },
+  "target": {
+    "type": "asymmetric_circles",
+    "columns": 4,
+    "rows": 11,
+    "row_spacing_m": 0.018,
+    "column_spacing_m": 0.036,
+    "row_offset_m": 0.018,
+    "circle_diameter_m": 0.014,
+    "board_size_m": [
+      0.171,
+      0.221
+    ]
+  },
+  "excitation": {
+    "maximum_relative_rotation_deg": 63.52405382493261,
+    "axis_singular_values": [
+      5.294593432402376,
+      2.6530159049566344,
+      1.546363552951224
+    ],
+    "translation_equation_condition": 1.9113165919335
+  },
+  "residuals": {
+    "training": {
+      "samples": [
+        {
+          "sample_index": 0,
+          "translation_m": 0.0006945974097850972,
+          "rotation_deg": 0.7757298153335966
+        },
+        {
+          "sample_index": 1,
+          "translation_m": 0.004371938777557669,
+          "rotation_deg": 0.7522014881695441
+        },
+        {
+          "sample_index": 2,
+          "translation_m": 0.002472543191411048,
+          "rotation_deg": 0.41405736611511473
+        },
+        {
+          "sample_index": 3,
+          "translation_m": 0.0036924920360404717,
+          "rotation_deg": 0.9410240035126811
+        },
+        {
+          "sample_index": 5,
+          "translation_m": 0.002538068740682167,
+          "rotation_deg": 0.7530250773555826
+        },
+        {
+          "sample_index": 6,
+          "translation_m": 0.002475243476571404,
+          "rotation_deg": 0.2818729198128681
+        },
+        {
+          "sample_index": 7,
+          "translation_m": 0.003791701100444763,
+          "rotation_deg": 0.7693034098534757
+        },
+        {
+          "sample_index": 8,
+          "translation_m": 0.0027344340171284814,
+          "rotation_deg": 0.7117716832900325
+        },
+        {
+          "sample_index": 10,
+          "translation_m": 0.005297376877401666,
+          "rotation_deg": 0.9894940032363433
+        },
+        {
+          "sample_index": 11,
+          "translation_m": 0.0028788155354090334,
+          "rotation_deg": 1.2937260194245985
+        },
+        {
+          "sample_index": 12,
+          "translation_m": 0.0018622979730838118,
+          "rotation_deg": 0.8066061927981859
+        },
+        {
+          "sample_index": 13,
+          "translation_m": 0.003011592662150773,
+          "rotation_deg": 0.33669725088071
+        },
+        {
+          "sample_index": 15,
+          "translation_m": 0.0023088027021722374,
+          "rotation_deg": 0.2434183066032357
+        },
+        {
+          "sample_index": 16,
+          "translation_m": 0.003364598989398558,
+          "rotation_deg": 0.6152265929986938
+        },
+        {
+          "sample_index": 17,
+          "translation_m": 0.004585716158726879,
+          "rotation_deg": 1.0065113209513397
+        },
+        {
+          "sample_index": 18,
+          "translation_m": 0.003531980137644551,
+          "rotation_deg": 0.5369679129162467
+        }
+      ],
+      "max_translation_m": 0.005297376877401666,
+      "rms_translation_m": 0.0032864250026191782,
+      "max_rotation_deg": 1.2937260194245985
+    },
+    "validation": {
+      "samples": [
+        {
+          "sample_index": 4,
+          "translation_m": 0.0021803458273598536,
+          "rotation_deg": 0.34927053239995803
+        },
+        {
+          "sample_index": 9,
+          "translation_m": 0.003756523969326914,
+          "rotation_deg": 0.8826347534043577
+        },
+        {
+          "sample_index": 14,
+          "translation_m": 0.0030571957176382986,
+          "rotation_deg": 2.332577561124328
+        },
+        {
+          "sample_index": 19,
+          "translation_m": 0.003449847252722126,
+          "rotation_deg": 0.8107515940428865
+        }
+      ],
+      "max_translation_m": 0.003756523969326914,
+      "rms_translation_m": 0.003166751963055897,
+      "max_rotation_deg": 2.332577561124328
+    }
+  },
+  "limits": {
+    "max_translation_m": 0.005,
+    "max_rotation_deg": 2.0
+  },
+  "samples": [
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_01/sample.json",
+      "sha256": "fcf2ce706ea0c5f4f581f5f8cc43fd955c564f22f814fccdc18b786520f51457"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_02/sample.json",
+      "sha256": "2733a6c81cd217de3e15e0e412c67ccf8022a4aaa3ea8848fa77b6e67df0daec"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_03/sample.json",
+      "sha256": "9f4c1a04948520eca680b3c55974b0483481629abba9cd6e63124bc42d50bca8"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_04/sample.json",
+      "sha256": "520b5239981674d8ab16cb9d11c97de26aa6c37639942018d0ffd71d4868eb8d"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_05/sample.json",
+      "sha256": "78ee7c7244c88774d5387e221dc987c1d4c54e3efedb95376840b6af5aa83a2c"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_06/sample.json",
+      "sha256": "d17623e6f9568760647af6863ddd4d569e36ad51c1facfaca62249b0706bbe3e"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_07/sample.json",
+      "sha256": "e67a37927f7ca47fdaec03f16dedc32e8b5d2d587aaf598c47e56fab817a4c08"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_08/sample.json",
+      "sha256": "bad587a3b5938e97e56ce26492163c9dfdb7a896ae8aef1c3dbb2f9087dfae33"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_09/sample.json",
+      "sha256": "a176565f0cd3ffac817d6547fdbcdbad95050c9b4a3b5bc67c23e9e08a782596"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_10/sample.json",
+      "sha256": "e1bcfddf4b40df75ae7b300910d568d632dfeb7778273fbddce30852591e5b75"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_11/sample.json",
+      "sha256": "7bd117820d9bcc59c54d46f4832c3c63fbc15f0d0490648bc533291eb6f0b9e9"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_12/sample.json",
+      "sha256": "ab45bf129f58854fef99c94910b0a72fef0a146ea5d365ccc2603e8234504daf"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_13/sample.json",
+      "sha256": "3f8089d99c6ba73f3513c0ff0ec9e6e6b439760ea9d0d53b0dbc1c1419ad30de"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_14/sample.json",
+      "sha256": "d9bc7e01b63b0e80030937705bd233ea0d4df64eaca11e0c34288cd2d7d8bcc8"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_15/sample.json",
+      "sha256": "d322d611d4cd0c644769e70a5183208acfbcbb9b123e487f85b6664c940ec54b"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_16/sample.json",
+      "sha256": "64088e5d6cb4dedcaf35eac99934f428f881ede7bc4d7b98ff0d81b0d4a32fe6"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_17/sample.json",
+      "sha256": "71bc8f67c6e89e8158bcd1a872a1e65dc22cbb47d570cd84b0a1559dde0002f0"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_18/sample.json",
+      "sha256": "2ce620dcd2700b51ba474d0798a199a89d41b42a406ff3c207bbccdd4497f243"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_19/sample.json",
+      "sha256": "a30f86e08755b75fa796a5015c479604ab989746a4d748b4a967fe199aac1a4e"
+    },
+    {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/handeye/circles_session_01/pose_20/sample.json",
+      "sha256": "52d42d224c2f0ebe4bfa0da7320c984e89f8fd42b68a1ebc5139b3e24e6e52c8"
+    }
+  ],
+  "sample_image_sha256": [
+    "6f5abbcff2c379389b6d2bac6cb593da324784eea7e1d5d59a4da9b1467ce249",
+    "6b26ebd1c622d2051d0814995ab0edeac8fcdbfe398b0485e63f94237492ebcc",
+    "1b90c92adf07bd2882022ad7797749acc14b059dcea3d17368af248d568714c9",
+    "d5df8fbf918a7658d9f72ae43a92ff3ce9366d56f2c8c214720fd1a04c76748f",
+    "722821346993f1f8331f08eaaad1599e06757533dee4467f6fce33e022a598ad",
+    "a767d877bba353cacdfb7ec3165e25009871492b9d41b794f1c125f9a3284254",
+    "1a224d949f1982a733a642d929d7c7597daa6f7a308a63ffb34f5d08267e400f",
+    "1565da8e8061258853be94a034c4c8bfdcd974ec01790129e9e83d1b77c6ae18",
+    "ac774598b033cee11296788ca7d4e2c662d240f092ceb7449b62f4a669af326a",
+    "22ae9a2b5836cf00181b59439b1dc789adb01162a32aa03660965adf14063632",
+    "7ce8dd0853c8c74825a3ae47eb46820b3be0bd5b234d215bf5b72674136bfb13",
+    "29d215717706e86dbe96e287f2d6378fdbd3f3b55ff9cfe2260ae7190cbd1e0f",
+    "ec1571043d32d9645ef05257280b49997d05085322ba0f7430f96de95c8c2f8b",
+    "1a0a48ef09aa76506474cda96f3759284c388ea45ac4e53e4ec9ed27bba8ba5c",
+    "9f575f64a9012b5f6ce47413fdaa03c5242e161d4dc94020a573f4cd24c8c61f",
+    "85d999f1d2a110e5d96d450a814ec6cb32830ade093c8efa7d10ebee90416edc",
+    "541b12c2e2d92d9f3c335e644a794c9182a5e60fb158c575ccae998910adb701",
+    "8e179b1ebd37459dcfebfc5a35126e6bc48a715e78a03a5485f2452922e94021",
+    "43ef60357392c2f2d193c30c6c0361bb217c8cda5bca372dc67b67e944c94f48",
+    "02d5db822709a21edadfbf2c3acb37e7175c932e1072bd72653db42f0d9fdf13"
+  ],
+  "created_at_utc": "2026-10-15T13:09:42.175835+00:00",
+  "meaning": "Static-target consistency only; absolute accuracy and hardware motion are unverified.",
+  "automatic_accepted": false,
+  "acceptance_mode": "explicit_user_acceptance",
+  "approval": {
+    "type": "explicit_user_acceptance",
+    "approved_at_utc": "2026-10-15T13:09:42.175835+00:00",
+    "approved_by": "user",
+    "user_instruction": "这个精度我接受，直接通过即可",
+    "scope": "PARK result for circles_session_01 only; automatic solver limits remain unchanged.",
+    "source_result": {
+      "path": "/home/danny/TubesPickAndPlace/V4/data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r01.json",
+      "sha256": "c9d88a98687354a2a39b82e664804a37b9c161878a9efc60ede36aa09fd23eda"
+    },
+    "automatic_accepted": false,
+    "accepted_exceedances": [
+      {
+        "sample": "pose_11",
+        "partition": "training",
+        "translation_mm": 5.297376877401667,
+        "rotation_deg": 0.9894940032363433
+      },
+      {
+        "sample": "pose_15",
+        "partition": "validation",
+        "translation_mm": 3.0571957176382987,
+        "rotation_deg": 2.332577561124328
+      }
+    ],
+    "independent_validation_performed": false
+  },
+  "revision": 2,
+  "solved_at_utc": "2026-10-15T13:01:15.800873+00:00"
+}

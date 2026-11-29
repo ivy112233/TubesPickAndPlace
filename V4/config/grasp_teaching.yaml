@@ -1,0 +1,7 @@
+# Shared teaching GUI; independent box-1 motion and calibration output.
+schema_version: 1
+grasp_settings_path: config/grasp_only.yaml
+observation_2_path: data/grasp_observation_2.json
+speed_percent: 10
+run_timeout_s: 1200.0
+# Locked in code: vertical RPY [pi, 0, -pi/2], flange Z=.193m, width=.013m.

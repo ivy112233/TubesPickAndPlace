@@ -1,0 +1,10 @@
+# Independent hand-eye target. Rack ArUco geometry stays in data/rack_geometry.json.
+# Dimensions from the supplied 171 x 221 mm board drawing; lengths are metres.
+type: asymmetric_circles
+columns: 4
+rows: 11
+row_spacing_m: 0.018
+column_spacing_m: 0.036
+row_offset_m: 0.018
+circle_diameter_m: 0.014
+board_size_m: [0.171, 0.221]

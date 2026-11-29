@@ -1,0 +1,1426 @@
+{
+  "schema_version": 4,
+  "racks": {
+    "1": {
+      "rack_id": "rack_10x10_125mm",
+      "box_id": 1,
+      "slots_m": {
+        "A1": [
+          0.0060475,
+          0.0060475,
+          0.0
+        ],
+        "A2": [
+          0.0060475,
+          0.0185925,
+          0.0
+        ],
+        "A3": [
+          0.0060475,
+          0.0311375,
+          0.0
+        ],
+        "A4": [
+          0.0060475,
+          0.0436825,
+          0.0
+        ],
+        "A5": [
+          0.0060475,
+          0.0562275,
+          0.0
+        ],
+        "A6": [
+          0.0060475,
+          0.0687725,
+          0.0
+        ],
+        "A7": [
+          0.0060475,
+          0.0813175,
+          0.0
+        ],
+        "A8": [
+          0.0060475,
+          0.0938625,
+          0.0
+        ],
+        "A9": [
+          0.0060475,
+          0.1064075,
+          0.0
+        ],
+        "A10": [
+          0.0060475,
+          0.1189525,
+          0.0
+        ],
+        "B1": [
+          0.0185925,
+          0.0060475,
+          0.0
+        ],
+        "B2": [
+          0.0185925,
+          0.0185925,
+          0.0
+        ],
+        "B3": [
+          0.0185925,
+          0.0311375,
+          0.0
+        ],
+        "B4": [
+          0.0185925,
+          0.0436825,
+          0.0
+        ],
+        "B5": [
+          0.0185925,
+          0.0562275,
+          0.0
+        ],
+        "B6": [
+          0.0185925,
+          0.0687725,
+          0.0
+        ],
+        "B7": [
+          0.0185925,
+          0.0813175,
+          0.0
+        ],
+        "B8": [
+          0.0185925,
+          0.0938625,
+          0.0
+        ],
+        "B9": [
+          0.0185925,
+          0.1064075,
+          0.0
+        ],
+        "B10": [
+          0.0185925,
+          0.1189525,
+          0.0
+        ],
+        "C1": [
+          0.0311375,
+          0.0060475,
+          0.0
+        ],
+        "C2": [
+          0.0311375,
+          0.0185925,
+          0.0
+        ],
+        "C3": [
+          0.0311375,
+          0.0311375,
+          0.0
+        ],
+        "C4": [
+          0.0311375,
+          0.0436825,
+          0.0
+        ],
+        "C5": [
+          0.0311375,
+          0.0562275,
+          0.0
+        ],
+        "C6": [
+          0.0311375,
+          0.0687725,
+          0.0
+        ],
+        "C7": [
+          0.0311375,
+          0.0813175,
+          0.0
+        ],
+        "C8": [
+          0.0311375,
+          0.0938625,
+          0.0
+        ],
+        "C9": [
+          0.0311375,
+          0.1064075,
+          0.0
+        ],
+        "C10": [
+          0.0311375,
+          0.1189525,
+          0.0
+        ],
+        "D1": [
+          0.0436825,
+          0.0060475,
+          0.0
+        ],
+        "D2": [
+          0.0436825,
+          0.0185925,
+          0.0
+        ],
+        "D3": [
+          0.0436825,
+          0.0311375,
+          0.0
+        ],
+        "D4": [
+          0.0436825,
+          0.0436825,
+          0.0
+        ],
+        "D5": [
+          0.0436825,
+          0.0562275,
+          0.0
+        ],
+        "D6": [
+          0.0436825,
+          0.0687725,
+          0.0
+        ],
+        "D7": [
+          0.0436825,
+          0.0813175,
+          0.0
+        ],
+        "D8": [
+          0.0436825,
+          0.0938625,
+          0.0
+        ],
+        "D9": [
+          0.0436825,
+          0.1064075,
+          0.0
+        ],
+        "D10": [
+          0.0436825,
+          0.1189525,
+          0.0
+        ],
+        "E1": [
+          0.0562275,
+          0.0060475,
+          0.0
+        ],
+        "E2": [
+          0.0562275,
+          0.0185925,
+          0.0
+        ],
+        "E3": [
+          0.0562275,
+          0.0311375,
+          0.0
+        ],
+        "E4": [
+          0.0562275,
+          0.0436825,
+          0.0
+        ],
+        "E5": [
+          0.0562275,
+          0.0562275,
+          0.0
+        ],
+        "E6": [
+          0.0562275,
+          0.0687725,
+          0.0
+        ],
+        "E7": [
+          0.0562275,
+          0.0813175,
+          0.0
+        ],
+        "E8": [
+          0.0562275,
+          0.0938625,
+          0.0
+        ],
+        "E9": [
+          0.0562275,
+          0.1064075,
+          0.0
+        ],
+        "E10": [
+          0.0562275,
+          0.1189525,
+          0.0
+        ],
+        "F1": [
+          0.0687725,
+          0.0060475,
+          0.0
+        ],
+        "F2": [
+          0.0687725,
+          0.0185925,
+          0.0
+        ],
+        "F3": [
+          0.0687725,
+          0.0311375,
+          0.0
+        ],
+        "F4": [
+          0.0687725,
+          0.0436825,
+          0.0
+        ],
+        "F5": [
+          0.0687725,
+          0.0562275,
+          0.0
+        ],
+        "F6": [
+          0.0687725,
+          0.0687725,
+          0.0
+        ],
+        "F7": [
+          0.0687725,
+          0.0813175,
+          0.0
+        ],
+        "F8": [
+          0.0687725,
+          0.0938625,
+          0.0
+        ],
+        "F9": [
+          0.0687725,
+          0.1064075,
+          0.0
+        ],
+        "F10": [
+          0.0687725,
+          0.1189525,
+          0.0
+        ],
+        "G1": [
+          0.0813175,
+          0.0060475,
+          0.0
+        ],
+        "G2": [
+          0.0813175,
+          0.0185925,
+          0.0
+        ],
+        "G3": [
+          0.0813175,
+          0.0311375,
+          0.0
+        ],
+        "G4": [
+          0.0813175,
+          0.0436825,
+          0.0
+        ],
+        "G5": [
+          0.0813175,
+          0.0562275,
+          0.0
+        ],
+        "G6": [
+          0.0813175,
+          0.0687725,
+          0.0
+        ],
+        "G7": [
+          0.0813175,
+          0.0813175,
+          0.0
+        ],
+        "G8": [
+          0.0813175,
+          0.0938625,
+          0.0
+        ],
+        "G9": [
+          0.0813175,
+          0.1064075,
+          0.0
+        ],
+        "G10": [
+          0.0813175,
+          0.1189525,
+          0.0
+        ],
+        "H1": [
+          0.0938625,
+          0.0060475,
+          0.0
+        ],
+        "H2": [
+          0.0938625,
+          0.0185925,
+          0.0
+        ],
+        "H3": [
+          0.0938625,
+          0.0311375,
+          0.0
+        ],
+        "H4": [
+          0.0938625,
+          0.0436825,
+          0.0
+        ],
+        "H5": [
+          0.0938625,
+          0.0562275,
+          0.0
+        ],
+        "H6": [
+          0.0938625,
+          0.0687725,
+          0.0
+        ],
+        "H7": [
+          0.0938625,
+          0.0813175,
+          0.0
+        ],
+        "H8": [
+          0.0938625,
+          0.0938625,
+          0.0
+        ],
+        "H9": [
+          0.0938625,
+          0.1064075,
+          0.0
+        ],
+        "H10": [
+          0.0938625,
+          0.1189525,
+          0.0
+        ],
+        "J1": [
+          0.1064075,
+          0.0060475,
+          0.0
+        ],
+        "J2": [
+          0.1064075,
+          0.0185925,
+          0.0
+        ],
+        "J3": [
+          0.1064075,
+          0.0311375,
+          0.0
+        ],
+        "J4": [
+          0.1064075,
+          0.0436825,
+          0.0
+        ],
+        "J5": [
+          0.1064075,
+          0.0562275,
+          0.0
+        ],
+        "J6": [
+          0.1064075,
+          0.0687725,
+          0.0
+        ],
+        "J7": [
+          0.1064075,
+          0.0813175,
+          0.0
+        ],
+        "J8": [
+          0.1064075,
+          0.0938625,
+          0.0
+        ],
+        "J9": [
+          0.1064075,
+          0.1064075,
+          0.0
+        ],
+        "J10": [
+          0.1064075,
+          0.1189525,
+          0.0
+        ],
+        "K1": [
+          0.1189525,
+          0.0060475,
+          0.0
+        ],
+        "K2": [
+          0.1189525,
+          0.0185925,
+          0.0
+        ],
+        "K3": [
+          0.1189525,
+          0.0311375,
+          0.0
+        ],
+        "K4": [
+          0.1189525,
+          0.0436825,
+          0.0
+        ],
+        "K5": [
+          0.1189525,
+          0.0562275,
+          0.0
+        ],
+        "K6": [
+          0.1189525,
+          0.0687725,
+          0.0
+        ],
+        "K7": [
+          0.1189525,
+          0.0813175,
+          0.0
+        ],
+        "K8": [
+          0.1189525,
+          0.0938625,
+          0.0
+        ],
+        "K9": [
+          0.1189525,
+          0.1064075,
+          0.0
+        ],
+        "K10": [
+          0.1189525,
+          0.1189525,
+          0.0
+        ]
+      },
+      "tags": {
+        "4": {
+          "corners_m": [
+            [
+              0.03875,
+              -0.04625,
+              -0.035
+            ],
+            [
+              0.03875,
+              -0.09875,
+              -0.035
+            ],
+            [
+              -0.01375,
+              -0.09875,
+              -0.035
+            ],
+            [
+              -0.01375,
+              -0.04625,
+              -0.035
+            ]
+          ]
+        },
+        "3": {
+          "corners_m": [
+            [
+              -0.01375,
+              0.36125,
+              -0.035
+            ],
+            [
+              -0.01375,
+              0.41375,
+              -0.035
+            ],
+            [
+              0.03875,
+              0.41375,
+              -0.035
+            ],
+            [
+              0.03875,
+              0.36125,
+              -0.035
+            ]
+          ]
+        }
+      },
+      "primary_marker_id": 4,
+      "marker_dictionary": "DICT_4X4_50",
+      "slot_clear_width_m": 0.012095,
+      "slot_pitch_m": [
+        0.012545,
+        0.012545
+      ],
+      "measurement_conventions": {
+        "coordinate_frame": {
+          "frame_id": "rack",
+          "origin": "top-left corner of slot A1",
+          "axis_x": "downwards along rows A,B,C,D,E,F,G,H,J,K",
+          "axis_y": "rightwards along columns 1..10",
+          "axis_z": "upwards from the rack grid upper surface",
+          "slot_plane_z_mm": 0.0,
+          "description": "Both boxes and both ArUco markers use the original box 1 rack frame. X follows rows, Y follows columns toward box 2, Z points above the grid. This is not a robot-base or hand-eye calibration.",
+          "marker_layout": {
+            "revision": "dual_aruco_20261016",
+            "marker_ids": [
+              4,
+              3
+            ],
+            "marker_box_ownership": {
+              "4": 1,
+              "3": 2
+            },
+            "shared_frame": "Existing box 1 rack frame; slots and origin unchanged",
+            "symmetry_plane_y_mm": 157.5,
+            "box_origins_mm": {
+              "1": [
+                0,
+                0,
+                0
+              ],
+              "2": [
+                0,
+                190,
+                0
+              ]
+            },
+            "box_slot_area_edge_gap_mm": 65.0,
+            "marker_centers_mm": {
+              "4": [
+                12.5,
+                -72.5,
+                -35.0
+              ],
+              "3": [
+                12.5,
+                387.5,
+                -35.0
+              ]
+            },
+            "marker_size_mm": 52.5,
+            "grid_top_z_mm": 0.0,
+            "tube_top_z_mm": 15.0,
+            "basis": "Operator confirmed that both boxes and markers are symmetrically installed; right marker dimensions and height inherit that symmetry.",
+            "independent_metric_fit": false
+          }
+        },
+        "opencv_order_physical_corner_names": [
+          "bottom_right",
+          "bottom_left",
+          "top_left",
+          "top_right"
+        ],
+        "opencv_order_note": "For the marker orientation in the supplied photograph, cv2.aruco detection returns corners in canonical marker order which map to physical rack corners BR, BL, TL, TR. Confirm same mounting orientation on the actual rack; change this correspondence if physically rotated.",
+        "markers": {
+          "4": {
+            "opencv_order_physical_corner_names": [
+              "bottom_right",
+              "bottom_left",
+              "top_left",
+              "top_right"
+            ],
+            "opencv_order_note": "For the marker orientation in the supplied photograph, cv2.aruco detection returns corners in canonical marker order which map to physical rack corners BR, BL, TL, TR. Confirm same mounting orientation on the actual rack; change this correspondence if physically rotated.",
+            "physically_attached_to_box_id": 1
+          },
+          "3": {
+            "opencv_order_physical_corner_names": [
+              "top_left",
+              "top_right",
+              "bottom_right",
+              "bottom_left"
+            ],
+            "opencv_order_note": "ID 3 decoded order verified in the supplied installation photo: 0=TL, 1=TR, 2=BR, 3=BL in the unchanged rack top view; do not reuse ID 4 order.",
+            "physically_attached_to_box_id": 2
+          }
+        }
+      },
+      "tube_mouth_height_m": 0.015,
+      "source_geometry": {
+        "path": "/home/danny/TubesPickAndPlace/V4/data/geometry/dual_aruco/box1_geometry_mm.json",
+        "sha256": "e58c432d7af130a58adc3215c5cfe3f896bd1c9edf0da1f8b440e42b1f02bb9f"
+      },
+      "camera": {
+        "serial": "801212071416",
+        "width": 640,
+        "height": 480,
+        "fps": 30,
+        "stream": "color",
+        "coordinate_system": "raw_color_pixels",
+        "matrix": [
+          [
+            617.5263061523438,
+            0.0,
+            325.2997131347656
+          ],
+          [
+            0.0,
+            616.9908447265625,
+            231.08750915527344
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "distortion_model": "inverse_brown_conrady",
+        "distortion": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "captured_at_utc": "2026-10-14T11:36:54.676501+00:00",
+        "source_frame_number": 20,
+        "source_timestamp_ms": 1791977814645.6406,
+        "source_path": "/home/danny/TubesPickAndPlace/V4/data/observation_20261014_01/camera_intrinsics.json"
+      }
+    },
+    "2": {
+      "rack_id": "rack_10x10_125mm_box2_gap65mm",
+      "box_id": 2,
+      "slots_m": {
+        "A1": [
+          0.0060475,
+          0.1960475,
+          0.0
+        ],
+        "A2": [
+          0.0060475,
+          0.20859250000000001,
+          0.0
+        ],
+        "A3": [
+          0.0060475,
+          0.2211375,
+          0.0
+        ],
+        "A4": [
+          0.0060475,
+          0.23368250000000002,
+          0.0
+        ],
+        "A5": [
+          0.0060475,
+          0.2462275,
+          0.0
+        ],
+        "A6": [
+          0.0060475,
+          0.25877249999999996,
+          0.0
+        ],
+        "A7": [
+          0.0060475,
+          0.2713175,
+          0.0
+        ],
+        "A8": [
+          0.0060475,
+          0.2838625,
+          0.0
+        ],
+        "A9": [
+          0.0060475,
+          0.29640750000000005,
+          0.0
+        ],
+        "A10": [
+          0.0060475,
+          0.30895249999999996,
+          0.0
+        ],
+        "B1": [
+          0.0185925,
+          0.1960475,
+          0.0
+        ],
+        "B2": [
+          0.0185925,
+          0.20859250000000001,
+          0.0
+        ],
+        "B3": [
+          0.0185925,
+          0.2211375,
+          0.0
+        ],
+        "B4": [
+          0.0185925,
+          0.23368250000000002,
+          0.0
+        ],
+        "B5": [
+          0.0185925,
+          0.2462275,
+          0.0
+        ],
+        "B6": [
+          0.0185925,
+          0.25877249999999996,
+          0.0
+        ],
+        "B7": [
+          0.0185925,
+          0.2713175,
+          0.0
+        ],
+        "B8": [
+          0.0185925,
+          0.2838625,
+          0.0
+        ],
+        "B9": [
+          0.0185925,
+          0.29640750000000005,
+          0.0
+        ],
+        "B10": [
+          0.0185925,
+          0.30895249999999996,
+          0.0
+        ],
+        "C1": [
+          0.0311375,
+          0.1960475,
+          0.0
+        ],
+        "C2": [
+          0.0311375,
+          0.20859250000000001,
+          0.0
+        ],
+        "C3": [
+          0.0311375,
+          0.2211375,
+          0.0
+        ],
+        "C4": [
+          0.0311375,
+          0.23368250000000002,
+          0.0
+        ],
+        "C5": [
+          0.0311375,
+          0.2462275,
+          0.0
+        ],
+        "C6": [
+          0.0311375,
+          0.25877249999999996,
+          0.0
+        ],
+        "C7": [
+          0.0311375,
+          0.2713175,
+          0.0
+        ],
+        "C8": [
+          0.0311375,
+          0.2838625,
+          0.0
+        ],
+        "C9": [
+          0.0311375,
+          0.29640750000000005,
+          0.0
+        ],
+        "C10": [
+          0.0311375,
+          0.30895249999999996,
+          0.0
+        ],
+        "D1": [
+          0.0436825,
+          0.1960475,
+          0.0
+        ],
+        "D2": [
+          0.0436825,
+          0.20859250000000001,
+          0.0
+        ],
+        "D3": [
+          0.0436825,
+          0.2211375,
+          0.0
+        ],
+        "D4": [
+          0.0436825,
+          0.23368250000000002,
+          0.0
+        ],
+        "D5": [
+          0.0436825,
+          0.2462275,
+          0.0
+        ],
+        "D6": [
+          0.0436825,
+          0.25877249999999996,
+          0.0
+        ],
+        "D7": [
+          0.0436825,
+          0.2713175,
+          0.0
+        ],
+        "D8": [
+          0.0436825,
+          0.2838625,
+          0.0
+        ],
+        "D9": [
+          0.0436825,
+          0.29640750000000005,
+          0.0
+        ],
+        "D10": [
+          0.0436825,
+          0.30895249999999996,
+          0.0
+        ],
+        "E1": [
+          0.0562275,
+          0.1960475,
+          0.0
+        ],
+        "E2": [
+          0.0562275,
+          0.20859250000000001,
+          0.0
+        ],
+        "E3": [
+          0.0562275,
+          0.2211375,
+          0.0
+        ],
+        "E4": [
+          0.0562275,
+          0.23368250000000002,
+          0.0
+        ],
+        "E5": [
+          0.0562275,
+          0.2462275,
+          0.0
+        ],
+        "E6": [
+          0.0562275,
+          0.25877249999999996,
+          0.0
+        ],
+        "E7": [
+          0.0562275,
+          0.2713175,
+          0.0
+        ],
+        "E8": [
+          0.0562275,
+          0.2838625,
+          0.0
+        ],
+        "E9": [
+          0.0562275,
+          0.29640750000000005,
+          0.0
+        ],
+        "E10": [
+          0.0562275,
+          0.30895249999999996,
+          0.0
+        ],
+        "F1": [
+          0.0687725,
+          0.1960475,
+          0.0
+        ],
+        "F2": [
+          0.0687725,
+          0.20859250000000001,
+          0.0
+        ],
+        "F3": [
+          0.0687725,
+          0.2211375,
+          0.0
+        ],
+        "F4": [
+          0.0687725,
+          0.23368250000000002,
+          0.0
+        ],
+        "F5": [
+          0.0687725,
+          0.2462275,
+          0.0
+        ],
+        "F6": [
+          0.0687725,
+          0.25877249999999996,
+          0.0
+        ],
+        "F7": [
+          0.0687725,
+          0.2713175,
+          0.0
+        ],
+        "F8": [
+          0.0687725,
+          0.2838625,
+          0.0
+        ],
+        "F9": [
+          0.0687725,
+          0.29640750000000005,
+          0.0
+        ],
+        "F10": [
+          0.0687725,
+          0.30895249999999996,
+          0.0
+        ],
+        "G1": [
+          0.0813175,
+          0.1960475,
+          0.0
+        ],
+        "G2": [
+          0.0813175,
+          0.20859250000000001,
+          0.0
+        ],
+        "G3": [
+          0.0813175,
+          0.2211375,
+          0.0
+        ],
+        "G4": [
+          0.0813175,
+          0.23368250000000002,
+          0.0
+        ],
+        "G5": [
+          0.0813175,
+          0.2462275,
+          0.0
+        ],
+        "G6": [
+          0.0813175,
+          0.25877249999999996,
+          0.0
+        ],
+        "G7": [
+          0.0813175,
+          0.2713175,
+          0.0
+        ],
+        "G8": [
+          0.0813175,
+          0.2838625,
+          0.0
+        ],
+        "G9": [
+          0.0813175,
+          0.29640750000000005,
+          0.0
+        ],
+        "G10": [
+          0.0813175,
+          0.30895249999999996,
+          0.0
+        ],
+        "H1": [
+          0.0938625,
+          0.1960475,
+          0.0
+        ],
+        "H2": [
+          0.0938625,
+          0.20859250000000001,
+          0.0
+        ],
+        "H3": [
+          0.0938625,
+          0.2211375,
+          0.0
+        ],
+        "H4": [
+          0.0938625,
+          0.23368250000000002,
+          0.0
+        ],
+        "H5": [
+          0.0938625,
+          0.2462275,
+          0.0
+        ],
+        "H6": [
+          0.0938625,
+          0.25877249999999996,
+          0.0
+        ],
+        "H7": [
+          0.0938625,
+          0.2713175,
+          0.0
+        ],
+        "H8": [
+          0.0938625,
+          0.2838625,
+          0.0
+        ],
+        "H9": [
+          0.0938625,
+          0.29640750000000005,
+          0.0
+        ],
+        "H10": [
+          0.0938625,
+          0.30895249999999996,
+          0.0
+        ],
+        "J1": [
+          0.1064075,
+          0.1960475,
+          0.0
+        ],
+        "J2": [
+          0.1064075,
+          0.20859250000000001,
+          0.0
+        ],
+        "J3": [
+          0.1064075,
+          0.2211375,
+          0.0
+        ],
+        "J4": [
+          0.1064075,
+          0.23368250000000002,
+          0.0
+        ],
+        "J5": [
+          0.1064075,
+          0.2462275,
+          0.0
+        ],
+        "J6": [
+          0.1064075,
+          0.25877249999999996,
+          0.0
+        ],
+        "J7": [
+          0.1064075,
+          0.2713175,
+          0.0
+        ],
+        "J8": [
+          0.1064075,
+          0.2838625,
+          0.0
+        ],
+        "J9": [
+          0.1064075,
+          0.29640750000000005,
+          0.0
+        ],
+        "J10": [
+          0.1064075,
+          0.30895249999999996,
+          0.0
+        ],
+        "K1": [
+          0.1189525,
+          0.1960475,
+          0.0
+        ],
+        "K2": [
+          0.1189525,
+          0.20859250000000001,
+          0.0
+        ],
+        "K3": [
+          0.1189525,
+          0.2211375,
+          0.0
+        ],
+        "K4": [
+          0.1189525,
+          0.23368250000000002,
+          0.0
+        ],
+        "K5": [
+          0.1189525,
+          0.2462275,
+          0.0
+        ],
+        "K6": [
+          0.1189525,
+          0.25877249999999996,
+          0.0
+        ],
+        "K7": [
+          0.1189525,
+          0.2713175,
+          0.0
+        ],
+        "K8": [
+          0.1189525,
+          0.2838625,
+          0.0
+        ],
+        "K9": [
+          0.1189525,
+          0.29640750000000005,
+          0.0
+        ],
+        "K10": [
+          0.1189525,
+          0.30895249999999996,
+          0.0
+        ]
+      },
+      "tags": {
+        "3": {
+          "corners_m": [
+            [
+              -0.01375,
+              0.36125,
+              -0.035
+            ],
+            [
+              -0.01375,
+              0.41375,
+              -0.035
+            ],
+            [
+              0.03875,
+              0.41375,
+              -0.035
+            ],
+            [
+              0.03875,
+              0.36125,
+              -0.035
+            ]
+          ]
+        },
+        "4": {
+          "corners_m": [
+            [
+              0.03875,
+              -0.04625,
+              -0.035
+            ],
+            [
+              0.03875,
+              -0.09875,
+              -0.035
+            ],
+            [
+              -0.01375,
+              -0.09875,
+              -0.035
+            ],
+            [
+              -0.01375,
+              -0.04625,
+              -0.035
+            ]
+          ]
+        }
+      },
+      "primary_marker_id": 3,
+      "marker_dictionary": "DICT_4X4_50",
+      "slot_clear_width_m": 0.012095,
+      "slot_pitch_m": [
+        0.012545,
+        0.012545
+      ],
+      "measurement_conventions": {
+        "coordinate_frame": {
+          "frame_id": "rack",
+          "origin": "top-left corner of box 1 slot A1; shared frame for both boxes",
+          "axis_x": "downwards along rows A,B,C,D,E,F,G,H,J,K",
+          "axis_y": "rightwards along columns 1..10",
+          "axis_z": "upwards from the rack grid upper surface",
+          "slot_plane_z_mm": 0.0,
+          "description": "Both boxes and both ArUco markers use the original box 1 rack frame. X follows rows, Y follows columns toward box 2, Z points above the grid. This is not a robot-base or hand-eye calibration.",
+          "reference_box_id": 1,
+          "represented_box_id": 2,
+          "relative_placement": {
+            "reference_box_id": 1,
+            "reference_geometry_path": "/home/danny/TubesPickAndPlace/V4/data/geometry/dual_aruco/box1_geometry_mm.json",
+            "reference_geometry_sha256": "e58c432d7af130a58adc3215c5cfe3f896bd1c9edf0da1f8b440e42b1f02bb9f",
+            "edge_gap_mm": 65.0,
+            "edge_gap_definition": "Box 1 slot-area right edge to box 2 slot-area left edge, excluding box rims and lids",
+            "box2_origin_in_box1_mm": [
+              0.0,
+              190.0,
+              0.0
+            ],
+            "R_box2_to_box1": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "confirmed_by_operator": [
+              "same orientation and parallel",
+              "A-row front edges aligned",
+              "grid upper surfaces at equal height"
+            ],
+            "confirmation_date": "2026-10-15",
+            "requires_fixed_relative_placement": true,
+            "marker_physically_attached_to_box_id": 2,
+            "marker_ids_used": [
+              3,
+              4
+            ],
+            "independent_physical_box2_marker": true,
+            "marker_note": "Primary ID 3 is beside box 2; ID 4 is beside box 1 and remains a shared reference when visible."
+          },
+          "marker_layout": {
+            "revision": "dual_aruco_20261016",
+            "marker_ids": [
+              4,
+              3
+            ],
+            "marker_box_ownership": {
+              "4": 1,
+              "3": 2
+            },
+            "shared_frame": "Existing box 1 rack frame; slots and origin unchanged",
+            "symmetry_plane_y_mm": 157.5,
+            "box_origins_mm": {
+              "1": [
+                0,
+                0,
+                0
+              ],
+              "2": [
+                0,
+                190,
+                0
+              ]
+            },
+            "box_slot_area_edge_gap_mm": 65.0,
+            "marker_centers_mm": {
+              "4": [
+                12.5,
+                -72.5,
+                -35.0
+              ],
+              "3": [
+                12.5,
+                387.5,
+                -35.0
+              ]
+            },
+            "marker_size_mm": 52.5,
+            "grid_top_z_mm": 0.0,
+            "tube_top_z_mm": 15.0,
+            "basis": "Operator confirmed that both boxes and markers are symmetrically installed; right marker dimensions and height inherit that symmetry.",
+            "independent_metric_fit": false
+          }
+        },
+        "opencv_order_physical_corner_names": [
+          "top_left",
+          "top_right",
+          "bottom_right",
+          "bottom_left"
+        ],
+        "opencv_order_note": "ID 3 decoded order verified in the supplied installation photo: 0=TL, 1=TR, 2=BR, 3=BL in the unchanged rack top view; do not reuse ID 4 order.",
+        "markers": {
+          "3": {
+            "opencv_order_physical_corner_names": [
+              "top_left",
+              "top_right",
+              "bottom_right",
+              "bottom_left"
+            ],
+            "opencv_order_note": "ID 3 decoded order verified in the supplied installation photo: 0=TL, 1=TR, 2=BR, 3=BL in the unchanged rack top view; do not reuse ID 4 order.",
+            "physically_attached_to_box_id": 2
+          },
+          "4": {
+            "opencv_order_physical_corner_names": [
+              "bottom_right",
+              "bottom_left",
+              "top_left",
+              "top_right"
+            ],
+            "opencv_order_note": "For the marker orientation in the supplied photograph, cv2.aruco detection returns corners in canonical marker order which map to physical rack corners BR, BL, TL, TR. Confirm same mounting orientation on the actual rack; change this correspondence if physically rotated.",
+            "physically_attached_to_box_id": 1
+          }
+        }
+      },
+      "tube_mouth_height_m": 0.015,
+      "source_geometry": {
+        "path": "/home/danny/TubesPickAndPlace/V4/data/geometry/dual_aruco/box2_geometry_mm.json",
+        "sha256": "b370e3d96d87f6e0638fe381ff47b44c1f594220b3e2d8ada24180519f9a9bd0"
+      },
+      "camera": {
+        "serial": "801212071416",
+        "width": 640,
+        "height": 480,
+        "fps": 30,
+        "stream": "color",
+        "coordinate_system": "raw_color_pixels",
+        "matrix": [
+          [
+            617.5263061523438,
+            0.0,
+            325.2997131347656
+          ],
+          [
+            0.0,
+            616.9908447265625,
+            231.08750915527344
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "distortion_model": "inverse_brown_conrady",
+        "distortion": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "captured_at_utc": "2026-10-14T11:36:54.676501+00:00",
+        "source_frame_number": 20,
+        "source_timestamp_ms": 1791977814645.6406,
+        "source_path": "/home/danny/TubesPickAndPlace/V4/data/observation_20261014_01/camera_intrinsics.json"
+      }
+    }
+  }
+}

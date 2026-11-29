@@ -1,0 +1,59 @@
+schema_version: 1
+placement_settings_path: config/slot_approach.yaml
+# All heights are base-frame flange Z; the SDK tool offset remains zero.
+safe_flange_z_m: 0.250
+# Suspended manual XY, trial start and blocked-trial retreat; transport uses 250mm.
+xy_adjust_flange_z_m: 0.220
+end_flange_z_m: 0.200
+xy_step_mm: 0.5
+xy_max_step_mm: 1.0
+xy_tolerance_mm: 0.1
+transit_speed_percent: 30
+placement_servo_speed_percent: 20
+xy_speed_percent: 3
+descent_speed_percent: 10
+lift_speed_percent: 10
+loading_width_m: 0.015
+grip_width_m: 0.007
+release_width_m: 0.030
+gripper_force_n: 1.0
+baseline_seconds: 2.0
+telemetry_hz: 100.0
+# Loaded insertion and 250->220mm free-motion reference use the same controller.
+vertical_movej:
+  # --torque-condition selects method 2 in memory: 5mm/s, 25Hz planning,
+  # ~1mm response-gated targets and controller1%; this base profile is unchanged.
+  method: eaik_vertical_movej_v2
+  # 2 mm/s / 10 Hz = approximately 0.2 mm between cruise targets.
+  # Feedback envelope checks remain at 50 Hz.
+  rate_hz: 10.0
+  speed_mm_s: 2.0
+  maximum_lead_mm: 0.5
+  # Diagnostic capture: keep nominal path validation, log actual XY drift without stopping.
+  enforce_xy_feedback_limit: false
+  xy_tolerance_mm: 0.1
+  z_tolerance_mm: 2.0
+  stable_duration_s: 0.3
+  acceleration_s: 0.5
+observation_window_s: 0.8
+# Keys move XY directly; Enter starts the next insertion, with no extra step prompts.
+confirm_each_xy_step: false
+session_timeout_s: 1800.0
+batch:
+  enabled: true
+  rounds: 5
+initial_xy_noise:
+  enabled: true
+  # Uniform area in an annulus; batch mode draws once for each round.
+  min_radius_mm: 1.0
+  max_radius_mm: 2.0
+  seed: null
+obstruction_monitor:
+  calibration_high_mm: 240.0
+  calibration_low_mm: 220.0
+  mad_scale: 3.0
+  hold_ms: 80.0
+  window_threshold_nm: null
+  fast_slow_threshold_nm: null
+  motion_window_ms: 40.0
+  motion_min_drop_mm: 0.05

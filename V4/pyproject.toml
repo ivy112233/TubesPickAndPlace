@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "piper-wrist-v4"
+version = "4.0.0.dev0"
+description = "Modular recorded-slot Piper tube handling"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "opencv-contrib-python>=4.5", "PyYAML", "Pillow", "EAIK==1.2.2"]
+
+[project.optional-dependencies]
+learning = ["torch>=2.5", "onnx", "onnxruntime"]
+test = ["pytest"]
+
+[project.scripts]
+piper-v4 = "wrist_tube_sorter.interface.cli:main"
+piper-v4-gui = "wrist_tube_sorter.interface.gui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"wrist_tube_sorter.grasp.v16" = ["*.json", "README.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]

@@ -1,0 +1,417 @@
+{
+  "source_root": "Test2_Wrist_Only/V1.6/wrist_tube_sorter",
+  "adaptations": [
+    "Extract the grasp-only dependency closure; exclude all destination workflows.",
+    "Keep original detection, tracking, image-Jacobian servo and contact gates.",
+    "Stop after original post-grasp high retract and holding verification.",
+    "Replace automatic recovery with fresh-feedback current-joint hold and independent cleanup.",
+    "Allocate hardware/camera inside the cleanup scope, after optional TAPIR preload.",
+    "Source-grasp-only validation rejects destination/retry arguments.",
+    "Grasp results/terminal output omit inactive destination metadata.",
+    "installed_execution_hooks is copied verbatim for V4 cancellation/status integration.",
+    "Source observation, box-1 teaching and detector/servo settings are copied into config/grasp_v16.yaml. Original parser 16 mm descent is retained; all learner writes start disabled."
+  ],
+  "modules": {
+    "placement_feedback": {
+      "source_sha256": "73c6929a5bf17ee75e88f009026efb74d11bec3c9a4e7b11778158dda6255ead",
+      "symbols": [
+        "PlacementBudgetExceeded",
+        "PlacementFeedbackGuard"
+      ],
+      "copied_sha256": "3b7180aead585563928f5ade8e79ea42581114a1883214e18408d3052e72314b"
+    },
+    "workflow": {
+      "source_sha256": "70380ebc7bcdfe7fc679ba897856af78e1f00b93e5dc5766945452645a628d0f",
+      "symbols": [
+        "configure_workflow"
+      ],
+      "copied_sha256": "a8fa85389b9621952d776d46b24af6a05c4730a3d815155d62281e1b29f1baf3"
+    },
+    "configuration": {
+      "source_sha256": "72c3356022e1fa97d9fcaac7c22c21fde33516c6103a302cb5633e8279ecdb5b",
+      "symbols": [
+        "load_config"
+      ],
+      "copied_sha256": "7a8f06dc0c551db04c74736e38e551d7ff39ac4e13fbab0da89432ee9c56e181"
+    },
+    "servo_runtime": {
+      "source_sha256": "c386036cbcb0793774843746ed8a690b81b14f64bd6550313914de7bf4decf54",
+      "symbols": [
+        "CachedResponseMismatch",
+        "DiagnosticImages",
+        "ResponseEvidence",
+        "cache_geometry",
+        "load_response",
+        "response_guard",
+        "response_matches",
+        "save_response"
+      ],
+      "copied_sha256": "e375c8d79b6a634d80a0d3e5a7c2698f87d46f99761555ed0c3bd8bd4563572d"
+    },
+    "high_view_geometry": {
+      "source_sha256": "e1ea58242180df73aec8aa5c1924d47c2d88b540075369f64bac5e45fc7afef5",
+      "symbols": [
+        "relocalize_high_view_lattice"
+      ],
+      "copied_sha256": "a65e0157898f9fa9862eba034ecc506f72f49f09adc678440befd94f3fcbd395"
+    },
+    "learned_tracker": {
+      "source_sha256": "e949a6aa36187bbd1b8fd94ff53d7f5237453ed88e6cadf62538a8fdb382b932",
+      "symbols": [
+        "LearnedPointTrack",
+        "TapirPointTracker",
+        "_tapir_preload_key",
+        "build_tube_query_points",
+        "preload_tapir_tracker",
+        "robust_constellation_center",
+        "tapir_preload_available"
+      ],
+      "copied_sha256": "5b39c1ecc906b98736c74130d51d94b3300ba916f8b91b7409912092d8522a63"
+    },
+    "mouth_consensus": {
+      "source_sha256": "182af2889eb1dbbe0d92637cdfac17569b4c2e08e31698682c7a42d2ad5b1836",
+      "symbols": [
+        "contour_groups",
+        "observation_groups"
+      ],
+      "copied_sha256": "37c9e11783d16e498f20253df2332b9f74cc665df63d3bb0b719cd3804e4d412"
+    },
+    "piper_hardware": {
+      "source_sha256": "3ab660269646e46d5207b52c2f9a204b550f776d380a50be6535cc2643c29924",
+      "symbols": [
+        "GripperContactFeedback",
+        "GripperEffortBaseline",
+        "PiperHardware",
+        "PoseSnapshot",
+        "XYMotionRejectedError",
+        "XYStoppedWithResidual",
+        "_arm_is_emergency_stopped",
+        "_arm_is_stopped",
+        "_feedback_stamp",
+        "_message_values",
+        "_robust_effort_spread"
+      ],
+      "copied_sha256": "6b6fd335eeb6e38a83a9fed3122fb9b6243f6c7b3bbe00c13acf97451bdbef6a"
+    },
+    "result_directories": {
+      "source_sha256": "37bcd9cb2aa72f9065560d13f632eddc0c1d89ce17c44a1d73df69f28d1867b0",
+      "symbols": [
+        "new_run_directory"
+      ],
+      "copied_sha256": "d5c02146c8ebb5101e8ff3485f0b539eda1df607728acfcf0ea932d052ab798a"
+    },
+    "kinematics": {
+      "source_sha256": "7affb5ad3f6d8620114ad298a9768944cdd88f50477c9f8aacbb6942e36f0ee7",
+      "symbols": [
+        "_rotation_matrix",
+        "numerical_jacobian_condition",
+        "rotation_error_rad",
+        "solve_inverse_kinematics"
+      ],
+      "copied_sha256": "cce63ac20bb0b243947a558703ebeb1514ebe71adeccb8d5e96b453b623f3706"
+    },
+    "adaptive_learning": {
+      "source_sha256": "f9a56f614655f1f4145e5795d89d86b36a6fb14c7bf22fab296171cc966d8550",
+      "symbols": [
+        "SlotOccupancyLearner",
+        "model_path"
+      ],
+      "copied_sha256": "763a72f9758054d1a3cea8d5f779b8217f745e8275bd25c45ac60744b2f41d82"
+    },
+    "failure_context": {
+      "source_sha256": "1393e07530d0c941f1bb06009a155feac520bb42200879f0fdda20c1980c87b0",
+      "symbols": [
+        "FailureContextRecorder",
+        "_json_safe",
+        "_utc_timestamp",
+        "_write_jsonl"
+      ],
+      "copied_sha256": "08a3231f9da5c6a8472b1b4c47c7c82fb9dccdeb763a737f005c6d2ae2e1a3f9"
+    },
+    "visual_servo": {
+      "source_sha256": "14315d8edae90171af9026065e8fe609e9cabf9022762a8976aca749936c80fe",
+      "symbols": [
+        "OnlineImageJacobian",
+        "PlanarGridTrack",
+        "TargetTrack",
+        "_vector",
+        "track_planar_grid",
+        "track_target_center"
+      ],
+      "copied_sha256": "6083ebf6c440a45d027efcfc69aebc1edcbac67b45a05426ccf3f536719ec57a"
+    },
+    "overlay": {
+      "source_sha256": "77e9ffbde25455149a531f5584df0959ce2497f60e9be38ed7de58b4f581be23",
+      "symbols": [
+        "_point",
+        "draw_scene_occupancy_overlay",
+        "draw_tube_centers_overlay"
+      ],
+      "copied_sha256": "2ba9aed82603ba172476c694f31905d7cc87727513ba869905be267891c6aa52"
+    },
+    "tracking_worker": {
+      "source_sha256": "8308f86cc62e37c8f477478c9d8bb339844c3ea107b5a8cd70d03125545ecf25",
+      "symbols": [
+        "MotionTrackingSession",
+        "TrackingReanchorRequired",
+        "TrackingResult",
+        "TrackingShutdownError",
+        "TrackingWorker",
+        "on_tracking_thread",
+        "tracking_worker"
+      ],
+      "copied_sha256": "4c2070247d78ee888ba60af44b3705aab3e83284442a95670285587494c071c2"
+    },
+    "rack_teaching": {
+      "source_sha256": "4d8f03088560384fa588d8700836ce57fcbddef823180e11d6fbbcc2b01427fd",
+      "symbols": [
+        "_corner_pose",
+        "angular_distance",
+        "interpolate_pregrasp_pose",
+        "nearest_corner_joint_target",
+        "slot_fraction",
+        "validate_box_teaching"
+      ],
+      "copied_sha256": "b6b78ce87ac08f046fca3dfe0de3bad45974713eeb0a7916bf93f9dcadf7d668"
+    },
+    "source_rack": {
+      "source_sha256": "0ef2aa26796a5bf75d7f89170b2f78d7a8a96ff956a9a9f555988102651a6d06",
+      "symbols": [
+        "_detect_source_boundary_single",
+        "_fit_mouth_grid",
+        "detect_source_boundary",
+        "extract_source_mouths",
+        "fit_source_grid",
+        "merge_source_mouths"
+      ],
+      "copied_sha256": "5cd8178e80362f5f93d6cf7b1e3377042ac8c545ded68cd4a41fa8fd97a897e1"
+    },
+    "xy_deadband": {
+      "source_sha256": "e84d3535669d2a96a9d8d60c878aac29b03560665db2093aa30734c1b5d93634",
+      "symbols": [
+        "XYDeadbandAccumulator"
+      ],
+      "copied_sha256": "98d2004ed63bec90b2f0407defcb3a46e7782705c97a11311a4c45e516a33f76"
+    },
+    "execution_hooks": {
+      "source_sha256": "ae33b2ef4f39d8aa28eac8e1aa055444488fed1a1f878f8b72700a1fbe9d7644",
+      "symbols": [
+        "ExecutionCancelled",
+        "ExecutionHooks",
+        "_ignore",
+        "current_execution_hooks",
+        "emit_preview",
+        "emit_stage",
+        "installed_execution_hooks"
+      ],
+      "copied_sha256": "43620555f46bac176ddf3f8afa615293fd4417c7f500f3ad6aa8cf98f5bb4609"
+    },
+    "grasp_interpolated": {
+      "source_sha256": "e94edbda96874ae2d7ebda945adcef29f6a4510b89967477ce25c0b9b64b2030",
+      "symbols": [
+        "_HighViewOpeningVerificationError",
+        "_LiveIdentityTracker",
+        "_RunTerminal",
+        "_TapirIdentityTracker",
+        "_adaptive_servo_step_limit_m",
+        "_aggregate_observation_scenes",
+        "_align_locally",
+        "_align_locally_at_configured_speed",
+        "_append_trace",
+        "_apply_servo_cli_overrides",
+        "_apply_v2_low_view_overrides",
+        "_capture_grid_batch",
+        "_capture_observation_scene",
+        "_capture_stable",
+        "_configure_precise_low_view",
+        "_configured_fixed_gripper_center",
+        "_create_run_camera",
+        "_deadband_adjusted_command",
+        "_detect_high_view_opening",
+        "_detect_identity_bounded_fused_opening",
+        "_detect_identity_bounded_hough_circle",
+        "_detect_observation_slot_opening",
+        "_draw_identity_overlay",
+        "_draw_local_overlay",
+        "_draw_lost_identity_overlay",
+        "_failure_status_callback",
+        "_follow_tracked_target",
+        "_gripper_center_detection",
+        "_gripper_center_with_retries",
+        "_gripper_observation",
+        "_high_view_identity_is_stable",
+        "_high_view_track_can_skip_reanchor",
+        "_high_view_tracked_slot_reference",
+        "_lock_low_view_gripper_center",
+        "_low_view_detection_label",
+        "_low_view_reacquisition_reference",
+        "_motion_preview_callback",
+        "_move_and_track",
+        "_move_with_motion_tracking",
+        "_narrow_and_verify_grasp_target",
+        "_new_failure_context_recorder",
+        "_new_run_directory",
+        "_observation_detector_config",
+        "_observation_occupancy_signature",
+        "_position_context_payload",
+        "_post_grasp_high_target",
+        "_prepare_high_view_target",
+        "_recover_requested_observation_slot",
+        "_redetect_local_after_motion",
+        "_redetect_local_with_optional_fast_fallback",
+        "_resolve_grasp_contact_parameters",
+        "_resolve_grasp_descent_m",
+        "_resolve_servo_gripper_width_m",
+        "_return_and_track",
+        "_robust_high_reanchor_center",
+        "_run_impl",
+        "_save_failure_context",
+        "_save_observation_diagnostics",
+        "_select_closed_loop_detection",
+        "_show_identity_preview",
+        "_show_local_preview",
+        "_teach_image_setpoint",
+        "_teach_joint_seed",
+        "_teach_reference_slot",
+        "_teach_servo_rpy",
+        "_teach_servo_z",
+        "_teach_xy_registration_offset",
+        "_validate_grasp_target_from_anchor",
+        "_validate_high_target_association",
+        "_validate_probe_pair_closure",
+        "_verify_high_view_identity",
+        "_visual_servo_has_diverged",
+        "_write_recovery_state",
+        "_xy_rejection_retry_command"
+      ],
+      "copied_sha256": "8ae2a0531863bf26bf0ea9af6a65ec9aa67a4352158e6077710ecd7a9fdd31fe"
+    },
+    "v1_runtime": {
+      "source_sha256": "7d27776cf57daad1c81088a81ae31a14854ab66bd65f4db26e1f7cbb8ab410b6",
+      "symbols": [
+        "InventoryState",
+        "_timestamp",
+        "_write_json",
+        "save_run_manifest"
+      ],
+      "copied_sha256": "48625890f3a10ab6f272b5a815f0cb866f69d3cc659a99186666071be50ed83e"
+    },
+    "mouth_rim": {
+      "source_sha256": "cd21b5a791799cc7f5f861dc81fe40f3f98146bf1788929ebbfa21f3a121b486",
+      "symbols": [
+        "detect_mouth_rim",
+        "lip_support"
+      ],
+      "copied_sha256": "a3185db7bcba9cab5867d96091bacb4d33d52023a68b2f76f416117c693f94cd"
+    },
+    "v1_servo_model": {
+      "source_sha256": "ab8c2877155f65f6a2e9c4f5e97c020741ca6ef99425318786ea80e793be56e7",
+      "symbols": [
+        "fixed_setpoint_response"
+      ],
+      "copied_sha256": "9de33ec3f8c3e6b5ae05957141f3303c9cea3d1a57b029ec9c6a02c882b49988"
+    },
+    "models": {
+      "source_sha256": "eb5f33e812ce62a8d613f78953d6328dcbfa6872a4c497e03469153377b597b5",
+      "symbols": [
+        "DestinationSlotObservation",
+        "GridObservation",
+        "LocalTubeObservation",
+        "SceneObservation",
+        "SlotObservation",
+        "ToolObservation",
+        "WristFrame"
+      ],
+      "copied_sha256": "03ad059d46b2bf76f842a677477463c4b0018a7a16c12b4bb8bfa5be97da2a1b"
+    },
+    "sparse_rack": {
+      "source_sha256": "107a8f063e83175394f2c73fa2d05671412a6d9df138e2e73231a75dff243ca9",
+      "symbols": [
+        "_fuse_yellow_boundary",
+        "_ordered_quad",
+        "_validate_yellow_grid",
+        "_yellow_boundary_support",
+        "_yellow_frame_mask",
+        "assign_sparse_mouths",
+        "detect_yellow_inner_boundary",
+        "extract_sparse_mouths",
+        "fit_contour_sides",
+        "fit_yellow_grid"
+      ],
+      "copied_sha256": "dda3e77487fde322cdd5a5a0f08c608002f60903057e6c9193c5437636d4586c"
+    },
+    "wrist_camera": {
+      "source_sha256": "185230ee7bf38793dcb38b689e39a674152a32950a4bcc2937eb4a1812d5870f",
+      "symbols": [
+        "WristCamera"
+      ],
+      "copied_sha256": "e4b3b30dae02463822d942d42cc6afadd051ad41dbc1b1997e17da323dc02a22"
+    },
+    "perception": {
+      "source_sha256": "38f7f080f26d543937e7f5d4d75fa40296ca3b66f2a0ea0d808777029de0d108",
+      "symbols": [
+        "WristSceneDetector",
+        "_anchor_destination_grid_phase",
+        "_assign_nearest_unique",
+        "_classify_depth_occupancy",
+        "_current_red_rack_roi",
+        "_dense_grid_candidate_sets",
+        "_depth_at",
+        "_ellipse_arc_coverage_degrees",
+        "_ellipse_point_residuals",
+        "_fit_current_perspective_grid",
+        "_fit_dense_red_tube_grid",
+        "_inner_tip",
+        "_largest_true_run",
+        "_median_neighbour_spacing",
+        "_project_normalized_points",
+        "_quad_overlap",
+        "_refine_bright_rim_ellipse_center",
+        "_refine_centers_with_self_supervised_template",
+        "_refine_circular_lattice",
+        "_refine_dark_hole_center",
+        "_refine_dark_opening_ellipse_center",
+        "_refine_local_center",
+        "_refine_outer_ring_center",
+        "_refine_sparse_observation_occupancy",
+        "_regularize_projective_tube_centers",
+        "_slot_uv",
+        "_subpixel_correlation_peak",
+        "_tube_center_color_fraction",
+        "_tube_color_fraction",
+        "_tube_template_class",
+        "detect_current_rack_quadrilateral",
+        "detect_dark_gripper_center",
+        "detect_fixed_grid_destination",
+        "detect_identity_bounded_hough_circle",
+        "detect_identity_bounded_ransac_ellipse",
+        "detect_local_tube_center",
+        "detect_precise_tube_rim_center",
+        "detect_square_rack_destination",
+        "find_box_quadrilaterals",
+        "median_observation",
+        "order_quadrilateral",
+        "project_grid_centers",
+        "semantic_slot_pitch_px"
+      ],
+      "copied_sha256": "ee2a4e073fcb52e4893f4ce727d3ec0bfaeb32c41cb5af7a1c835771e90f14a3"
+    }
+  },
+  "adapted_symbols": {
+    "grasp_interpolated": [
+      "_run_impl"
+    ],
+    "configuration": [
+      "load_config",
+      "DEFAULT_CONFIG"
+    ],
+    "v1_runtime": [
+      "save_run_manifest"
+    ]
+  },
+  "added_files": [
+    "safety.py",
+    "argument_defaults.json",
+    "README.md"
+  ]
+}

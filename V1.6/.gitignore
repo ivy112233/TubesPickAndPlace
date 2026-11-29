@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+results/
+learning_models/*.json
+learning_models/*.lock
+learning_data/
+learning_models/pretrained/*
+!learning_models/pretrained/sources.json
+learning_models/vendor/
+learning_models/placement/
