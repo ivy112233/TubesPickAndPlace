@@ -1,0 +1,40 @@
+{
+  "frame": "base_link",
+  "pickup_start_xy_mm": [275.0, 250.0],
+  "box_height_mm": 54.0,
+  "push_min_mm": 70.0,
+  "grasp_command_mm": 50.0,
+  "open_width_mm": 90.0,
+  "points": {
+    "1": {
+      "role": "基准松爪位，沿用放盒配置中的 Z 修正",
+      "record": "data/teaching/piper_x/20261210_192231_f80c4350329b4320bcfd2fef140c9e7f.json"
+    },
+    "2": {
+      "role": "桌缘松爪 X 下限",
+      "record": "data/teaching/piper_x/20261211_101641_a4c6b2a9e8a0416583bfd8d61d02c74c.json"
+    },
+    "3": {
+      "role": "桌缘松爪 X 上限",
+      "record": "data/teaching/piper_x/20261211_101816_195829c83c3f4806bfab484ad58518f9.json"
+    },
+    "4": {
+      "role": "从已示教正面接触位向 +Y 最大推程的 TCP 终点",
+      "record": "data/teaching/piper_x/20261211_101949_325fb67bfcaa49f7b885e727d982b561.json"
+    },
+    "5": {
+      "role": "点1基准 X、正推 70 mm 后的斜姿背面初触位",
+      "record": "data/teaching/piper_x/20261211_102845_5ba2f16d82054af5a7e60b233b83d199.json"
+    },
+    "6": {
+      "role": "沿 -Y 反推的示教终点，Y 正偏移使夹爪提前停下",
+      "y_offset_mm": 20.0,
+      "record": "data/teaching/piper_x/20261211_103601_6297d97c6ec547e4997328fe9fd147bf.json"
+    },
+    "7": {
+      "role": "外推后从桌缘实际夹住盒子的独立抓取位",
+      "z_offset_mm": 2.0,
+      "record": "data/teaching/piper_x/20261211_103719_67a1ab90ffaa44b0803343bd41b037ba.json"
+    }
+  }
+}

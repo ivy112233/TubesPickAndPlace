@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "kind": "saved_observation_pose",
+  "name": "observation3",
+  "created_at": "2026-12-03T21:33:47.684702+08:00",
+  "mode": "derived_target_from_stationary_feedback",
+  "arm": {
+    "model": "piper_x",
+    "firmware": "v189",
+    "channel": "can0"
+  },
+  "motion_commands_sent": false,
+  "joint_rad": [
+    0.05787511799613197,
+    1.3341296802244655,
+    -2.0106716581750277,
+    1.5446163880149817,
+    0.05630432166933707,
+    0.05982988675836562
+  ],
+  "tcp_pose": [
+    0.23082388229727283,
+    0.01138632546717472,
+    0.5337808433423004,
+    -2.35021350947285,
+    0.0029220191131293927,
+    -1.5950034151731596
+  ],
+  "gripper_width_m": 0.0,
+  "pose_reference": "piper_flange; modified-DH forward kinematics; metres and RPY radians",
+  "source_feedback": {
+    "path": "output/observation_pose_capture/20261203_211550_274626/observation_pose.json",
+    "sha256": "91979711ad1b92b18f98e99b90ec22c4e71ef0e061b0e3bf2762e17e3d33698a",
+    "captured_at": "2026-12-03T21:15:50.274626+08:00"
+  },
+  "joint_adjustment": {
+    "joint": "J4",
+    "measured_deg": 89.301,
+    "command_deg": 88.5
+  },
+  "source_fk_check": {
+    "translation_error_m": 3.1126899989009743e-06,
+    "orientation_error_rad": 1.2117399206841437e-05
+  },
+  "previous_target": {
+    "path": "data/observation3_pose_20261203_j4_89.json",
+    "sha256": "62a27a99184b0abdd9b1288f9ecba454134744eb511253d1dfe029f398d6b87a"
+  }
+}

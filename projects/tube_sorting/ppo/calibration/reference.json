@@ -1,0 +1,31 @@
+{
+  "base": "projects/tube_sorting/src/wrist_tube_sorter",
+  "revision": "9bdb17dc9c14ccd927eabbec7b0650ab628cb7e3",
+  "sha256": {
+    "grasp/rim_detection.py": "aaf96869ee1e17cfdb5ff20691abe8a995f3e1a1a06a5bdb97361ee02267bf63",
+    "grasp/rim.py": "36a6c736715a69f5ec531c480bc7ab6f07d795deecc12286687360508d4d08e1",
+    "observation/close_rack.py": "37b971406ce4a71b18a66e1e54e681353fb87b2f7c1e91d072b0ff83403f5fcc",
+    "observation/rack_refinement.py": "00c3fef67acb9567476c6168c24106eda178f8b8d781f5d1e6790e8a7fa5c459",
+    "observation/red_occupancy.py": "1ac789ff494f6e9d4b30d953647da491d5313b3b5c2d188e10f0f80de4d7e0bf"
+  },
+  "central_aruco/rack_geometry_m.json": "b0991c4658c88176409285b734344d8226e94b04b4226f9e9a63438d01600538",
+  "detector": {
+    "roi_pitch_fraction": 1.8,
+    "roi_min_px": 24,
+    "roi_max_px": 180,
+    "identity_radius_pitch_fraction": 0.48,
+    "minimum_radius_pitch_fraction": 0.16,
+    "maximum_radius_pitch_fraction": 0.48,
+    "pale_minimum_value": 95,
+    "pale_neutral_ratio": 0.38,
+    "ransac_iterations": 240,
+    "inlier_threshold_px": 1.6,
+    "minimum_inliers": 12,
+    "minimum_arc_coverage_deg": 160.0,
+    "minimum_axis_ratio": 0.42,
+    "minimum_confidence": 0.45,
+    "minimum_red_support": 0.55,
+    "minimum_red_quadrant_support": 0.15,
+    "save_every_frames": 10
+  }
+}

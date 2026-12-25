@@ -1,0 +1,23 @@
+{
+  "task": "place_on_table",
+  "prepare": "pick_from_fixture",
+  "trajectory": "data/teaching/piper_x/20261210_130657_b5dc735cba754e41bf2fb1e3bfd27fdc.json",
+  "output_dir": "datasets/place_on_table",
+  "robot_model": "piper_x",
+  "can_port": "can0",
+  "motion_gain": 0.75,
+  "gripper_max_width_mm": 90,
+  "rgb_profile": "640x480x30",
+  "cameras": {
+    "global_d455": true,
+    "wrist_d435_1": true,
+    "wrist_d435_2": false,
+    "side_d415": false
+  },
+  "signals": {
+    "joint_angles": true,
+    "tcp_pose": true,
+    "gripper_feedback": true,
+    "action": true
+  }
+}

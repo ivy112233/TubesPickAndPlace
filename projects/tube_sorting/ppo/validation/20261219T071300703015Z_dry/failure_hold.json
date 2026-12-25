@@ -1,0 +1,12 @@
+{
+  "requested": true,
+  "joint_rad": [
+    0.013072516097437528,
+    0.00471238898038469,
+    -0.0627271333166762,
+    0.8748637408546776,
+    0.0,
+    -0.06452482244623037
+  ],
+  "meaning": "current-joint hold command sent; no disable/reset"
+}

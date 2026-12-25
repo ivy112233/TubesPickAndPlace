@@ -1,0 +1,8 @@
+{
+  "camera": "global_d455",
+  "phases": ["push", "clear"],
+  "axis": "y",
+  "goal": "D",
+  "continuous": true,
+  "use_image": true
+}

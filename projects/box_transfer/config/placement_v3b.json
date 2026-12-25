@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "goals": ["X", "D"],
+  "confidence": 0.99,
+  "lookahead": 4,
+  "phases": [
+    {"name": "carry", "routes": {"x": ["X"]}},
+    {"name": "open"},
+    {"name": "retreat_open"},
+    {"name": "square"},
+    {"name": "approach_face"},
+    {"name": "push", "routes": {"y": ["D"]}},
+    {"name": "clear", "residual": {"y": ["D"]}},
+    {"name": "wait_for_box_to_settle"}
+  ]
+}

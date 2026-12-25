@@ -1,46 +1,16 @@
-TubesPickAndPlace 运行入口
+TubesPickAndPlace 工作站入口
 
-系统位置：/home/danny/TubesPickAndPlace
-原目录完整保留，本次没有修改或删除原目录。
-V1.6 的旧运行结果没有复制；results/ 是新系统的空输出目录。
+各子项目的运行步骤由对应项目维护。当前单管分拣与整盒搬运分别启动。
 
-启动 V1.6 GUI（启动后会按原程序打开相机预览）：
-/home/danny/TubesPickAndPlace/scripts/run_v16.sh
-原来使用的 GUI 命令参数可以原样追加到脚本后面。
-该脚本使用新副本配置与独立库存，不写入旧系统。
+单管分拣（A 臂）
+  projects/tube_sorting/START_HERE.md
+  包含视觉伺服和 Grid02 两个入口、离线自检、更新权重和实机准备条件。
 
-启动 V4 GUI（默认 simulation）：
-/home/danny/TubesPickAndPlace/scripts/run_v4.sh
+整盒搬运（B 臂）
+  projects/box_transfer/README.md
 
-准备好现场硬件后，选择 V4 实机后端（仍需在 GUI 点击开始）：
-/home/danny/TubesPickAndPlace/scripts/run_v4.sh --physical
-可追加 --tracking-method tapir；默认 lk，与原 GUI 入口一致。
+跨项目录制
+  scripts/record_real.md
 
-运行其他 V1.6 模块：
-/home/danny/TubesPickAndPlace/scripts/python.sh V1.6 -m wrist_tube_sorter.preview --help
-运行其他 V4 脚本：
-/home/danny/TubesPickAndPlace/scripts/python.sh V4 scripts/v4.py --help
-启动脚本自动切换目录、使用共享 .venv，并覆盖外部 PYTHONPATH。
-无需手动激活环境。两版包使用各自源码，不相互覆盖。
-
-离线验证结果：
-旧项目被隔离隐藏，CAN 网络与相机设备不可见；GUI 构建、当前标定/证据哈希、
-扫码数据库、V4 模拟流程、两版 TAPIR GPU 合成图像预热均通过。
-V1.6：1474 通过，26 项失败；这 26 项在原代码只读复测中全部同样失败。
-库存与 GUI 针对性复测另有 42 项通过。
-V4：1412 通过，5 项原有失败，1 项跳过，1 项因禁止复制 V1.6 历史图片而排除。
-5 项原有失败均为测试仍导入旧的 piper_hardware 模块，在原代码只读复测中同样失败。
-没有修改既有算法来消除这些原有测试失败。
-
-保留范围：
-保留 SDK 当前实际安装实现、共享权重、两版源码、当前标定及所需证据、库存和数据库。
-保留少量 V4 离线回放样本；未整体复制 V4 约 15 GB 历史输出。
-未复制旧环境目录、V2、V3、旧压缩包及 V1.6 历史运行/训练图片数据。
-SAM2、DeepLSD 源码和已有推理模型仍可使用；训练图片语料未迁入。
-扫码历史记录保留，未迁入的大体积历史附件在 GUI 中会明确提示不可用。
-SDK 源码与原实际安装版有 9 处差异，新系统采用原实际安装版以保持运行行为；
-差异文件原稿位于 .maintenance/sdk_source_differences.zip。
-
-详情：.maintenance/validation_summary.json、copy_audit.json 和各 pytest 日志。
-.maintenance 中的迁移脚本为一次性维护资料，产生新实机数据后不要重新执行复制脚本。
-本次没有连接 CAN 或相机，没有移动机械臂。等待操作者实机验证，暂不删除原目录。
+子项目索引见 README.md。根目录预留给工作站集成。
+.maintenance 中的迁移脚本为一次性维护资料，请勿重新执行复制脚本。

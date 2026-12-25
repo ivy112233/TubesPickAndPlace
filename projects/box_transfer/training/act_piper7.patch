@@ -1,0 +1,167 @@
+diff --git a/detr/models/detr_vae.py b/detr/models/detr_vae.py
+index bccfca7..88a74f3 100644
+--- a/detr/models/detr_vae.py
++++ b/detr/models/detr_vae.py
+@@ -55,10 +55,10 @@ class DETRVAE(nn.Module):
+         if backbones is not None:
+             self.input_proj = nn.Conv2d(backbones[0].num_channels, hidden_dim, kernel_size=1)
+             self.backbones = nn.ModuleList(backbones)
+-            self.input_proj_robot_state = nn.Linear(14, hidden_dim)
++            self.input_proj_robot_state = nn.Linear(state_dim, hidden_dim)
+         else:
+             # input_dim = 14 + 7 # robot_state + env_state
+-            self.input_proj_robot_state = nn.Linear(14, hidden_dim)
++            self.input_proj_robot_state = nn.Linear(state_dim, hidden_dim)
+             self.input_proj_env_state = nn.Linear(7, hidden_dim)
+             self.pos = torch.nn.Embedding(2, hidden_dim)
+             self.backbones = None
+@@ -66,8 +66,8 @@ class DETRVAE(nn.Module):
+         # encoder extra parameters
+         self.latent_dim = 32 # final size of latent z # TODO tune
+         self.cls_embed = nn.Embedding(1, hidden_dim) # extra cls token embedding
+-        self.encoder_action_proj = nn.Linear(14, hidden_dim) # project action to embedding
+-        self.encoder_joint_proj = nn.Linear(14, hidden_dim)  # project qpos to embedding
++        self.encoder_action_proj = nn.Linear(state_dim, hidden_dim) # project action to embedding
++        self.encoder_joint_proj = nn.Linear(state_dim, hidden_dim)  # project qpos to embedding
+         self.latent_proj = nn.Linear(hidden_dim, self.latent_dim*2) # project hidden state to latent std, var
+         self.register_buffer('pos_table', get_sinusoid_encoding_table(1+1+num_queries, hidden_dim)) # [CLS], qpos, a_seq
+ 
+@@ -227,7 +227,7 @@ def build_encoder(args):
+ 
+ 
+ def build(args):
+-    state_dim = 14 # TODO hardcode
++    state_dim = getattr(args, "state_dim", 14)
+ 
+     # From state
+     # backbone = None # from state for now, no need for conv nets
+diff --git a/imitate_episodes.py b/imitate_episodes.py
+index 34f9a37..04b2e3c 100644
+--- a/imitate_episodes.py
++++ b/imitate_episodes.py
+@@ -16,7 +16,7 @@ from utils import compute_dict_mean, set_seed, detach_dict # helper functions
+ from policy import ACTPolicy, CNNMLPPolicy
+ from visualize_episodes import save_videos
+ 
+-from sim_env import BOX_POSE
++
+ 
+ import IPython
+ e = IPython.embed
+@@ -35,26 +35,35 @@ def main(args):
+ 
+     # get task parameters
+     is_sim = task_name[:4] == 'sim_'
+-    if is_sim:
++    if task_name == 'piper_table':
++        if is_eval:
++            raise ValueError("piper_table is an offline training task")
++        from pathlib import Path
++        directory = Path(os.environ['PIPER_ACT_DATASET'])
++        task_config = dict(dataset_dir=str(directory), num_episodes=len(list(directory.glob('episode_*.hdf5'))),
++                           episode_len=None, camera_names=['global_d455', 'wrist_d435_1'])
++    elif is_sim:
+         from constants import SIM_TASK_CONFIGS
+         task_config = SIM_TASK_CONFIGS[task_name]
+     else:
+         from aloha_scripts.constants import TASK_CONFIGS
+         task_config = TASK_CONFIGS[task_name]
++    if task_name == "piper_table" and task_config["num_episodes"] < 2:
++        raise ValueError("Need at least two episodes for an episode-level train/validation split")
+     dataset_dir = task_config['dataset_dir']
+     num_episodes = task_config['num_episodes']
+     episode_len = task_config['episode_len']
+     camera_names = task_config['camera_names']
+ 
+     # fixed parameters
+-    state_dim = 14
++    state_dim = 7 if task_name == "piper_table" else 14
+     lr_backbone = 1e-5
+     backbone = 'resnet18'
+     if policy_class == 'ACT':
+         enc_layers = 4
+         dec_layers = 7
+         nheads = 8
+-        policy_config = {'lr': args['lr'],
++        policy_config = {'state_dim': state_dim, 'lr': args['lr'],
+                          'num_queries': args['chunk_size'],
+                          'kl_weight': args['kl_weight'],
+                          'hidden_dim': args['hidden_dim'],
+@@ -149,6 +158,7 @@ def get_image(ts, camera_names):
+ 
+ 
+ def eval_bc(config, ckpt_name, save_episode=True):
++    from sim_env import BOX_POSE
+     set_seed(1000)
+     ckpt_dir = config['ckpt_dir']
+     state_dim = config['state_dim']
+diff --git a/utils.py b/utils.py
+index d90b782..b6a04af 100644
+--- a/utils.py
++++ b/utils.py
+@@ -40,7 +40,7 @@ class EpisodicDataset(torch.utils.data.Dataset):
+             for cam_name in self.camera_names:
+                 image_dict[cam_name] = root[f'/observations/images/{cam_name}'][start_ts]
+             # get all actions after and including start_ts
+-            if is_sim:
++            if is_sim or "time_ns" in root:
+                 action = root['/action'][start_ts:]
+                 action_len = episode_len - start_ts
+             else:
+@@ -48,9 +48,9 @@ class EpisodicDataset(torch.utils.data.Dataset):
+                 action_len = episode_len - max(0, start_ts - 1) # hack, to make timesteps more aligned
+ 
+         self.is_sim = is_sim
+-        padded_action = np.zeros(original_action_shape, dtype=np.float32)
++        padded_action = np.zeros((self.norm_stats["max_episode_len"], original_action_shape[-1]), dtype=np.float32)
+         padded_action[:action_len] = action
+-        is_pad = np.zeros(episode_len)
++        is_pad = np.zeros(len(padded_action))
+         is_pad[action_len:] = 1
+ 
+         # new axis for different cameras
+@@ -76,19 +76,23 @@ class EpisodicDataset(torch.utils.data.Dataset):
+         return image_data, qpos_data, action_data, is_pad
+ 
+ 
+-def get_norm_stats(dataset_dir, num_episodes):
++def get_norm_stats(dataset_dir, num_episodes, train_indices=None):
+     all_qpos_data = []
+     all_action_data = []
++    max_episode_len = 0
+     for episode_idx in range(num_episodes):
+         dataset_path = os.path.join(dataset_dir, f'episode_{episode_idx}.hdf5')
+         with h5py.File(dataset_path, 'r') as root:
++            max_episode_len = max(max_episode_len, len(root['/action']))
++            if train_indices is not None and episode_idx not in train_indices:
++                continue
+             qpos = root['/observations/qpos'][()]
+             qvel = root['/observations/qvel'][()]
+             action = root['/action'][()]
+         all_qpos_data.append(torch.from_numpy(qpos))
+         all_action_data.append(torch.from_numpy(action))
+-    all_qpos_data = torch.stack(all_qpos_data)
+-    all_action_data = torch.stack(all_action_data)
++    all_qpos_data = torch.cat(all_qpos_data).unsqueeze(0)
++    all_action_data = torch.cat(all_action_data).unsqueeze(0)
+     all_action_data = all_action_data
+ 
+     # normalize action data
+@@ -103,7 +107,7 @@ def get_norm_stats(dataset_dir, num_episodes):
+ 
+     stats = {"action_mean": action_mean.numpy().squeeze(), "action_std": action_std.numpy().squeeze(),
+              "qpos_mean": qpos_mean.numpy().squeeze(), "qpos_std": qpos_std.numpy().squeeze(),
+-             "example_qpos": qpos}
++             "max_episode_len": max_episode_len, "example_qpos": qpos}
+ 
+     return stats
+ 
+@@ -117,7 +121,7 @@ def load_data(dataset_dir, num_episodes, camera_names, batch_size_train, batch_s
+     val_indices = shuffled_indices[int(train_ratio * num_episodes):]
+ 
+     # obtain normalization stats for qpos and action
+-    norm_stats = get_norm_stats(dataset_dir, num_episodes)
++    norm_stats = get_norm_stats(dataset_dir, num_episodes, train_indices)
+ 
+     # construct dataset and dataloader
+     train_dataset = EpisodicDataset(train_indices, dataset_dir, camera_names, norm_stats)

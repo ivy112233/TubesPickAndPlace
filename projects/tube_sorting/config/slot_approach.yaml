@@ -1,0 +1,88 @@
+schema_version: 1
+handeye_path: data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json
+# Physical TCP relative to flange, in flange axes. Confirm +Z toward the jaws.
+tcp_offset_flange_m: [0.0, 0.0, 0.113]
+# Rz(yaw) Ry(pitch) Rx(roll); local +Z points down in the base frame.
+target_flange_rpy_rad: [3.141592653589793, 0.0, -1.5707963267948966]
+target_flange_z_m: 0.193
+gripper_width_m: 0.040
+# Close before moving to survey; reopen only after coarse approach finishes.
+observation_gripper_width_m: 0.0
+gripper_force_n: 1.0
+gripper_tolerance_m: 0.001
+speed_percent: 30
+# All prepared segments from observation to coarse position.
+coarse_speed_percent: 40
+transit_flange_z_m: 0.25
+run_timeout_s: 600.0
+# Both codes must be visible; all 8 corners determine the occupancy pose.
+rack_pose:
+  required_ids: [4, 3]
+  max_reprojection_px: 1.0
+# Independent left ID4 solve from the same image: grid projection and slot base coordinates.
+slot_projection_pose:
+  marker_id: 4
+  max_reprojection_px: 1.0
+# Existing HSV method/thresholds and per-box sampling offsets at the saved
+# observation pose. Each new image is classified anew; inspect its overlays.
+# Historical image-bound settings/report files remain unchanged.
+occupancy:
+  '1': {offset_x_px: 5.0, offset_y_px: 3.0}
+  '2': {offset_x_px: 0.0, offset_y_px: 0.0}
+# Search below the projected slot centre: half the CAD clear width is 0.482 pitches.
+# Keep the detector half-band at 0.45 pitches: centre-relative range +0.032..+0.932.
+boundary:
+  lower_anchor_row_offset: 0.482
+# Stop-and-look PD; independent manual teaching retains its own settings.
+servo:
+  enabled: true
+  reference_path: data/calibration/image_servo/placement_parallax_latest.json
+  # User-requested 40 mm operation with existing 12 mm reference; original kept intact.
+  reuse_reference_at_changed_width: true
+  # Fixed mount: base X follows -image v; base Y follows -image u.
+  # Central empty-jaw alignment only: one bounded plane-based first step
+  # outside the near-target band. Set false to use PD from the first frame.
+  central_geometric_first_step: true
+  # PD uses the fixed signed axes below for all fine corrections.
+  pixel_to_base_axes: [[0, -1], [-1, 0]]
+  kp_m_per_px: 0.00015
+  kd_m_s_per_px: 0.00000625
+  # Euclidean pixel error and maximum pairwise centre distance over new frames.
+  tolerance_px: 1.0
+  # Central empty-jaw placement only. Keep the stability limit independent.
+  central_tolerance_px: 1.5
+  # Raised-base central alignment only. Fine PD floor, independent of rollback.
+  central_near_min_step_m: 0.00025
+  consecutive_aligned: 3
+  alignment_stability_px: 1.0
+  minimum_step_m: 0.0005
+  maximum_step_m: 0.005
+  maximum_travel_m: 0.020
+  minimum_response_m: 0.00010
+  minimum_response_fraction: 0.15
+  response_scale: 1.8
+  maximum_no_response: 4
+  maximum_recoveries: 2
+  # A short stationary window can precede the actual rollback response.
+  rollback_response_wait_s: 1.2
+  rollback_response_max_samples: 4
+  rollback_minimum_distance_m: 0.0005
+  rollback_response_floor_m: 0.00002
+  # Reset boost at alignment/sign crossing; cap remaining near-target boosts.
+  near_target_px: 6.0
+  near_target_max_step_m: 0.001
+  near_target_max_scale: 1.8
+  maximum_steps: 40
+  timeout_s: 180.0
+  # Shared by coarse-arrival verification and each stationary servo sample.
+  capture_timeout_s: 10.0
+  capture_window_s: 0.3
+  capture_joint_span_rad: 0.003
+  speed_percent: 20
+  live_preview: true
+# Save alignment, manual assembly at observation, then saved XY/RPY at 200 mm.
+placement_demo:
+  enabled: true
+  loading_gripper_width_m: 0.015
+  gripper_width_m: 0.007
+  return_flange_z_m: 0.200

@@ -1,0 +1,6 @@
+{
+  "global_d455": {"model": "d455", "node": "global_camera", "serial": "324422300699"},
+  "wrist_d435_1": {"model": "d435", "node": "wrist_camera", "serial": "801212071416"},
+  "wrist_d435_2": {"model": "d435", "node": "wrist_camera_2", "serial": null},
+  "side_d415": {"model": "d415", "node": "side_camera", "serial": "211622069098"}
+}

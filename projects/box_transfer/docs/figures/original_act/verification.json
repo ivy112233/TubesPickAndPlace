@@ -1,0 +1,308 @@
+{
+  "checkpoint": "20261211_194823_act_relative_tcp/act/best.pt",
+  "sha256": "4958b827f86decddc80957786acacc184edfbbdfd0384e5c3da08e4f14250c4a",
+  "step": 4000,
+  "config": {
+    "num_queries": 50,
+    "hidden_dim": 512,
+    "dim_feedforward": 3200,
+    "kl_weight": 10,
+    "state_dim": 7,
+    "camera_names": [
+      "global_d455",
+      "wrist_d435_1"
+    ],
+    "backbone": "resnet18",
+    "nheads": 8,
+    "enc_layers": 4,
+    "dec_layers": 7,
+    "lr": 1e-05,
+    "lr_backbone": 1e-05
+  },
+  "input_size_wh": [
+    160,
+    120
+  ],
+  "fps": 30,
+  "parameters": 83883144,
+  "trial": 1,
+  "ticks": [
+    0,
+    500,
+    1080,
+    1251
+  ],
+  "training": {
+    "encoder": [
+      [
+        [
+          52,
+          4,
+          512
+        ],
+        [
+          52,
+          4,
+          512
+        ]
+      ]
+    ],
+    "latent_proj": [
+      [
+        [
+          4,
+          512
+        ],
+        [
+          4,
+          64
+        ]
+      ]
+    ],
+    "latent_out_proj": [
+      [
+        [
+          4,
+          32
+        ],
+        [
+          4,
+          512
+        ]
+      ]
+    ],
+    "input_proj": [
+      [
+        [
+          4,
+          512,
+          4,
+          5
+        ],
+        [
+          4,
+          512,
+          4,
+          5
+        ]
+      ],
+      [
+        [
+          4,
+          512,
+          4,
+          5
+        ],
+        [
+          4,
+          512,
+          4,
+          5
+        ]
+      ]
+    ],
+    "input_proj_robot_state": [
+      [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          512
+        ]
+      ]
+    ],
+    "transformer.encoder": [
+      [
+        [
+          42,
+          4,
+          512
+        ],
+        [
+          42,
+          4,
+          512
+        ]
+      ]
+    ],
+    "transformer": [
+      [
+        [
+          4,
+          512,
+          4,
+          10
+        ],
+        [
+          7,
+          4,
+          50,
+          512
+        ]
+      ]
+    ],
+    "action_head": [
+      [
+        [
+          4,
+          50,
+          512
+        ],
+        [
+          4,
+          50,
+          7
+        ]
+      ]
+    ],
+    "is_pad_head": [
+      [
+        [
+          4,
+          50,
+          512
+        ],
+        [
+          4,
+          50,
+          1
+        ]
+      ]
+    ]
+  },
+  "inference": {
+    "latent_out_proj": [
+      [
+        [
+          4,
+          32
+        ],
+        [
+          4,
+          512
+        ]
+      ]
+    ],
+    "input_proj": [
+      [
+        [
+          4,
+          512,
+          4,
+          5
+        ],
+        [
+          4,
+          512,
+          4,
+          5
+        ]
+      ],
+      [
+        [
+          4,
+          512,
+          4,
+          5
+        ],
+        [
+          4,
+          512,
+          4,
+          5
+        ]
+      ]
+    ],
+    "input_proj_robot_state": [
+      [
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          512
+        ]
+      ]
+    ],
+    "transformer.encoder": [
+      [
+        [
+          42,
+          4,
+          512
+        ],
+        [
+          42,
+          4,
+          512
+        ]
+      ]
+    ],
+    "transformer": [
+      [
+        [
+          4,
+          512,
+          4,
+          10
+        ],
+        [
+          7,
+          4,
+          50,
+          512
+        ]
+      ]
+    ],
+    "action_head": [
+      [
+        [
+          4,
+          50,
+          512
+        ],
+        [
+          4,
+          50,
+          7
+        ]
+      ]
+    ],
+    "is_pad_head": [
+      [
+        [
+          4,
+          50,
+          512
+        ],
+        [
+          4,
+          50,
+          1
+        ]
+      ]
+    ]
+  },
+  "decoder_ffn_gradient_norm": [
+    0.8327903151512146,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "pad_head_gradient": null,
+  "stack_shape": [
+    7,
+    4,
+    50,
+    512
+  ],
+  "action_head_uses_first": true,
+  "inference_z_zero": true,
+  "max_abs_action_change_after_skipping_layers_2_to_7": 0.0
+}

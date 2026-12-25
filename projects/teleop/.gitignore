@@ -1,0 +1,47 @@
+# ROS 2 / colcon generated files
+build/
+install/
+log/
+*.log
+
+# Python environments, caches, and package metadata
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+.python_deps/
+.coverage
+htmlcov/
+
+# Recordings, datasets, and model outputs
+data/
+recordings/
+videos/
+outputs/
+artifacts/
+*.zarr/
+*.mp4
+*.bag
+*.mcap
+*.db3
+*.pt
+*.pth
+*.ckpt
+
+# Local credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.vscode/
+.idea/
+.DS_Store
+
+# Git metadata backup from the original workspace
+.git.upstream-backup/

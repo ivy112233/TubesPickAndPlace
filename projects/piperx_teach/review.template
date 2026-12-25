@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PiPER-X · 双视角示教回看</title><style>
+*{box-sizing:border-box}body{background:#edf1ef;color:#172f34;margin:0;font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1024px;margin:auto;padding:4vh 24px}header,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between}b{font-weight:650}header b{font:700 14px/1.5 Consolas,monospace;letter-spacing:.07em}
+em{color:#8a431e;background:#f9e3cc;padding:.36em .86em;border-radius:8px;font-size:14px;font-style:normal}h1{font-size:30px;letter-spacing:-.03em;margin:18px 0 5px}p{margin:0 0 18px;color:#45615e;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}figure{margin:0;border-radius:16px;background:#132c31;color:#edf4ef;overflow:hidden}
+figcaption{padding:9px 15px;font-size:14px;display:flex;justify-content:space-between}small{color:#9fbfbf}img{width:100%;display:block;aspect-ratio:4/3}
+section{margin:14px 0 12px;padding:18px;background:#fff;border-radius:16px}button{cursor:pointer;color:white;background:#116b62;border:0;border-radius:8px;padding:9px 18px;font-size:15px}
+input{width:100%;accent-color:#116b62;cursor:pointer;flex:1;min-width:100px}.status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;color:#365754}
+strong{font:700 20px Consolas,monospace;color:#0b675f}.j{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.j div{background:#edf3f1;padding:10px;border-radius:8px;text-align:center;color:#56716f}
+.j b{display:block;font:600 19px Consolas;color:#1e383c}
+@media(max-width:680px){main{padding:20px 12px}h1{font-size:24px}.j{grid-template-columns:repeat(3,1fr)}.grid{gap:6px}small{display:none}.row{gap:8px}section{padding:12px}em{font-size:12px}figcaption{font-size:13px}.status{font-size:13px}strong{font-size:17px}}
+</style><main><header><b>PiPER–X &nbsp; / &nbsp; R4</b><em>{{SOURCE}}</em></header>
+<h1>双视角示教回看</h1><p>共 {{TOTAL}} 组对齐记录　·　20 Hz　·　双路最大到达时差 {{PAIR}} ms</p>
+<div class="grid"><figure><figcaption>腕部相机<small>WRIST</small></figcaption><img id="w" alt="腕部画面"></figure>
+<figure><figcaption>外部相机<small>GLOBAL</small></figcaption><img id="g" alt="外部画面"></figure></div>
+<section><div class="row"><button id="play">播放</button><input id="seek" aria-label="回看进度" type="range" min="0" value="0"><b id="t"></b></div>
+<div class="status"><span>夹爪开度　<strong id="gap"></strong></span><span>控制状态　<strong id="mode"></strong></span><span>腕部 − 外部　<strong id="offset"></strong></span></div><div id="joint" class="j"></div></section>
+<p>进度时间从按下录制键算起，前后各留约 0.1 秒。回看每 {{INTERVAL}} ms 取一组缩略图。完整画面、关节弧度值和开度米值保存在 aligned.h5。时间差按主机收到图像的时刻计算。</p></main>
+<script>
+const frames={{FRAMES}},id=s=>document.getElementById(s),slider=id('seek'),play=id('play')
+let handle=null
+function show(i){
+slider.value=i
+const [t,gap,joint,mode,dt,w,g]=frames[i]
+id('t').innerText=t.toFixed(2)+' s'
+id('gap').innerText=gap.toFixed(1)+' mm'
+id('mode').innerText=mode
+id('offset').innerText=(dt>0?'+':'')+dt.toFixed(1)+' ms'
+id('w').src='data:image/jpeg;base64,'+w
+id('g').src='data:image/jpeg;base64,'+g
+id('joint').innerHTML=joint.map((a,j)=>'<div>J'+(j+1)+'<b>'+a.toFixed(1)+'°</b></div>').join('')
+}
+slider.max=frames.length-1
+slider.oninput=()=>show(+slider.value)
+function stop(){clearInterval(handle);handle=null;play.innerText='播放'}
+play.onclick=()=>{
+ if(handle!==null){stop();return}
+ if(+slider.value===frames.length-1)show(0)
+ play.innerText='暂停'
+ handle=setInterval(()=>{let i=+slider.value+1;if(i>=frames.length)stop();else show(i)},{{INTERVAL}})
+}
+show(0)
+</script></html>

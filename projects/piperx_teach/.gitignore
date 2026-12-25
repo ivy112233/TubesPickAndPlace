@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.local.json
+*.local.json.*
+*.lock
+sessions/
+validation/
+wheelhouse/
+vendor/

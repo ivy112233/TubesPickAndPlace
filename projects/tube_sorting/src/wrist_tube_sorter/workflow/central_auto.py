@@ -1,0 +1,1 @@
+../../../common/workflow/central_auto.py

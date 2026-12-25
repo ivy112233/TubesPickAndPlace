@@ -1,0 +1,7 @@
+/.venv*/
+/output/
+/datasets/
+/models/*
+!/models/.gitkeep
+!/models/*.json
+!/models/*.md

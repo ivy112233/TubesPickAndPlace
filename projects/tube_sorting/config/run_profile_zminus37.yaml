@@ -1,0 +1,357 @@
+# Trial only: marker plane -37mm, slot plane 0. Default profile remains -35mm.
+schema_version: 4
+profile: v4_recorded_vertical
+backend: simulation
+arm:
+  model: piper_x
+  firmware: v189
+  channel: can0
+  payload: half
+  startup_reset: false
+  speed_percent: 30
+  joint_tolerance_rad: 0.005
+  joint_timeout_s: 60.0
+  motion_position_tolerance_m: 0.0015
+  motion_completion_fraction: 0.65
+  motion_stable_delta_m: 0.00015
+  motion_orientation_tolerance_rad: 0.02
+  motion_timeout_s: 15.0
+  place_approach_timeout_s: 3.0
+  joint_limits_rad:
+  - - -2.617994
+    - 2.617994
+  - - 0.0
+    - 3.141593
+  - - -2.96706
+    - 0.0
+  - - -1.553344
+    - 1.553344
+  - - -1.553344
+    - 1.553344
+  - - -3.141593
+    - 3.141593
+  observation_speed_percent: 40
+  mdh:
+  - - 0.123
+    - 0.0
+    - 0.0
+    - 3.141592653589793
+  - - 0.0
+    - 0.0
+    - 1.5707963267948966
+    - 0.13578661580515886
+  - - 0.0
+    - 0.28502999999999995
+    - 0.0
+    - 2.8380798966679794
+  - - 0.0
+    - 0.27364
+    - 0.0
+    - 0.08063421144213803
+  - - 0.0
+    - 0.07465999999999999
+    - -1.5707963267948966
+    - 1.5707963267948966
+  - - 0.03526
+    - 0.0
+    - 1.5707963267948966
+    - 0.0
+camera:
+  serial: '801212071416'
+  width: 640
+  height: 480
+  fps: 30
+  warmup_frames: 20
+  median_frames: 10
+  auto_exposure: false
+  exposure: 300
+  gain: 64
+  start_attempts: 3
+  frame_timeout_ms: 2000
+  start_retry_delay_s: 0.15
+  preview_reconnect_attempts: 2
+  preview_reconnect_delay_s: 0.3
+side_camera:
+  serial: '211622069098'
+  width: 640
+  height: 480
+  fps: 30
+  warmup_frames: 20
+  start_attempts: 3
+  frame_timeout_ms: 2000
+  start_retry_delay_s: 0.15
+  preview_reconnect_attempts: 2
+  preview_reconnect_delay_s: 0.3
+survey_seed:
+  joint_rad:
+  - 0.08435176274888595
+  - 1.4110987002374156
+  - -1.9556588801521662
+  - 1.5341967723805756
+  - 0.055187310948060696
+  - 0.053476888281106257
+  tcp_pose:
+  - 0.267577
+  - 0.020676
+  - 0.500557
+  - -2.4714734872865702
+  - -0.010105456369047167
+  - -1.5625932793105233
+  gripper_width_m: 0.0
+rack_teaching:
+  jacobian_characteristic_length_m: 0.25
+  jacobian_condition_max: 30.0
+  orientation_tolerance_rad: 0.22
+  corner_closure_tolerance_m: 0.006
+  boxes:
+    '2':
+      diagonal_rpy:
+      - 3.141592653589793
+      - 0.0
+      - -1.5707963267948966
+      diagonal: row-0deg
+      corners:
+        A1:
+          joint_rad:
+          - -0.03185225884889652
+          - 2.052367574005172
+          - -1.73293741430517
+          - 1.3409888241848031
+          - 0.0
+          - -0.033021629447732716
+          tcp_pose:
+          - 0.434996
+          - -0.013866999999999999
+          - 0.204141
+          - 3.141592653589793
+          - 0.0
+          - -1.5707963267948966
+          jacobian_condition: 6.337737400217281
+        A10:
+          joint_rad:
+          - -0.26691320250749284
+          - 2.1110106368721815
+          - -1.8272375537904233
+          - 1.3749878380136529
+          - 0.0
+          - -0.26822219944648856
+          tcp_pose:
+          - 0.43410299999999996
+          - -0.11870599999999999
+          - 0.204141
+          - 3.141592653589793
+          - 0.0
+          - -1.5707963267948966
+          jacobian_condition: 6.908205889956221
+        K1:
+          joint_rad:
+          - -0.0846135621366851
+          - 1.650121541298039
+          - -1.1547796462895281
+          - 1.1644487703455768
+          - 0.0
+          - -0.08328711190516941
+          tcp_pose:
+          - 0.31857399999999997
+          - -0.027023
+          - 0.204141
+          - 3.141592653589793
+          - 0.0
+          - -1.5707963267948966
+          jacobian_condition: 4.248519093672105
+        K10:
+          joint_rad: null
+          tcp_pose:
+          - 0.31768099999999994
+          - -0.131862
+          - 0.204141
+          - 3.141592653589793
+          - 0.0
+          - -1.5707963267948966
+          jacobian_condition: null
+          derived: true
+      fixed_descent_m: 0.0012029999999999819
+    '1':
+      diagonal_rpy:
+      - -3.1248723993556875
+      - -0.028396506929947742
+      - -1.5585441154458963
+      diagonal: row-0deg
+      corners:
+        A1:
+          joint_rad:
+          - 0.3966784323932712
+          - 2.1608572403091397
+          - -1.8852522981267148
+          - 1.3774138456739249
+          - 0.03258529713473413
+          - 0.38411206177891205
+          tcp_pose:
+          - 0.42636599999999997
+          - 0.17735199999999998
+          - 0.196817
+          - -3.1248723993556875
+          - -0.028396506929947742
+          - -1.5585441154458963
+          jacobian_condition: 7.35739110259107
+        A10:
+          joint_rad:
+          - 0.14372786390173303
+          - 2.053379864971329
+          - -1.6971058047617265
+          - 1.2931668026801586
+          - 0.027366762671271087
+          - 0.1346870583764024
+          tcp_pose:
+          - 0.430606
+          - 0.061348
+          - 0.196817
+          - -3.1248723993556875
+          - -0.028396506929947742
+          - -1.5585441154458963
+          jacobian_condition: 6.213377443443756
+        K1:
+          joint_rad:
+          - 0.4798084646657611
+          - 1.784913319429561
+          - -1.2904440890470474
+          - 1.1559490168883644
+          - -0.04923573819876004
+          - 0.45389032527364537
+          tcp_pose:
+          - 0.3165
+          - 0.166659
+          - 0.196817
+          - -3.1248723993556875
+          - -0.028396506929947742
+          - -1.5585441154458963
+          jacobian_condition: 4.6663188961778035
+        K10:
+          joint_rad: null
+          tcp_pose:
+          - 0.3207400000000001
+          - 0.05065500000000003
+          - 0.196817
+          - -3.1248723993556875
+          - -0.028396506929947742
+          - -1.5585441154458963
+          jacobian_condition: null
+          derived: true
+workflow:
+  auto_retry: false
+  task_rechecks: false
+  physical_outcome: unverified
+grasp:
+  servo_z_m: 0.195
+  descent_m: 0.016
+  tolerance_px: 3.0
+  prealignment_tolerance_px: 10.0
+  prealign_width_m: 0.03
+  align_width_m: 0.013
+  grip_width_m: 0.007
+  force_n: 1.0
+  lift_m: 0.03
+  maximum_steps: 45
+  maximum_step_m: 0.002
+  fine_step_m: 0.0012
+  fine_error_px: 12.0
+  final_steps: 12
+  final_maximum_step_m: 0.0015
+  final_travel_m: 0.006
+  start_error_px: 90.0
+  setpoint_px:
+  - 339.0
+  - 336.0
+  image_size:
+  - 640
+  - 480
+  jacobian_px_per_m:
+  - - -185.55
+    - -5450.95
+  - - -4173.0
+    - -106.1
+  center_backend: learned
+  center_model: null
+  roi_size_px: 96
+  roi_min_px: 16
+  roi_pitch_fraction: 0.8
+  query_radius_pitch_fraction: 0.3
+  center_input_px: 192
+tracking:
+  checkpoint_path: models/causal_bootstapir_checkpoint.pt
+  device: cuda
+  input_height: 320
+  input_width: 320
+  mixed_precision: true
+  query_chunk_size: 64
+  query_ring_points: 16
+  visibility_threshold: 0.5
+  minimum_visible_points: 6
+  result_timeout_s: 0.25
+  ransac_error_px: 3.0
+  center_query_alpha: 0.35
+  adaptive_center_query_alpha: true
+  benchmark_warmup_frames: 3
+  benchmark_frames: 12
+  minimum_fps: 15.0
+  method: tapir
+  benchmark_on_start: false
+observation:
+  backend: aruco
+  aruco_dictionary: DICT_4X4_50
+  rack_geometry_path: data/geometry/dual_aruco_zminus37/rack_geometry_m.json
+  keypoint_model: null
+  tag_family: tag36h11
+  tag_threads: 2
+teaching:
+  z_m: 0.229
+  speed_percent: 10
+  step_m: 0.002
+  records_path: data/slot_teaching.json
+transport:
+  high_waypoints_tcp: []
+  clearance_z_m: 0.25
+  transit_above_m: 0.03
+  speed_percent: 30
+  approach_speed_percent: 10
+  ik_position_tolerance_m: 0.0005
+  ik_orientation_tolerance_rad: 0.005
+  ik_characteristic_length_m: 0.25
+  ik_condition_max: 30.0
+  max_seeds: 8
+  path_step_m: 0.002
+  routes_path: data/motion_routes.json
+placement:
+  approach_z_m: 0.229
+  release_z_m: 0.204
+  soft_zone_m: 0.003
+  soft_step_m: 0.001
+  soft_speed_percent: 5
+  timeout_s: 15.0
+  release_width_m: 0.02
+  release_tolerance_m: 0.004
+  vision_alignment: false
+pressing:
+  enabled: true
+  cycles: 1
+  closed_width_m: 0.0
+  force_n: 1.0
+  speed_percent: 3
+  step_m: 0.0005
+  max_travel_m: 0.003
+  hold_s: 0.3
+  timeout_s: 30.0
+  tool_profile_path: data/tool_profiles.json
+  tool_profile_id: null
+recording:
+  root: output/runs/full_cycle
+  context_s: 2.0
+  jpeg_quality: 90
+  queue_size: 128
+inventory:
+  path: data/inventory.json
+  basis: commanded
+  success_learning: false
+interface:
+  width: 1100
+  height: 1300

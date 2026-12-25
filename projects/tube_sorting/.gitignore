@@ -1,0 +1,22 @@
+__pycache__/
+.pytest_cache/
+*.egg-info/
+.venv*/
+results/
+data/simulation/
+data/.*.lock
+data/*.json.lock
+data/gui/*_barcodes.sqlite3*
+models/*.onnx
+models/*.pt
+
+# Local documents and competition materials excluded before their move into docs/.
+/docs/challenge_race/
+/docs/grasp_observation_test.md
+/docs/history/pending_checks.md
+/docs/history/research.md
+
+output/runs/
+output/tests/
+output/docs/
+output/migration_manifest.json

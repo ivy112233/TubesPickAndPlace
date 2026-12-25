@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "backend": "piper_x",
+  "frame": "base_link",
+  "tool": "piper_x",
+  "task": "place_on_table",
+  "can_port": "can0",
+  "source": "pyAgxArm CAN feedback",
+  "flange_to_tcp_xyz_m": [
+    0.0,
+    0.0,
+    0.1325
+  ],
+  "flange_to_tcp_rpy_rad": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "recorded_at": "2026-12-10T19:56:26.608437+08:00",
+  "intended_use": "操作者示教的推盒初接触位姿",
+  "release_reference": "data/teaching/piper_x/20261210_192231_f80c4350329b4320bcfd2fef140c9e7f.json",
+  "feedback": [
+    {
+      "joint_names": [
+        "joint1",
+        "joint2",
+        "joint3",
+        "joint4",
+        "joint5",
+        "joint6",
+        "gripper"
+      ],
+      "positions": [
+        0.24806364658595406,
+        1.9235099153304307,
+        -0.40098939564569724,
+        -1.530322141441148,
+        -1.3096427108189852,
+        0.05969026041820607,
+        -0.0015
+      ],
+      "pose_stamp_s": 1796903786.6084368,
+      "joints_stamp_s": 1796903786.6087942,
+      "gripper_stamp_s": 1796903786.6089377,
+      "flange_xyz_m": [
+        0.258995,
+        0.10074,
+        0.11534499999999999
+      ],
+      "flange_rpy_rad": [
+        -1.5463093573894162,
+        -0.03197443189653612,
+        -0.012723450247038663
+      ]
+    }
+  ],
+  "updated_at": "2026-12-10T11:56:26.651658+00:00",
+  "points": [
+    {
+      "name": "table_push_contact_reference",
+      "xyz_m": [
+        0.2605766009233131,
+        0.2331908756729239,
+        0.1185875409781558
+      ],
+      "quat_xyzw": [
+        -0.6983659563069714,
+        -0.006999098534464207,
+        -0.015717259077273796,
+        0.7155340463306074
+      ]
+    }
+  ]
+}

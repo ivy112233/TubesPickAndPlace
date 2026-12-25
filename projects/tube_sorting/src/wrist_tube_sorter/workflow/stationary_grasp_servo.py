@@ -1,0 +1,1 @@
+../../../visual_servo/workflow/stationary_grasp_servo.py

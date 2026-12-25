@@ -1,0 +1,18 @@
+name: piper_table
+dataset_path: ${oc.env:PIPER_ACT_DATASET}
+shape_meta:
+  obs:
+    global_d455: {shape: [3, 240, 320], type: rgb}
+    wrist_d435_1: {shape: [3, 240, 320], type: rgb}
+    qpos: {shape: [7], type: low_dim}
+  action: {shape: [7]}
+env_runner:
+  _target_: diffusion_policy.env_runner.real_pusht_image_runner.RealPushTImageRunner
+dataset:
+  _target_: piper_dp_dataset.PiperImageDataset
+  dataset_dir: ${task.dataset_path}
+  horizon: ${horizon}
+  n_obs_steps: ${n_obs_steps}
+  pad_before: ${eval:'${n_obs_steps}-1'}
+  pad_after: ${eval:'${n_action_steps}-1'}
+  val_ratio: 0.1

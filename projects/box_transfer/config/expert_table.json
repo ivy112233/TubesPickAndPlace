@@ -1,0 +1,24 @@
+{
+  "table_roi_normalized": [
+    0.12,
+    0.04,
+    0.42,
+    0.95
+  ],
+  "fixture_roi_normalized": [
+    0.55,
+    0.0,
+    0.93,
+    0.28
+  ],
+  "settle_seconds": 1.0,
+  "settle_jitter_px": 2,
+  "settle_timeout_s": 15.0,
+  "push_geometry": {
+    "table_z_mm": 78.0,
+    "release_y_offset_mm": 10.0,
+    "release_z_offset_mm": -4.0,
+    "push_z_offset_mm": 5.0,
+    "contact_record": "data/teaching/piper_x/20261210_195626_873dded3dd404001a61e465ed381c1a6.json"
+  }
+}

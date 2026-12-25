@@ -1,0 +1,1 @@
+../../../visual_servo/workflow/placement_teaching.py

@@ -1,0 +1,53 @@
+schema_version: 1
+grasp_settings_path: config/grasp_only.yaml
+placement_settings_path: config/slot_approach.yaml
+observation_2_path: data/grasp_observation_2.json
+speed_percent: 10
+# Final box-2 MoveL insertion has its own speed; GUI transit speed does not override it.
+placement_descent_speed_percent: 10
+# Vertical post-release lift to transit clearance also uses MoveL.
+placement_lift_speed_percent: 10
+# Direct MoveJ from observation 1 to the selected slot at this flange Z.
+placement_above_flange_z_m: 0.250
+run_timeout_s: 600.0
+reseed:
+  effective_points_threshold: 15
+  maximum_reseeds: 6
+  confirm_frames: 3
+  timeout_s: 10.0
+# null returns to all six actual coordinates saved during box-2 alignment.
+placement_flange_z_m: null
+release_width_m: 0.030
+barcode_scan:
+  enabled: true
+  # Temporary test mode: reuse the same tube, retaining a record per attempt.
+  reject_duplicate_barcodes: false
+  # Current read-only CAN feedback, 2026-10-26 18:44:15 Asia/Shanghai.
+  # Source and previous pose: data/scan_poses/scan_pose_20261026_184415.json.
+  joint_rad: [-0.9512044423369096, 1.199809140990982, -0.33810518269634154, -0.6586174465325803, -0.8857022355095624, 0.10000736613927509]
+  # Original operator-provided first sample retained as a historical reference.
+  reference_joint_rad: [-0.985, 1.293, -0.419, -0.441, -0.886, -0.476]
+  move_speed_percent: 30
+  rotation_speed_percent: 30
+  motion_mode: continuous
+  sweep_cycles: 2
+  # Reduced after 18:41 negative sweep stalled near -2.9194 rad and J6 faulted.
+  # Negative margin ~0.2194 rad; positive cap also reduced from 2.725 to 2.7.
+  # This operating window is not certified at the newly recorded pose.
+  j6_range_rad: [-2.7, 2.7]
+  step_rad: 0.1
+  timeout_s: 90.0
+placement_recording:
+  enabled: true
+  telemetry_hz: 50.0
+# For the continuous correction collector: induced_offset or routine (no injected XY).
+insertion_capture_mode: induced_offset
+# Set to a slot such as J5 for a fixed-target capture.
+insertion_capture_target_slot: null
+post_place_press:
+  enabled: true
+  # Base-frame flange Z, with placement XY and RPY unchanged.
+  flange_z_m: 0.190
+  lift_m: 0.030
+  speed_percent: 10
+  hold_s: 0.3

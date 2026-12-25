@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# Activate CAN or launch a teaching or pickup client.
+set -eo pipefail
+project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+repo=$(cd -- "$project/../.." && pwd)
+
+usage() {
+    echo "白桌取盒验证: box-arm validate-pick [--policy v8c|v8c-xyz|act] [--check-cameras | --check-start | --execute]"
+    echo "用法: box-arm can <CAN接口>（激活后退出）| box-arm [CAN接口]（打开示教）；高级入口：box-arm validate --policy act|act-relative|act-baselines|dp [--execute] | box-arm expert [--execute] | box-arm cycle [--panel] [--trial 1..50] [--execute] | box-arm cycle --pick-only 放盒目录 [--execute] | box-arm cycle --teach N | box-arm table-pick [--placement 目录] [--execute] | box-arm collect place_on_table [--execute] | box-arm pick [--execute] | box-arm start <CAN接口> | box-arm gui [GUI参数]"
+}
+case "${1:-}" in
+    can|start)
+        [[ $# == 2 ]] || { usage >&2; exit 2; }
+        action=$1
+        iface=$2
+        ;;
+    validate|validate-pick|collect|expert|cycle|table-pick|pick|gui) action=$1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *)
+        # Reject unknown subcommands before loading ROS or starting the driver.
+        [[ $# == 0 || ( $# == 1 && $1 != -* && -d /sys/class/net/$1 ) ]] || { usage >&2; exit 2; }
+        action=auto
+        iface=${1:-}
+        ;;
+esac
+
+export PYTHONPATH="$repo/pyAgxArm:${PYTHONPATH:-}"
+if [[ $action == validate-pick ]]; then
+    export PYTHONPATH="$project/src:$repo/projects:$PYTHONPATH"
+    exec "$repo/.venv/bin/python" "$project/scripts/validate_pick.py" "$@"
+fi
+if [[ $action == validate ]]; then
+    export PYTHONPATH="$project/src:$repo/projects:$PYTHONPATH"
+    exec "$repo/.venv/bin/python" "$project/scripts/validate_placement.py" "$@"
+fi
+if [[ $action == cycle ]]; then
+    exec "$repo/.venv/bin/python" "$project/scripts/box_cycle.py" "$@"
+fi
+if [[ $action == table-pick ]]; then
+    exec "$repo/.venv/bin/python" "$project/scripts/expert_table_pick.py" "$@"
+fi
+if [[ $action == expert ]]; then
+    exec "$repo/.venv/bin/python" "$project/scripts/expert_table.py" "$@"
+fi
+if [[ $action == collect ]]; then
+    for arg in "$@"; do
+        if [[ $arg == --execute ]]; then
+            source /opt/ros/humble/setup.bash
+            source "$repo/projects/teleop/install/setup.bash"
+            source "$HOME/miniforge3/etc/profile.d/conda.sh"
+            conda activate vt
+            export ROS_DOMAIN_ID="${BOX_CAPTURE_DOMAIN_ID:-76}"
+            break
+        fi
+    done
+    exec "$repo/.venv/bin/python" "$project/scripts/collect_episode.py" "$@"
+fi
+if [[ $action == pick ]]; then
+    pick_python=/usr/bin/python3
+    if [[ -x $repo/.venv/bin/python ]]; then
+        pick_python="$repo/.venv/bin/python"
+    fi
+    exec "$pick_python" "$project/scripts/pick_from_fixture.py" "$@"
+fi
+if [[ $action != can ]]; then
+    source /opt/ros/humble/setup.bash
+    source "$repo/projects/teleop/install/setup.bash"
+fi
+if [[ $action == gui ]]; then
+    exec /usr/bin/python3 "$project/scripts/teach_points.py" --ros-namespace /box_arm "$@"
+fi
+
+open_gui() {
+    exec /usr/bin/python3 "$project/scripts/teach_points.py" --ros-namespace /box_arm
+}
+
+driver_port() {
+    local result
+    result=$(timeout 3 ros2 param get /box_arm/agx_arm_ctrl_single_node can_port 2>/dev/null) || return 1
+    [[ $result == "String value is: "* ]] || return 1
+    echo "${result#String value is: }"
+}
+
+if [[ $action == auto ]]; then
+    if running=$(driver_port); then
+        [[ -z $iface || $iface == "$running" ]] || { echo "驱动已绑定 $running，与指定接口 $iface 不同" >&2; exit 1; }
+        echo "复用搬运臂驱动 · $running"
+        open_gui
+    fi
+    if [[ -z $iface ]]; then
+        mapfile -t interfaces < <(ip -brief link show type can | awk '{print $1}')
+        if (( ${#interfaces[@]} != 1 )); then
+            echo "请明确搬运臂接口：box-arm <CAN接口>。检测到：${interfaces[*]:-无}" >&2
+            exit 1
+        fi
+        iface=${interfaces[0]}
+    fi
+fi
+
+# Keep the existing interface name, including on a two-arm workstation.
+state=$(ip -details -json link show dev "$iface" | /usr/bin/python3 -c '
+import json, sys
+rows = json.load(sys.stdin)
+if len(rows) != 1 or rows[0].get("link_type") != "can":
+    sys.exit("请选择实际的 CAN 接口")
+row = rows[0]
+info = row.get("linkinfo", {}).get("info_data", {})
+if "UP" in row["flags"] and info.get("bittiming", {}).get("bitrate") != 1000000:
+    sys.exit("已启动的 CAN 波特率与 1000000 不符，请先检查接口")
+print("up" if "UP" in row["flags"] else "down")
+')
+if [[ $action != can || $state == down ]]; then
+    exec 9>>"${XDG_RUNTIME_DIR:-/tmp}/box-arm-driver-${UID}.lock"
+    if ! flock -w 3 9; then
+        exec 9>&-
+        echo "搬运臂驱动锁仍被占用，当前入口无法启动新驱动。" >&2
+        exit 1
+    fi
+fi
+if [[ $state == down ]]; then
+    mapfile -t interfaces < <(ip -brief link show type can | awk '{print $1}')
+    if (( ${#interfaces[@]} == 1 )); then
+        bash "$repo/pyAgxArm/pyAgxArm/scripts/linux/can_activate.sh" "$iface"
+    else
+        # Keep the specified name on workstations with multiple CAN adapters.
+        sudo ip link set dev "$iface" type can bitrate 1000000
+        sudo ip link set dev "$iface" up
+    fi
+fi
+if [[ $action == can ]]; then
+    echo "$iface 已激活 · 1000000 bit/s"
+    exit 0
+fi
+echo "盒子搬运 Piper X · $iface · /box_arm"
+driver=(ros2 run agx_arm_ctrl agx_arm_ctrl_single --ros-args -r __ns:=/box_arm \
+    -p arm_type:=piper_x -p can_port:="$iface" -p effector_type:=agx_gripper \
+    -p speed_percent:=10 -p move_l_speed_percent:=20 -p auto_enable:=true \
+    -p tcp_offset:="[0.0,0.0,0.1325,0.0,0.0,0.0]")
+if [[ $action == start ]]; then
+    exec "${driver[@]}"
+fi
+
+# The detached driver inherits the lock. Closing Tk or the terminal leaves it running.
+logs="$project/output/driver"
+mkdir -p "$logs"
+log=$(mktemp "$logs/$(date +%Y%m%d_%H%M%S)_XXXXXX.log")
+nohup setsid "${driver[@]}" </dev/null >"$log" 2>&1 &
+pid=$!
+exec 9>&-
+for ((i=0; i<12; i++)); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+        tail -20 "$log" >&2
+        echo "驱动退出，请查看 $log" >&2
+        exit 1
+    fi
+    if running=$(driver_port); then
+        [[ $running == "$iface" ]] || { echo "驱动接口不匹配：$running" >&2; exit 1; }
+        open_gui
+    fi
+    sleep 0.25
+done
+echo "尚未收到驱动响应，请查看 $log" >&2
+exit 1

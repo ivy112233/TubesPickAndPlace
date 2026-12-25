@@ -1,0 +1,14 @@
+[
+  {"trial": 51, "supplement": 1, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 6.8, "start_width_mm": 34.5, "release_yaw_deg": 0, "correct_before_push": false, "approach_lateral_mm": 0},
+  {"trial": 52, "supplement": 2, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 6.8, "start_width_mm": 34.5, "release_yaw_deg": 0, "correct_before_push": true, "approach_lateral_mm": 16},
+  {"trial": 53, "supplement": 3, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 6, "start_width_mm": 35, "release_yaw_deg": 0, "correct_before_push": false, "approach_lateral_mm": 0},
+  {"trial": 54, "supplement": 4, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 7, "start_width_mm": 34, "release_yaw_deg": 0, "correct_before_push": true, "approach_lateral_mm": -16},
+  {"trial": 55, "supplement": 5, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": -6.8, "start_width_mm": 40, "release_yaw_deg": 0, "correct_before_push": false, "approach_lateral_mm": 0},
+  {"trial": 56, "supplement": 6, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 6.8, "start_width_mm": 40, "release_yaw_deg": 0, "correct_before_push": true, "approach_lateral_mm": 0},
+  {"trial": 57, "supplement": 7, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 0, "start_width_mm": 34.5, "release_yaw_deg": 0, "correct_before_push": false, "approach_lateral_mm": 0},
+  {"trial": 58, "supplement": 8, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 0, "start_width_mm": 35, "release_yaw_deg": 0, "correct_before_push": true, "approach_lateral_mm": 0},
+  {"trial": 59, "supplement": 9, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 0, "start_width_mm": 40, "release_yaw_deg": 6, "correct_before_push": false, "approach_lateral_mm": 0},
+  {"trial": 60, "supplement": 10, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 0, "start_width_mm": 40, "release_yaw_deg": -6, "correct_before_push": false, "approach_lateral_mm": 0},
+  {"trial": 61, "supplement": 11, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": 6.8, "start_width_mm": 34.5, "release_yaw_deg": 6, "correct_before_push": true, "approach_lateral_mm": 16},
+  {"trial": 62, "supplement": 12, "side": "right", "color": "red", "x_mm": 261.262, "push_mm": 141.89, "wrist_deg": -6.8, "start_width_mm": 34.5, "release_yaw_deg": -6, "correct_before_push": true, "approach_lateral_mm": -16}
+]

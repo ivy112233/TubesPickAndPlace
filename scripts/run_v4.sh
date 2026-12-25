@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-exec "$script_dir/python.sh" V4 scripts/run_cycle_gui.py "$@"
+if [[ ${1:-} == --legacy ]]; then
+    shift
+    exec "$script_dir/../projects/tube_sorting/scripts/run_visual_servo.sh" "$@"
+fi
+exec "$script_dir/../projects/tube_sorting/scripts/run_ppo.sh" "$@"

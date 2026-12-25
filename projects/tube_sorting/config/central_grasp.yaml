@@ -1,0 +1,19 @@
+# Central box-1 grasp and loaded transfer. All Z values refer to the base-frame flange.
+# Live servo, hover and placement heights are derived in workflow/central_heights.py.
+align_width_m: 0.010
+# Central pick only. Width is the initial command, adjusted from signed feedback.
+loaded_grip_width_m: 0.0051
+loaded_grip_force_n: 0.3
+loaded_grip_min_width_m: 0.0045
+# Only the high MoveL from the lifted pick to the box-2 hover.
+loaded_transfer_speed_percent: 20
+# Automatic MoveL speeds. Post-release includes lift, press, and both retreat paths.
+insert_descent_speed_percent: 10
+post_release_speed_percent: 10
+# Automatic high-hover XY correction only. All low-view and motion checks stay unchanged.
+loaded_hover_max_correction_mm: 2.0
+observation_2_path: data/grasp_observation_2.json
+# Observation 2 only, in raw wrist pixels [x, y, width, height].
+center_marker_roi: [470, 25, 90, 85]
+# Standalone grip requires an explicit absolute --grip-z-mm (220 for the H8 setup).
+grip_flange_z_m: null
