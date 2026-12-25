@@ -1,5 +1,7 @@
 # 四个动作与交接
 
+[整盒搬运首页](../README.md) · 本页命令默认从 `projects/box_transfer/` 执行。
+
 统一类型签名位于 `src/tube_box_transfer/skills/__init__.py`，两条组合调用位于 `workflows.py`。注入实现了 TransferSkills 的对象即可单独调用动作或组合工作流。固定盒座取盒已实现，其余三个动作保留接口。
 
 | 调用 | 实现方式 | 正常结束条件 |

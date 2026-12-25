@@ -1,5 +1,7 @@
 # 中央码单管自动抓取放置
 
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。
+
 适用于当前底座前移 75 mm、抬高 13 mm 的工位和同规格管。只用现有腕部相机及机械臂反馈。一次处理一支管。加 `--press` 启用松爪后闭爪按压和回撤，省略该选项时松爪后回到本次对中高度，约 257 mm。默认手动模式仍需交互。
 
 ## 单组命令
@@ -8,10 +10,9 @@
 
 中央码完整流程默认按 0.3 N 夹持力反馈动态调宽，初始指令 5.1 mm，最小指令 4.5 mm。旧目录 `20261214_164748_433348_H3_D9` 使用 5.5 mm，自动预检会拒绝混用。单组自动模式需要当前配置下对应目标槽的实测记录，将 `CLEARANCE_RUN` 设为对应的 `central_upright` 目录。保留原记录供历史分析。
 
-在 Ubuntu 终端进入项目。H4 是本例的源槽，D9 是净空记录对应的目标槽。H8 目录提供观察位 2，H3 目录提供净空参考，均不会决定本次抓取槽或用于恢复历史动作。
+H4 是本例的源槽，D9 是净空记录对应的目标槽。H8 目录提供观察位 2，H3 目录提供净空参考，均不会决定本次抓取槽或用于恢复历史动作。
 
 ```bash
-cd /home/danny/TubesPickAndPlace/projects/tube_sorting
 ../../scripts/python.sh V4 scripts/run_central_insert.py \
   --from-grasp H4 D9 --base-forward-75mm \
   --observation-run output/runs/central_grasp/20261214_163754_564884_box1_H8 \

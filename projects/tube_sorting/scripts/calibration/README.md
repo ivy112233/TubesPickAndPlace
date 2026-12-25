@@ -1,12 +1,13 @@
 # D435 图像伺服独立标定
 
+[操作指南](../../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。
+
 ## 新增抓取模式（2026-10-21）
 
 统一入口 `teach_placement_parallax.py` 支持 `--mode placement|grasp`，默认placement，下面原放置步骤保持。抓取模式示例：
 
 ```bash
-cd /home/danny/Piper_Project/Project_No_Calibration/Test2_Wrist_Only/V4
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/calibration/teach_placement_parallax.py K10 --mode grasp --step-mm 0.5
+../../scripts/python.sh V4 scripts/calibration/teach_placement_parallax.py K10 --mode grasp --step-mm 0.5
 ```
 
 此命令会实际移动机械臂：到保存的抓取观察位2、左ID4四角PnP、预检后到竖直193mm/13mm粗位，再打开同一个GUI手动XY微调。D/A/W/S、步长控件、冻结/重新取景/确认保存一致；抓取模式不执行放置装配、O开爪、Z下降步骤。冻结后点击目标管口中心附近，保存RANSAC实测中心对应的抓取视差，复用原放置夹爪中心。参数和完整目录见 [grasp_teaching.md](../../docs/grasp_teaching.md)。抓取标定位于独立 `data/calibration/image_servo/grasp_parallax/`；原 `placement_parallax/` 不变。
@@ -17,8 +18,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/calibration/teach_placement_
 ## 1. 点选夹爪中心
 
 ```bash
-cd /home/danny/Piper_Project/Project_No_Calibration/Test2_Wrist_Only/V4
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/calibration/record_gripper_center.py
+../../scripts/python.sh V4 scripts/calibration/record_gripper_center.py
 ```
 
 窗口显示原始实时图像。使夹爪保持后续伺服使用的姿态和开度，在画面中点击你定义的夹持中心。左键点击即冻结当前显示帧并标记绿色十字；冻结后可以再次点击修正。图像不缩放，坐标原点为左上角，u 向右、v 向下，单位为原图像素。
@@ -38,8 +38,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/calibration/record_gripper_c
 **此命令会使能并实际移动Piper X/v189（can0）。** 保持工作区清空并核对急停，关闭其他相机/CAN占用程序。目标必须是盒2当前空槽，观察时仍要求ID4＋ID3同帧有效。
 
 ```bash
-cd /home/danny/Piper_Project/Project_No_Calibration/Test2_Wrist_Only/V4
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/calibration/teach_placement_parallax.py F3
+../../scripts/python.sh V4 scripts/calibration/teach_placement_parallax.py F3
 ```
 
 把 `F3` 换成目标槽号。顺序如下：
@@ -85,7 +84,7 @@ desired_target_feature_uv          = [u_a, v_a]
 
 ## 文件位置与版本
 
-- 入口脚本：`scripts/calibration/`；中心标定/图像保存：`interface/pixel_calibration.py`；独立示教：`interface/placement_teaching.py`、`workflow/placement_teaching.py`（界面与示教模块位于 `visual_servo/`）。
+- 入口脚本：`scripts/calibration/`；中心标定/图像保存：`visual_servo/interface/pixel_calibration.py`；独立示教：`visual_servo/interface/placement_teaching.py`、`visual_servo/workflow/placement_teaching.py`（界面与示教模块位于 `visual_servo/`）。
 - 标定输入：`data/calibration/image_servo/gripper_center/<时间>_gripper_center.json`、`placement_parallax/<时间>_box2_F3_placement_parallax.json`。
 - 最近保存版本指针：`data/calibration/image_servo/gripper_center_latest.json`、`placement_parallax_latest.json`。只有点击保存才更新，历史版本保留。
 - 每次保存的证据：`output/runs/calibration/<北京时间>_<标定类型>/`，含 `wrist_original.png`、`overlay.png`、`camera_intrinsics.json`、`calibration.json`。
@@ -103,7 +102,7 @@ desired_target_feature_uv          = [u_a, v_a]
 可直接从2mm启动：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/calibration/teach_placement_parallax.py H2 --step-mm 2
+../../scripts/python.sh V4 scripts/calibration/teach_placement_parallax.py H2 --step-mm 2
 ```
 
 微调指令发送后立即返回，不等待达到目标或停稳，也不做逐步到位超时判定。日志记录 `command_sent=true`、`arrival_verified=false`，仅表示已发送。下一步从当时实际反馈 XY 加上所选步长生成，未完成的偏移不累计；新指令可替换上一目标。固定Z/RPY、反馈、路径及30mm总范围检查保留。

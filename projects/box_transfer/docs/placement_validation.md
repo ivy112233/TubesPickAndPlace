@@ -1,5 +1,7 @@
 # Piper X 白桌放盒真机验证
 
+[整盒搬运首页](../README.md) · 本页命令默认从 `projects/box_transfer/` 执行。实验权重、数据和报告的路径相对于该目录，需在保存了对应批次的工作站上查看。
+
 ## 四基线 ACT 随机批测
 
 ```bash
@@ -166,7 +168,7 @@ ACT 从 P5 交接后的首次策略查询起，自动在同一目录写入 `act_
 
 数值块按小端、行优先存储。用 `np.frombuffer(chunk_f32, "<f4").reshape(-1, 7)` 读取完整动作块，用 `np.frombuffer(ensemble_f64, "<f8")` 读取集成目标。复算绝对关节角版第 `t` 拍时，从每个覆盖该拍、产生于 `s` 拍的块取第 `t-s` 行，按查询从早到晚使用 `exp(-0.01 * arange(块数))` 加权平均。读图可直接用 `cv2.imdecode(np.frombuffer(d455_png, np.uint8), cv2.IMREAD_COLOR)`。
 
-- 使用五条留出示范各自 P5 开始的第一秒双相机与机械臂数据，通过真实 GPU 权重和模拟 CAN 验证交接与调度。ACT 五条、DP 四条运行至一秒终点。DP 在第 1 条的首个 J5 目标与实测相差 0.403 rad，保护在下发前触发。这项回放只覆盖策略接管阶段。[本版回放记录](../output/placement_validation/offline_author_rollout_20261211_183635/replay.json)
+- 使用五条留出示范各自 P5 开始的第一秒双相机与机械臂数据，通过真实 GPU 权重和模拟 CAN 验证交接与调度。ACT 五条、DP 四条运行至一秒终点。DP 在第 1 条的首个 J5 目标与实测相差 0.403 rad，保护在下发前触发。这项回放只覆盖策略接管阶段。本版回放记录（`output/placement_validation/offline_author_rollout_20261211_183635/replay.json`）
 - 在同五条留出示范、相同的 160 个离线验证起点上，16 步 DDIM 的六轴平均绝对误差为 0.56°，夹爪为 2.29 mm。本机单样本预热后的推理约 53–72 ms。原 100 步 DDPM 约 336 ms，超过当前 200 ms 的重规划周期。
 - 使用第 38 条示范画面、真实 ACT 权重与模拟执行器，按 30 Hz 连续回放 90 拍，逐拍核对双路 PNG、原始块复算的集成结果和模拟下发目标。
 - 测试命令如下。项目套件 99 项通过，1 项已有的 HDF5 导出测试因项目环境缺少 h5py 跳过。该导出测试在训练环境单独运行通过。
@@ -181,7 +183,7 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ~/miniforge3/envs/umi_blackwell/bin/python -m p
 
 使用右侧盒座、D455 框 `121 178 219 271`。新旧 ACT 的正式入口均已完成 P0–P5 轨迹检查与 CUDA 预热。新版另外通过了 P5 处的 TCP 还原与逆解回环检查。上述 pytest 命令在此次修改后分别为 106 项通过、1 项因 h5py 跳过，以及训练环境 2 项通过。
 
-用上次 30% 真机记录中的双相机帧和实测反馈回放，新版通过了 P5 后最初 60 拍及第 56 秒附近的 50 拍。全程回放在第 867 拍按原有 J6 偏差保护停止。此回放使用旧策略实际走过的轨迹。[两个窗口](../output/placement_validation/offline_act_relative_20261211_212559_tOgP/report.json) · [全程回放](../output/placement_validation/offline_act_relative_20261211_212559_tOgP/full_report.json) · [保护触发拍](../output/placement_validation/offline_act_relative_20261211_212559_tOgP/guard_check.json)
+用上次 30% 真机记录中的双相机帧和实测反馈回放，新版通过了 P5 后最初 60 拍及第 56 秒附近的 50 拍。全程回放在第 867 拍按原有 J6 偏差保护停止。此回放使用旧策略实际走过的轨迹。两个窗口（`output/placement_validation/offline_act_relative_20261211_212559_tOgP/report.json`） · 全程回放（`output/placement_validation/offline_act_relative_20261211_212559_tOgP/full_report.json`） · 保护触发拍（`output/placement_validation/offline_act_relative_20261211_212559_tOgP/guard_check.json`）
 
 ## 多阶段任务学习 V1
 
@@ -199,10 +201,10 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ~/miniforge3/envs/umi_blackwell/bin/python -m p
 
 两次均完成 P5 交接，开度 52.5 mm。两次都未松爪，停止后的六轴保持均收到反馈确认。没有调姿、推盒和最终落点数据。
 
-- [第一轮](../output/placement_validation/20261215_135843_act-relative_a4ea3d79/result.json)在第 394 拍实测 Y 达到 295.004 mm，触发额外的 295 mm 截断。按现场要求已移除此单独条件。原帧回放中下一目标 Y 为 294.62 mm，保持夹持。
-- [第二轮](../output/placement_validation/20261215_140204_act-relative_80c2ea60/result.json)从复位后的盒座重新取盒。实测 Y 最高 295.73 mm，随后回落。只有第 503 拍同时满足松爪位姿和夹持开度条件，该拍没有停稳。第 526 拍实测 Z 为 109.69 mm，低于 110 mm 下限，在新一拍推理与下发前中止。上一次下发目标 Z 为 110.13 mm。最后实测夹爪开度 52.3 mm。
+- 第一轮（`output/placement_validation/20261215_135843_act-relative_a4ea3d79/result.json`）在第 394 拍实测 Y 达到 295.004 mm，触发额外的 295 mm 截断。按现场要求已移除此单独条件。原帧回放中下一目标 Y 为 294.62 mm，保持夹持。
+- 第二轮（`output/placement_validation/20261215_140204_act-relative_80c2ea60/result.json`）从复位后的盒座重新取盒。实测 Y 最高 295.73 mm，随后回落。只有第 503 拍同时满足松爪位姿和夹持开度条件，该拍没有停稳。第 526 拍实测 Z 为 109.69 mm，低于 110 mm 下限，在新一拍推理与下发前中止。上一次下发目标 Z 为 110.13 mm。最后实测夹爪开度 52.3 mm。
 
-[逐拍复核](../output/placement_validation/diagnostics/20261215_multistage_v1/analyze.log) · [第一轮视频](../output/placement_validation/20261215_135843_act-relative_a4ea3d79/cameras.mp4) · [第二轮视频](../output/placement_validation/20261215_140204_act-relative_80c2ea60/cameras.mp4)
+逐拍复核（`output/placement_validation/diagnostics/20261215_multistage_v1/analyze.log`） · 第一轮视频（`output/placement_validation/20261215_135843_act-relative_a4ea3d79/cameras.mp4`） · 第二轮视频（`output/placement_validation/20261215_140204_act-relative_80c2ea60/cameras.mp4`）
 
 ## 多阶段任务学习 V2
 
@@ -218,7 +220,7 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ~/miniforge3/envs/umi_blackwell/bin/python -m p
 
 程序仍检查夹持异常、工作空间外界、局部姿态、最低高度、推送越界、盒心丢失、逆解与关节限位、通信和时限。V2 仍需现场确认空爪、盒子复位与路径净空。上轮持盒停止的状态不能直接启动从头取盒。现场窗口的启动、停止与结束保持沿用 V1。撤手结束不代表已核对红盒最终落点。
 
-[训练与评估](../output/placement_policies/20261215_multistage_v2_retreat/README.md) · [固定目标离线回放](../output/placement_validation/diagnostics/20261215_multistage_v2_retreat/replay.json) · [V1 两轮记录复核](../output/placement_validation/diagnostics/20261215_multistage_v2_retreat/replay_v1_records.json)
+训练与评估（`output/placement_policies/20261215_multistage_v2_retreat/README.md`） · 固定目标离线回放（`output/placement_validation/diagnostics/20261215_multistage_v2_retreat/replay.json`） · V1 两轮记录复核（`output/placement_validation/diagnostics/20261215_multistage_v2_retreat/replay_v1_records.json`）
 
 ### 2026-12-15 V2 第一轮右侧红盒
 
@@ -226,7 +228,7 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ~/miniforge3/envs/umi_blackwell/bin/python -m p
 
 实测路径距离从第 100 拍的 4.85 mm 增至第 200 拍的 18.71 mm。在实测 Y 约 239 mm 时，V2 的 X 为 353.44 mm，前两次 V1 分别为 319.12、321.23 mm。仅用最后 1、8、16 或 32 个动作块重新计算第 243 拍，候选目标距离仍均大于 25 mm。本轮未调整保护或自动续测。
 
-[结果](../output/placement_validation/20261215_144335_act-relative_1794819d/result.json) · [双相机视频](../output/placement_validation/20261215_144335_act-relative_1794819d/cameras.mp4) · [末帧](../output/placement_validation/20261215_144335_act-relative_1794819d/last_observation.jpg) · [停止拍复核](../output/placement_validation/20261215_144335_act-relative_1794819d/carry_analysis.json) · [三轮对比](../output/placement_validation/20261215_144335_act-relative_1794819d/carry_compare.json)
+结果（`output/placement_validation/20261215_144335_act-relative_1794819d/result.json`） · 双相机视频（`output/placement_validation/20261215_144335_act-relative_1794819d/cameras.mp4`） · 末帧（`output/placement_validation/20261215_144335_act-relative_1794819d/last_observation.jpg`） · 停止拍复核（`output/placement_validation/20261215_144335_act-relative_1794819d/carry_analysis.json`） · 三轮对比（`output/placement_validation/20261215_144335_act-relative_1794819d/carry_compare.json`）
 
 ### V2 首轮后的原始输出核验
 
@@ -239,14 +241,14 @@ PYTHONPATH="$PWD/src:$PWD/..:$PWD/../../pyAgxArm" ../../.venv/bin/python \
   scripts/export_multistage_act.py output/placement_validation/20261215_144335_act-relative_1794819d
 ```
 
-- [act_chunks.csv](../output/placement_validation/20261215_144335_act-relative_1794819d/act_chunks.csv) 每行是一拍查询的一个预测步。前七个动作量是基座相对位移、工具系旋转向量、绝对开度，单位为米和弧度。其后附该次实测锚点还原的绝对位姿与开度。
-- [act_outputs.csv](../output/placement_validation/20261215_144335_act-relative_1794819d/act_outputs.csv) 并排提供实测反馈、网络第一步、标准 ACT 时间平均、控制器目标和下发关节目标经正解得到的 TCP。未下发列留空。夹爪二值化、交接平滑和推送 Y 换算只影响控制器及后续列。
+- act_chunks.csv（`output/placement_validation/20261215_144335_act-relative_1794819d/act_chunks.csv`） 每行是一拍查询的一个预测步。前七个动作量是基座相对位移、工具系旋转向量、绝对开度，单位为米和弧度。其后附该次实测锚点还原的绝对位姿与开度。
+- act_outputs.csv（`output/placement_validation/20261215_144335_act-relative_1794819d/act_outputs.csv`） 并排提供实测反馈、网络第一步、标准 ACT 时间平均、控制器目标和下发关节目标经正解得到的 TCP。未下发列留空。夹爪二值化、交接平滑和推送 Y 换算只影响控制器及后续列。
 
-首轮第 243 拍的 50 步预测由实测锚点一次性解码，最后一步为 (339.90, 286.39, 144.45) mm，开度 49.63 mm。[逐拍离线复核](../output/placement_validation/20261215_144335_act-relative_1794819d/v2_offline_check.json)复现了已下发的 243 拍，第 243 拍也通过了新的候选检查。中止后的观测不存在，不能从这一个动作块推断完整闭环结果。
+首轮第 243 拍的 50 步预测由实测锚点一次性解码，最后一步为 (339.90, 286.39, 144.45) mm，开度 49.63 mm。逐拍离线复核（`output/placement_validation/20261215_144335_act-relative_1794819d/v2_offline_check.json`）复现了已下发的 243 拍，第 243 拍也通过了新的候选检查。中止后的观测不存在，不能从这一个动作块推断完整闭环结果。
 
 ### 2026-12-15 V2 第二轮与阶段交接复核
 
-[第二轮真机](../output/placement_validation/20261215_150019_act-relative_68ad7dc0/result.json)在第 547 拍读到 Z 109.65 mm，触发最低高度检查。六轴保持已确认。只运行了 ACT-1，未松爪。第 433 拍最接近参考松爪高度，实测 TCP 相对拟合松爪点偏移 (+34.92, +9.63, −0.01) mm。547 次查询中最新动作块的第一步开度最大 50.45 mm，未触发 70 mm 请求。动作块内未来步预测张开，与当拍请求张开是两个不同事件。[逐拍证据](../output/placement_validation/20261215_150019_act-relative_68ad7dc0/compare_release.json)
+第二轮真机（`output/placement_validation/20261215_150019_act-relative_68ad7dc0/result.json`）在第 547 拍读到 Z 109.65 mm，触发最低高度检查。六轴保持已确认。只运行了 ACT-1，未松爪。第 433 拍最接近参考松爪高度，实测 TCP 相对拟合松爪点偏移 (+34.92, +9.63, −0.01) mm。547 次查询中最新动作块的第一步开度最大 50.45 mm，未触发 70 mm 请求。动作块内未来步预测张开，与当拍请求张开是两个不同事件。逐拍证据（`output/placement_validation/20261215_150019_act-relative_68ad7dc0/compare_release.json`）
 
 #### 训练与执行边界
 
@@ -263,7 +265,7 @@ PYTHONPATH="$PWD/src:$PWD/..:$PWD/../../pyAgxArm" ../../.venv/bin/python \
 
 #### 离线检查
 
-- [50 条示教](../output/placement_validation/diagnostics/20261215_multistage_v2_retreat/audit_handoffs.json)中，45 条训练、5 条验证。每段开头重复首个观测 60 拍后，全部在相同的原始观测处切换。相对训练窗口起点，ACT-2 提前 21～24 拍，TCP 位置差 1.17～2.22 mm。ACT-3 提前 25～33 拍，位置差 0.36～1.24 mm。两处均可能在尚有小幅移动时接管。
-- [原始 D455 录像](../output/placement_validation/diagnostics/20261215_multistage_v2_retreat/audit_box_observations.json)按时间戳取交接前最近的有效帧。三处均可提取单个桌面盒盖。字段为盒心减目标中心的像素差。进入推盒时，两轴绝对误差中位数分别为 85.09、0.99 px，撤手结束时为 0.33、0.38 px。示教目标框取自最终放置画面，这项检查只说明观测可用，不能估算模型真机成功率。
+- 50 条示教（`output/placement_validation/diagnostics/20261215_multistage_v2_retreat/audit_handoffs.json`）中，45 条训练、5 条验证。每段开头重复首个观测 60 拍后，全部在相同的原始观测处切换。相对训练窗口起点，ACT-2 提前 21～24 拍，TCP 位置差 1.17～2.22 mm。ACT-3 提前 25～33 拍，位置差 0.36～1.24 mm。两处均可能在尚有小幅移动时接管。
+- 原始 D455 录像（`output/placement_validation/diagnostics/20261215_multistage_v2_retreat/audit_box_observations.json`）按时间戳取交接前最近的有效帧。三处均可提取单个桌面盒盖。字段为盒心减目标中心的像素差。进入推盒时，两轴绝对误差中位数分别为 85.09、0.99 px，撤手结束时为 0.33、0.38 px。示教目标框取自最终放置画面，这项检查只说明观测可用，不能估算模型真机成功率。
 - [回归测试](../test/test_multistage_live.py)覆盖不同等待长度及两次交接前注入 49 个无效历史块的情况。验证新模型查询前队列已清空，首拍时间集成仅含新块。现场调度测试 16 项、训练测试 11 项全部通过。
-- 复核脚本为 [audit_handoffs.py](../output/placement_validation/diagnostics/20261215_multistage_v2_retreat/audit_handoffs.py) 和 [audit_box_observations.py](../output/placement_validation/diagnostics/20261215_multistage_v2_retreat/audit_box_observations.py)。在训练环境中将项目 src、training 和仓库 pyAgxArm 加入 PYTHONPATH，按顺序运行。未修改控制参数或权重，未启动真机。
+- 复核脚本为 audit_handoffs.py（`output/placement_validation/diagnostics/20261215_multistage_v2_retreat/audit_handoffs.py`） 和 audit_box_observations.py（`output/placement_validation/diagnostics/20261215_multistage_v2_retreat/audit_box_observations.py`）。在训练环境中将项目 src、training 和仓库 pyAgxArm 加入 PYTHONPATH，按顺序运行。未修改控制参数或权重，未启动真机。

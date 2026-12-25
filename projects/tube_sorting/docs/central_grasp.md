@@ -1,5 +1,7 @@
 # 中央 ID 4 独立抓取
 
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。标定数据、实验报告和部分诊断工具仅在本机保存，路径相对于该目录。
+
 入口为 [run_central_grasp.py](../scripts/run_central_grasp.py)，读取 [central_grasp.yaml](../config/central_grasp.yaml) 和 [中央码几何](../data/geometry/central_aruco/rack_geometry_m.json)。只操作盒 1。每个阶段都会从当前姿态直接 MoveJ 到保存的观察位 2，包括示教和仅对准。先确认起点、路径和新立板净空。每次运行前保持空爪，抓取持管结束后先处理实物再启动下一次。
 
 ## 几何和高度
@@ -30,10 +32,10 @@
 
 ## 双臂 CAN 口核对
 
-从仓库根目录运行以下只读命令，检查当前接口、USB 位置、适配器序列号、状态和波特率。此命令不连接机械臂。
+从单管分拣目录运行以下只读命令，检查当前接口、USB 位置、适配器序列号、状态和波特率。此命令不连接机械臂。
 
 ```bash
-./scripts/python.sh V4 -m tube_sorting.common.hardware.can_binding
+../../scripts/python.sh V4 -m tube_sorting.common.hardware.can_binding
 ```
 
 | 用途 | USB 转 CAN 适配器序列号 | 2026-12-14 接口 | USB 位置 |
@@ -56,10 +58,10 @@
 
 逆解按路径分段计算以保持关节分支，实机从当前关节位置直接 MoveJ 到各自的终点。两条命令都将使能和移动机械臂。先核对试管臂的适配器序列号和接线、绑定的腕部 D435（801212071416）、空爪、实际路径净空和急停，退出其他相机或机械臂控制程序。第一步会闭合空爪。仅在确认图像、到位反馈和下一段路径无误后再执行第二步。
 
-在仓库根目录测试全局观察位 3，检查新输出目录中的 `occupancy_overlay.png`、`observation_arrival.json` 和 `run_report.json`。
+在单管分拣目录测试全局观察位 3，检查新输出目录中的 `occupancy_overlay.png`、`observation_arrival.json` 和 `run_report.json`。
 
 ```bash
-./scripts/python.sh V4 scripts/run_slot_approach.py --execute --observe-only \
+../../scripts/python.sh V4 scripts/run_slot_approach.py --execute --observe-only \
   --base-forward-75mm --observation-position 3 --center-marker-roi 280 180 120 120 \
   --check-occupancy
 ```
@@ -67,7 +69,7 @@
 再测试抓取观察位 2，检查 `source/refinement.json` 和 `projection/boxes_tube_top_z0mm_overlay.png`。H8 仅指定投影目标，不接近或抓取。
 
 ```bash
-./scripts/python.sh V4 scripts/run_central_grasp.py H8 --execute --observe-only \
+../../scripts/python.sh V4 scripts/run_central_grasp.py H8 --execute --observe-only \
   --base-forward-75mm --refine-rack
 ```
 
@@ -77,24 +79,23 @@
 ../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short -rs test/test_center_marker_projection.py test/test_central_grasp.py test/test_slot_approach.py test/test_rack_refinement.py
 ```
 
-## 在仓库根目录运行
+## 在单管分拣目录运行
 
 每一条带 `--execute` 的命令都会启动实机。以下以盒 1 中有管的 F6 为例。先检查旧观察位 2 是否适用。如果需重教，手动到新观察位并停稳，用下列只读命令另存一份，再在观察命令中增加 `--observation-2 data/central_obs2_01.json`。观察记录不能覆盖。
 
 ```bash
-./scripts/python.sh V4 scripts/run_observation2_cycle.py --save-observation-2 \
+../../scripts/python.sh V4 scripts/run_observation2_cycle.py --save-observation-2 \
   --observation-2 data/central_obs2_01.json
 ```
 
 1. 抓取观察位 2 默认使用 `central_grasp.yaml` 中的 `470 25 90 85`（X、Y、宽、高，腕部原图像素）。仅观察时可加 `--select-roi` 手动框选两盒之间的中央黑框并按 Enter。每次观察使用新目录。
 
 ```bash
-cd /home/danny/TubesPickAndPlace
 obs="output/runs/central_grasp/obs_$(date +%Y%m%d_%H%M%S)"
-./scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --observe-only --output "$obs"
+../../scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --observe-only --output "$obs"
 ```
 
-检查 `projects/tube_sorting/$obs/source/observation_projection/overlay.png` 中选定的码和目标，核对 `projects/tube_sorting/$obs/projection/boxes_tube_top_z0mm_overlay.png` 中可见槽位的点是否对应实际管口。独立抓取与持管转运均忽略 `--observation-run` 中保存的旧 ROI，每次重新拍照。可同时传入 `--center-marker-roi X Y W H` 覆盖本次抓取区域。全局观察位 3 的区域独立设置。
+检查 `$obs/source/observation_projection/overlay.png` 中选定的码和目标，核对 `$obs/projection/boxes_tube_top_z0mm_overlay.png` 中可见槽位的点是否对应实际管口。独立抓取与持管转运均忽略 `--observation-run` 中保存的旧 ROI，每次重新拍照。可同时传入 `--center-marker-roi X Y W H` 覆盖本次抓取区域。全局观察位 3 的区域独立设置。
 
 独立抓取入口可在上面的观察命令中增加 `--refine-rack`。程序先用中央 ID 4 定位，再用当前图中的管口和分格板交点求解架体位姿。盒 1 缺少分布式特征或精定位未通过时，停止在观察阶段。检查 `source/refinement.json`、`source/central_id4_pnp.json` 和成功后生成的 `source/central_visual_pose.json`。后续 `--observation-run` 会沿用该模式，重新采图求解，精定位结果会参与目标基座坐标计算。未启用时保留原单码行为。全局观察位 3 的回放目录不能用作抓取观察位 2 的 `--observation-run`。投影改善不能代替实测闭爪高度。
 
@@ -105,7 +106,7 @@ obs="output/runs/central_grasp/obs_$(date +%Y%m%d_%H%M%S)"
 对准并停稳后按空格冻结采图，点选目标管口中心，核实对准后勾选确认，Enter 保存，Q 退出。冻结时 XY 锁定，按 R 恢复取景并清除选点。新记录指针为 `data/calibration/image_servo/central_grasp_parallax_z240mm_latest.json`。旧抓取记录保留。240 mm 必须重新示教，保存成功后才可执行自动对准、单独抓取或持管转运。D9 放置示教不受影响。
 
 ```bash
-./scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --teach --observation-run "$obs"
+../../scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --teach --observation-run "$obs"
 ```
 
 3. 仅对准。LK 跟踪接近后，在 30 mm 和 10 mm 开度下分别对准。结束时保持，不执行抓取下降。
@@ -113,7 +114,7 @@ obs="output/runs/central_grasp/obs_$(date +%Y%m%d_%H%M%S)"
 中央码流程在观察位 2 的管口间距约为 20 像素。为减少密集管口之间的误匹配，初始跟踪和周期检测后的历史帧回放均使用 LK 金字塔最高层 2。可在新运行的 `lk_protocol.json` 中核对 `max_level`。往返误差上限仍为 1.5 像素，保留点少于 4 个时停止。若出现 `LK retained`，检查 `lk_capture/events.jsonl` 的 `lk_failure` 及对应帧。再次启动前确认空爪和从当前位置回观察位 2 的路径净空。
 
 ```bash
-./scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --align-only --observation-run "$obs"
+../../scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --align-only --observation-run "$obs"
 ```
 
 中央码 XY 伺服在 30 mm 和 10 mm 开度下分别要求连续两张新的静止图像，管口中心与示教点的二维距离均须 ≤ 2 px。任何超限帧都会清零连续计数。第一帧合格后，下一帧若略微超限且比例项仍不足最小步长，先复测一次。同一条指令后最多这样复测一次。持续超限仍需纠偏。
@@ -126,11 +127,11 @@ obs="output/runs/central_grasp/obs_$(date +%Y%m%d_%H%M%S)"
 
 ```bash
 read -rp '已核实的闭爪法兰绝对 Z（mm）: ' grip_z_mm
-./scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --grasp-only \
+../../scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --grasp-only \
   --observation-run "$obs" --grip-z-mm "$grip_z_mm"
 ```
 
-程序根据实际对准法兰 Z 计算下降量。默认以 5.1 mm 初始开度和 0.3 N 力指令闭合，按力反馈动态调宽，最小指令 4.5 mm，垂直抬升 50 mm 后保持。不会返回全局观察位、扫码、入库、放置、按压或自动松爪。运行结果保存在 `projects/tube_sorting/output/runs/central_grasp/`。动作完成不代表试管已被可靠夹持。
+程序根据实际对准法兰 Z 计算下降量。默认以 5.1 mm 初始开度和 0.3 N 力指令闭合，按力反馈动态调宽，最小指令 4.5 mm，垂直抬升 50 mm 后保持。不会返回全局观察位、扫码、入库、放置、按压或自动松爪。运行结果保存在 `output/runs/central_grasp/`。动作完成不代表试管已被可靠夹持。
 
 单管 `--grasp-only` 默认或显式 `--grip-force-n 0.3` 使用[抓管力控](central_auto.md#抓管力控)。反馈复核失败时停止，抬升后的最后指令保留。显式选择 `1.0` 或 `1.5` 使用旧定宽诊断，张爪和对准仍使用原配置。实际采用的闭爪指令记录在 `pick_plan.json` 的 `grip_force_n` 和 `run_report.json` 的 `settings.grip_force_n`。力指令与测得的力反馈分别记录。比较 H8 的两档力时保持 `--grip-z-mm 220`，使用不同的输出目录。
 
@@ -141,15 +142,14 @@ read -rp '已核实的闭爪法兰绝对 Z（mm）: ' grip_z_mm
 以下旧定宽诊断示例使用垫高后 H8 的 220 mm 闭爪高度和 1.5 N 力指令，仅将目标开度从 6 mm 调到 5.5 mm。执行前请核对起点、空爪、H8 占用和路径净空，首次用空试管检查是否变形。
 
 ```bash
-cd /home/danny/TubesPickAndPlace
-./scripts/python.sh V4 scripts/run_central_grasp.py H8 --execute --teach --refine-rack
+../../scripts/python.sh V4 scripts/run_central_grasp.py H8 --execute --teach --refine-rack
 ```
 
 示教报告显示 `status=completed` 且 `profiles` 非空后，核对空爪返回观察位 2 的路径，再单独运行抓取。
 
 ```bash
 out="output/runs/central_grasp/H8_Z220_W5p5_F1p5_$(date +%Y%m%d_%H%M%S)"
-./scripts/python.sh V4 scripts/run_central_grasp.py H8 \
+../../scripts/python.sh V4 scripts/run_central_grasp.py H8 \
   --execute --grasp-only --refine-rack \
   --grip-z-mm 220 --grip-width-mm 5.5 --grip-force-n 1.5 --output "$out"
 ```
@@ -178,11 +178,11 @@ out="output/runs/central_grasp/H8_Z220_W5p5_F1p5_$(date +%Y%m%d_%H%M%S)"
 
 ## 盒 2 空爪放置检查
 
-清空夹爪并确认运动路径后，从项目根目录执行。程序关闭空爪，到全局观察位 3 重新采图，默认中央码区域为 `280 180 120 120`。盒 2 必须有精定位支持，目标槽必须判空且无需复核。程序用同一帧的实际法兰反馈、手眼标定和架体位姿求分格板中心，再以 10% 速度 MoveJ 到槽上方，法兰 Z 为 257 mm。到位后张爪至 40 mm，预测目标位置并检测下边界，结束时保持原位。此高度仅用于空爪观察。不会按旧版 193 mm 参考伺服、插管、释放试管或按压。运动学检查不覆盖沿途碰撞。
+清空夹爪并确认运动路径后，从单管分拣目录执行。程序关闭空爪，到全局观察位 3 重新采图，默认中央码区域为 `280 180 120 120`。盒 2 必须有精定位支持，目标槽必须判空且无需复核。程序用同一帧的实际法兰反馈、手眼标定和架体位姿求分格板中心，再以 10% 速度 MoveJ 到槽上方，法兰 Z 为 257 mm。到位后张爪至 40 mm，预测目标位置并检测下边界，结束时保持原位。此高度仅用于空爪观察。不会按旧版 193 mm 参考伺服、插管、释放试管或按压。运动学检查不覆盖沿途碰撞。
 
 ```bash
 out="output/runs/central_placement/D8_$(date +%Y%m%d_%H%M%S)"
-./scripts/python.sh V4 scripts/run_slot_approach.py --execute --central-placement --slot D8 --output "$out"
+../../scripts/python.sh V4 scripts/run_slot_approach.py --execute --central-placement --slot D8 --output "$out"
 ```
 
 到位后自动进行近景精定位。程序根据本次全局占用表匹配近景管口，用分格板交点和管口的不同高度重新估计相机与盒 2 的相对位姿，再将修正后的中心和位姿交给原下边界检测器。此次修正只影响近景图像分析。目标槽未被特征包围、排列无法唯一识别或定位失败时停止，不使用原投影继续检测。
@@ -197,15 +197,14 @@ out="output/runs/central_placement/D8_$(date +%Y%m%d_%H%M%S)"
 
 ## 中央码空爪放置示教与自动对准
 
-从项目根目录在同一 Bash 终端依次执行。两次都需要夹爪为空，盒 2 D9 为空槽，运动路径无干涉。程序先闭合空爪到全局观察位 3，再以 10% 速度接近 D9 并张爪到 40 mm。近景示教及伺服保持目标法兰高度 257 mm 和竖直姿态。两种模式都不执行插管、松管、按压或自动回程。原 `--central-placement` 无附加选项时仍只做空爪检查。
+从单管分拣目录在同一 Bash 终端依次执行。两次都需要夹爪为空，盒 2 D9 为空槽，运动路径无干涉。程序先闭合空爪到全局观察位 3，再以 10% 速度接近 D9 并张爪到 40 mm。近景示教及伺服保持目标法兰高度 257 mm 和竖直姿态。两种模式都不执行插管、松管、按压或自动回程。原 `--central-placement` 无附加选项时仍只做空爪检查。
 
 ### 示教 D9
 
 ```bash
-cd /home/danny/TubesPickAndPlace
 teach="output/runs/central_placement/D9_teach_$(date +%Y%m%d_%H%M%S)"
 
-./scripts/python.sh V4 scripts/run_slot_approach.py \
+../../scripts/python.sh V4 scripts/run_slot_approach.py \
   --execute --central-placement --slot D9 \
   --teach --step-mm 0.5 \
   --output "$teach"
@@ -218,10 +217,9 @@ teach="output/runs/central_placement/D9_teach_$(date +%Y%m%d_%H%M%S)"
 空爪启动，D9 保持空槽，准备可移除的试管支架。全程不从盒 1 取管。先确认在 257 mm 法兰高度有足够空间放入示教管，夹稳后管底能悬空并避开分格板和相邻管口。净空不够时停止，不能用试管撬动槽壁或架体。
 
 ```bash
-cd /home/danny/TubesPickAndPlace
 teach="output/runs/central_placement/D9_tube_teach_$(date +%Y%m%d_%H%M%S)"
 
-./scripts/python.sh V4 scripts/run_slot_approach.py \
+../../scripts/python.sh V4 scripts/run_slot_approach.py \
   --execute --central-placement --slot D9 \
   --teach --with-tube --step-mm 0.5 \
   --output "$teach"
@@ -237,7 +235,7 @@ teach="output/runs/central_placement/D9_tube_teach_$(date +%Y%m%d_%H%M%S)"
 ```bash
 align="output/runs/central_placement/D9_align_$(date +%Y%m%d_%H%M%S)"
 
-./scripts/python.sh V4 scripts/run_slot_approach.py \
+../../scripts/python.sh V4 scripts/run_slot_approach.py \
   --execute --central-placement --slot D9 \
   --align-only --reference "$teach/placement_reference.json" \
   --output "$align"
@@ -251,7 +249,7 @@ align="output/runs/central_placement/D9_align_$(date +%Y%m%d_%H%M%S)"
 
 在 `servo/servo_report.json` 中，首步 `action=geometry` 表示采用了几何粗纠偏，`geometric_xy_m` 是未限步的估计，`command_xy_delta_m` 是实际请求的步长。若跳过估计，可查看 `geometry_skipped`。后续用新图像及实际反馈执行 PD、响应检查与回退。无响应计数与放置对准采用同一欧氏误差判据，单帧达标不能清除无响应记录。仍要求连续 3 张不同的静止图像各自误差 ≤ 1 px 且最大两两距离 ≤ 1 px，确认期间不移动。持管转运、插入和人工确认逻辑不变。
 
-下面两条命令均在远端 `/home/danny/TubesPickAndPlace/projects/tube_sorting` 运行，全程离线，无需输入或图形界面。第一条是专项测试，第二条为扩展回归。
+下面两条命令均在单管分拣目录运行，全程离线，无需输入或图形界面。第一条是专项测试，第二条为扩展回归。
 
 ```bash
 ../../scripts/python.sh V4 -m pytest -q -s -p no:cacheprovider --tb=short -rs test/test_placement_speed.py </dev/null
@@ -273,7 +271,7 @@ align="output/runs/central_placement/D9_align_$(date +%Y%m%d_%H%M%S)"
 2026-12-13 试管辅助示教回归 188 项通过，无跳过。D9 使用历史图像和模拟夹爪验证确认、四向微调、原位张爪、漂移拒绝、开度异常退出和空爪伺服。未连接实机，支架净空、实际夹持和管轴对准仍需现场确认。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_placement.py test/test_placement_teaching.py test/test_grasp_teaching.py test/test_assembly_teaching.py test/test_placement_servo.py test/test_rack_refinement.py test/test_slot_approach.py test/test_target_boundary.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_placement.py test/test_placement_teaching.py test/test_grasp_teaching.py test/test_assembly_teaching.py test/test_placement_servo.py test/test_rack_refinement.py test/test_slot_approach.py test/test_target_boundary.py
 ```
 
 2026-12-13 相关测试 260 项通过，无跳过。D9 回放结果保存在 `output/tests/central_placement/D9_270_20261213_185838`。
@@ -282,8 +280,8 @@ D9 近景回放的下边界中点为 (341.205, 242.462) px，与原记录一致�
 
 ```bash
 out="output/tests/central_placement/D9_270_$(date +%Y%m%d_%H%M%S)"
-./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D9 --replay-placement output/runs/central_placement/multi_20261213_184605/D9 --output "$out"
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_grasp_teaching.py test/test_placement_teaching.py test/test_assembly_teaching.py test/test_placement_servo.py test/test_servo_response_wait.py test/test_servo_preview_demo.py test/test_slot_approach.py test/test_rack_refinement.py test/test_target_boundary.py test/test_target_projection.py test/test_central_grasp.py test/test_central_placement.py test/test_eaik_servo.py
+../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D9 --replay-placement output/runs/central_placement/multi_20261213_184605/D9 --output "$out"
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_grasp_teaching.py test/test_placement_teaching.py test/test_assembly_teaching.py test/test_placement_servo.py test/test_servo_response_wait.py test/test_servo_preview_demo.py test/test_slot_approach.py test/test_rack_refinement.py test/test_target_boundary.py test/test_target_projection.py test/test_central_grasp.py test/test_central_placement.py test/test_eaik_servo.py
 ```
 
 ## 全局观察与空爪放置的中央码双解验证
@@ -299,76 +297,76 @@ out="output/tests/central_placement/D9_270_$(date +%Y%m%d_%H%M%S)"
 
 2026-12-13 晚间两帧失败记录回放均选择候选 1，D9 均为空。H3 → D9 的目标差 0.026 mm，全架最大差 0.396 mm，相对角 0.102°。H8 → D9 的目标差 0.023 mm，全架最大差 0.356 mm，相对角 0.088°。每帧内部两解对所有槽位的占用判断一致。两次均通过全局定位和接近规划，原记录缺少到位图像，未执行近景伺服或实机运动。另回放 E8 全局记录和 D9 空爪检查记录，原 D9 中心与下边界中点复现。回归测试 185 项通过，0 项跳过。全局观察位 3 的模拟反馈已按垫高 13 mm 后的观察位更新，实机到位验证不变。
 
-从仓库根目录执行下列离线验证命令。回放证据见 [H3 → D9](../output/reports/D9_ippe_replay_20261213_224223_073803049/20261213_223811_042453_H3_D9/ippe_resolution.json) 和 [H8 → D9](../output/reports/D9_ippe_replay_20261213_224223_073803049/20261213_223852_876970_H8_D9/ippe_resolution.json)。
+从单管分拣目录执行下列离线验证命令。回放证据见 H3 → D9（`output/reports/D9_ippe_replay_20261213_224223_073803049/20261213_223811_042453_H3_D9/ippe_resolution.json`） 和 H8 → D9（`output/reports/D9_ippe_replay_20261213_224223_073803049/20261213_223852_876970_H8_D9/ippe_resolution.json`）。
 
 ```bash
 out="output/reports/D9_ippe_replay_$(date +%Y%m%d_%H%M%S_%N)"
 echo "$out"
 for run in 20261213_223811_042453_H3_D9 20261213_223852_876970_H8_D9; do
-  ./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D9 \
+  ../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D9 \
     --replay-observation "output/runs/central_hover/$run/destination/observation" \
     --output "$out/$run" || exit 1
 done
-./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot E8 --replay-observation output/runs/central_placement/multi_20261213_183718/E8/observation --output "$out/E8"
-./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D9 --replay-placement output/runs/central_placement/multi_20261213_184605/D9 --output "$out/D9"
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_rack_refinement.py test/test_center_marker_projection.py test/test_joint_rack_pose.py test/test_split_rack_pose.py test/test_slot_approach.py test/test_red_occupancy.py test/test_central_grasp.py test/test_central_placement.py test/test_central_hover.py test/test_central_upright.py test/test_central_insert.py
+../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot E8 --replay-observation output/runs/central_placement/multi_20261213_183718/E8/observation --output "$out/E8"
+../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D9 --replay-placement output/runs/central_placement/multi_20261213_184605/D9 --output "$out/D9"
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_rack_refinement.py test/test_center_marker_projection.py test/test_joint_rack_pose.py test/test_split_rack_pose.py test/test_slot_approach.py test/test_red_occupancy.py test/test_central_grasp.py test/test_central_placement.py test/test_central_hover.py test/test_central_upright.py test/test_central_insert.py
 ```
 
 2026-12-13 使用 E8 失败帧，候选 1 精定位后中央码 RMS 为 0.743 px，候选 2 为 1.033 px，后者超过原有 1 px 上限。E8、D9、C3、C8 均在该全局帧判空并生成接近计划。E8 失败记录没有到位图像，四个目标的近景仍需实测。另用 D6 完整记录重放，目标法兰位姿、近景中心、下边界中点与原记录一致。离线测试 122 项通过，无跳过。未连接设备，未验证实际运动路径的碰撞间隙。
 
-以下命令在项目根目录执行，回放结果位于 `output/tests/central_placement/ippe_20261213_184416`。
+以下命令在单管分拣目录执行，回放结果位于 `output/tests/central_placement/ippe_20261213_184416`。
 
 ```bash
 src="output/runs/central_placement/multi_20261213_183718"
 out="output/tests/central_placement/ippe_$(date +%Y%m%d_%H%M%S)"
 echo "$out"
 for slot in E8 D9 C3 C8; do
-  ./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot "$slot" --replay-observation "$src/E8/observation" --output "$out/$slot" || break
+  ../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot "$slot" --replay-observation "$src/E8/observation" --output "$out/$slot" || break
 done
-./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D6 --replay-placement "$src/D6" --output "$out/D6"
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_rack_refinement.py test/test_center_marker_projection.py test/test_joint_rack_pose.py test/test_split_rack_pose.py test/test_slot_approach.py test/test_target_projection.py test/test_central_grasp.py test/test_coarse_projection.py
+../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D6 --replay-placement "$src/D6" --output "$out/D6"
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_rack_refinement.py test/test_center_marker_projection.py test/test_joint_rack_pose.py test/test_split_rack_pose.py test/test_slot_approach.py test/test_target_projection.py test/test_central_grasp.py test/test_coarse_projection.py
 ```
 
 ## 近景放置离线验证
 
-在项目根目录运行。用 `--replay-placement` 传入完整的空爪实机检查目录，可同时回放全局和近景。它与 `--execute` 互斥，只生成新记录。原 `--replay-observation` 只检查全局定位和接近规划。
+在单管分拣目录运行。用 `--replay-placement` 传入完整的空爪实机检查目录，可同时回放全局和近景。它与 `--execute` 互斥，只生成新记录。原 `--replay-observation` 只检查全局定位和接近规划。
 
 ```bash
-./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D8 --replay-placement output/runs/central_placement/D8_20261213_181130 --output "output/tests/central_placement/D8_close_$(date +%Y%m%d_%H%M%S)"
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_rack_refinement.py test/test_center_marker_projection.py test/test_coarse_projection.py test/test_target_projection.py test/test_slot_approach.py test/test_target_boundary.py test/test_slot_global_sides.py test/test_slot_boundary.py test/test_hybrid_boundary.py test/test_placement_alignment_prefix.py
+../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D8 --replay-placement output/runs/central_placement/D8_20261213_181130 --output "output/tests/central_placement/D8_close_$(date +%Y%m%d_%H%M%S)"
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_rack_refinement.py test/test_center_marker_projection.py test/test_coarse_projection.py test/test_target_projection.py test/test_slot_approach.py test/test_target_boundary.py test/test_slot_global_sides.py test/test_slot_boundary.py test/test_hybrid_boundary.py test/test_placement_alignment_prefix.py
 ```
 
 2026-12-13 使用 D8 18:11:30 的原始记录，自动匹配 28 个管口、4 个分格板交点。近景匹配点 RMS 从 43.88 降至 3.68 px，目标槽面中心预测为 (338.23, 216.00) px，原阈值下得到下边界候选中点 (341.19, 245.60) px。原始投影重放仍因槽宽超限被拒绝。143 项离线测试通过，无跳过，未连接设备。放置伺服参考与持管松爪高度仍需现场核实。
 
 ## 离线复核
 
-2026-12-13 空爪放置检查使用以下两组测试，分别通过 199 和 35 项，无跳过。回放 18:04 的观察位 3 记录，D8 生成接近计划，已占用的 F6 在生成计划前被拒绝。未连接硬件，回放不验证到位图像。以下命令在项目根目录执行。
+2026-12-13 空爪放置检查使用以下两组测试，分别通过 199 和 35 项，无跳过。回放 18:04 的观察位 3 记录，D8 生成接近计划，已占用的 F6 在生成计划前被拒绝。未连接硬件，回放不验证到位图像。以下命令在单管分拣目录执行。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_center_marker_projection.py test/test_coarse_projection.py test/test_target_projection.py test/test_slot_approach.py test/test_red_occupancy.py test/test_central_grasp.py test/test_observation2_cycle.py
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_rack_refinement.py test/test_joint_rack_pose.py test/test_split_rack_pose.py
-./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D8 --replay-observation output/runs/central_placement/obs_20261213_180435/observation --output "output/tests/central_placement/D8_$(date +%Y%m%d_%H%M%S)"
-./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot F6 --replay-observation output/runs/central_placement/obs_20261213_180435/observation --output "output/tests/central_placement/F6_occupied_$(date +%Y%m%d_%H%M%S)"
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_center_marker_projection.py test/test_coarse_projection.py test/test_target_projection.py test/test_slot_approach.py test/test_red_occupancy.py test/test_central_grasp.py test/test_observation2_cycle.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_rack_refinement.py test/test_joint_rack_pose.py test/test_split_rack_pose.py
+../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D8 --replay-observation output/runs/central_placement/obs_20261213_180435/observation --output "output/tests/central_placement/D8_$(date +%Y%m%d_%H%M%S)"
+../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot F6 --replay-observation output/runs/central_placement/obs_20261213_180435/observation --output "output/tests/central_placement/F6_occupied_$(date +%Y%m%d_%H%M%S)"
 ```
 
 以下为抓取测试记录。
 
-2026-12-13 闭爪力参数测试共 208 项通过。增加独立闭爪开度后复测，212 项通过，两次均无跳过，未连接硬件。在 V4 目录执行以下命令。
+2026-12-13 闭爪力参数测试共 208 项通过。增加独立闭爪开度后复测，212 项通过，两次均无跳过，未连接硬件。在 单管分拣目录执行以下命令。
 
 ```bash
 ../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_grasp.py test/test_central_pick_evidence.py test/test_grasp_only.py test/test_observation2_cycle.py
 ```
 
-2026-12-13 单管抓取诊断回归共 209 项通过，无跳过。使用模拟设备测试了四种反馈结果，未连接机械臂或相机。在 V4 目录执行以下命令。
+2026-12-13 单管抓取诊断回归共 209 项通过，无跳过。使用模拟设备测试了四种反馈结果，未连接机械臂或相机。在 单管分拣目录执行以下命令。
 
 ```bash
 ../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_pick_evidence.py test/test_central_grasp.py test/test_transport.py test/test_grasp_only.py test/test_observation2_cycle.py
 ```
 
-在仓库根目录执行下列测试，不连接相机或 CAN。
+在单管分拣目录执行下列测试，不连接相机或 CAN。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q --tb=short -p no:cacheprovider \
+../../scripts/python.sh V4 -m pytest -q --tb=short -p no:cacheprovider \
   test/test_grasp_teaching.py test/test_grasp_from_alignment.py \
   test/test_grasp_observation_test.py test/test_source_reprojection.py \
   test/test_center_marker_projection.py test/test_grasp_approach.py \
@@ -387,9 +385,8 @@ done
 默认保持竖直，不加 `--allow-tilt`。优先尝试直接到槽中心正上方。若无合法逆解，程序尝试在原倾斜方案的法兰 XY 保持竖直，并预检后续下降对中路径。若两条路径均失败则停止。人工确认前会提示偏移量。按上次 H8 和 D9 的 XY，279 mm 高位预备点距离 D9 中心约 7.88 mm。此时管底尚未对中，不能直接向下插管。旧的显式 `--allow-tilt` 仍会指令 4° 外倾。
 
 ```bash
-cd /home/danny/TubesPickAndPlace
 out="output/runs/central_hover/H8_D9_Z277_$(date +%Y%m%d_%H%M%S)"
-./scripts/python.sh V4 scripts/run_central_hover.py H8 D9 \
+../../scripts/python.sh V4 scripts/run_central_hover.py H8 D9 \
   --execute --hover-z-mm 277 \
   --observation-run output/runs/central_grasp/obs2_refined_20261213_163526 \
   --reference output/runs/central_placement/D9_tube_teach_20261213_200923/placement_reference.json \
@@ -403,7 +400,7 @@ out="output/runs/central_hover/H8_D9_Z277_$(date +%Y%m%d_%H%M%S)"
 优先在无邻管的条件下试验，使用空试管。先检查 `pick/run_report.json` 中的 `hover.hover_mode`。竖直预备位为 `vertical_staged`，直接到目标正上方为 `vertical_direct`。两种模式都预检两段 MoveL 的连续逆解，274 mm 不可达时停止。仅在仍处于该次悬停、试管和架体未移动时运行下面的独立下降命令。省略 `--execute` 可仅做离线预检。
 
 ```bash
-./scripts/python.sh V4 scripts/run_central_upright.py --hover-run "$out" --execute
+../../scripts/python.sh V4 scripts/run_central_upright.py --hover-run "$out" --execute
 ```
 
 1. 在约 279 mm 处，从侧面检查管底到分格板的垂直净空，确认两段路径均无干涉。输入槽号、空格及扣除测量误差后的实测净空毫米数。程序按当前法兰高度、姿态和到位容差计算所需净空，第一段另计盒 2 管口高出分格板的 15 mm。
@@ -412,7 +409,7 @@ out="output/runs/central_hover/H8_D9_Z277_$(date +%Y%m%d_%H%M%S)"
 
 查看本次 `central_upright` 目录中的 `pick_evidence/at_xy_alignment.png`、`run_report.json` 的 `xy_alignment` 和 `vertical_drop_plan.json`。后者记录停稳复核后实际采用的第二段计划。净空估算假设试管沿工具轴且未滑动，不能证明无碰撞。
 
-根据 12 月 13 日 22:44:57 的悬停反馈和目标夹持点坐标，用标称竖直姿态与 −90° 偏航角[离线重算 D9 两段轨迹](../output/reports/D9_early_xy_20261214_151917_511991/review.json)。两段最小采样关节余量分别约为 0.293° 和 0.810°，第二段 XY 指令变化为 0 mm。若沿用上次 25 mm 净空估算，274 mm 对中点的管底比邻管口高约 4.98 mm。该数值不能代替本次测量。未连接实机。
+根据 12 月 13 日 22:44:57 的悬停反馈和目标夹持点坐标，用标称竖直姿态与 −90° 偏航角离线重算 D9 两段轨迹（`output/reports/D9_early_xy_20261214_151917_511991/review.json`）。两段最小采样关节余量分别约为 0.293° 和 0.810°，第二段 XY 指令变化为 0 mm。若沿用上次 25 mm 净空估算，274 mm 对中点的管底比邻管口高约 4.98 mm。该数值不能代替本次测量。未连接实机。
 
 在 `projects/tube_sorting` 下运行以下离线回归命令，222 项通过，0 项跳过。
 
@@ -426,21 +423,21 @@ out="output/runs/central_hover/H8_D9_Z277_$(date +%Y%m%d_%H%M%S)"
 
 H8 离线回放报告见 `output/reports/H8_LK_startup_20261213_203357/replay.json`。20 时 28 分的失败记录原先在第 333 帧进入接近阶段，延迟 233.15 ms。新条件下第 340、341 帧才连续满足要求。第 342 帧仅有原图，离线重算保留 8 个跟踪点。以该帧离线 LK 耗时代替缺失的实时处理延迟，估计第 342 帧可放行，较原来晚约 67 ms。18 时的成功记录按已记录时间回放，从第 298 帧推迟到第 306 帧，约增加 44 ms。两次回放都未连接机械臂或相机。
 
-在仓库根目录执行以下回归命令，164 项通过，0 项跳过。补充启动事件断言后复跑其中的 LK 模块，16 项通过，0 项跳过。
+在单管分拣目录执行以下回归命令，164 项通过，0 项跳过。补充启动事件断言后复跑其中的 LK 模块，16 项通过，0 项跳过。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_periodic_lk_runtime.py test/test_periodic_lk_alignment_script.py test/test_central_hover.py test/test_central_grasp.py test/test_observation2_cycle.py
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_periodic_lk_runtime.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_periodic_lk_runtime.py test/test_periodic_lk_alignment_script.py test/test_central_hover.py test/test_central_grasp.py test/test_observation2_cycle.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_periodic_lk_runtime.py
 ```
 
 ### H8 独立抓取判据回放（2026-12-13）
 
 `output/reports/H8_force_0p1N_20261213_204310/replay.json` 保存了 5 组历史记录的离线重判结果。20 时 35 分的 H8 悬停测试在闭爪后和抬升后均为 5/5，最小力反馈绝对值分别为 0.188 N 和 0.134 N。18 时的成功记录也通过，另 3 次未能提起的记录均在抬升后未通过。原始数据未改动，未连接机械臂或相机。
 
-在仓库根目录执行以下离线回归命令，159 项通过，0 项跳过。
+在单管分拣目录执行以下离线回归命令，159 项通过，0 项跳过。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_pick_evidence.py test/test_central_grasp.py test/test_central_hover.py test/test_observation2_cycle.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_pick_evidence.py test/test_central_grasp.py test/test_central_hover.py test/test_observation2_cycle.py
 ```
 
 ### 持管悬停改为人工确认夹持（2026-12-13）
@@ -449,21 +446,21 @@ H8 离线回放报告见 `output/reports/H8_LK_startup_20261213_203357/replay.js
 
 使用 `H8_D9_Z290_20261213_205654` 的原始反馈离线回放，模拟人工确认并在转运命令处截停。横移前末次力反馈绝对值为 0.080 N，程序进入 `loaded_transfer_to_hover`。没有连接相机、机械臂或执行转运。
 
-在仓库根目录执行以下离线回归命令，164 项通过，0 项跳过。
+在单管分拣目录执行以下离线回归命令，164 项通过，0 项跳过。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_pick_evidence.py test/test_central_grasp.py test/test_central_hover.py test/test_observation2_cycle.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_pick_evidence.py test/test_central_grasp.py test/test_central_hover.py test/test_observation2_cycle.py
 ```
 
 ### H8 抬升与转运回放（2026-12-13）
 
 使用 `H8_D9_Z290_20261213_210139` 的 65 条抬升和 63 条转运反馈，模拟人工确认，离线执行至记录末尾。最后一次开度 5.67 mm、力反馈 −0.084 N 不再触发停止。没有采集到此后的实机轨迹。本次未连接机械臂或相机。重跑完整命令前应恢复空爪起始状态，确认盒 1 H8 有测试管、盒 2 D9 为空，且从当前位姿返回观察位的路径无干涉。持管停在转运途中时不要直接重跑。
 
-从仓库根目录执行以下命令。相关回归 166 项通过，0 项跳过。将测试基线同步为本次实测的 0.037 N 后复跑悬停模块，19 项通过，0 项跳过。
+从单管分拣目录执行以下命令。相关回归 166 项通过，0 项跳过。将测试基线同步为本次实测的 0.037 N 后复跑悬停模块，19 项通过，0 项跳过。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_pick_evidence.py test/test_central_grasp.py test/test_central_hover.py test/test_observation2_cycle.py
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_hover.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_pick_evidence.py test/test_central_grasp.py test/test_central_hover.py test/test_observation2_cycle.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_hover.py
 ```
 
 ### 改装前历史记录（270 mm，不能续跑）
@@ -477,41 +474,41 @@ H8 离线回放报告见 `output/reports/H8_LK_startup_20261213_203357/replay.js
 以下是当时的预检结果。历史记录离线预检通过，最小采样关节余量 1.61°。相关回归 54 项通过，0 项跳过。未连接实机，未验证真实管底净空或碰撞。
 
 ```bash
-./scripts/python.sh V4 scripts/run_central_upright.py --hover-run output/runs/central_hover/H8_D9_Z290_20261213_210807
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_upright.py test/test_central_hover.py test/test_central_pick_evidence.py test/test_transport.py
+../../scripts/python.sh V4 scripts/run_central_upright.py --hover-run output/runs/central_hover/H8_D9_Z290_20261213_210807
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_upright.py test/test_central_hover.py test/test_central_pick_evidence.py test/test_transport.py
 ```
 
 ### 垫高 13 mm 后的离线验证（2026-12-13）
 
-以 `H8_D9_Z290_20261213_210807` 的实测 XY 和姿态为输入，重新计算观察目标和近景目标。原抓取示教、D9 空爪下边界参考和手眼标定均通过读取检查。位姿数据见 [离线预检报告](../output/reports/base13_H8_D9_20261213_213651/report.json)。D9 正上方竖直法兰 Z=277 mm 时关节余量约 0.10°，278、279 mm 无合法逆解。选取竖直预备位后，抬升 30 点、转运 105 点、下降对中 12 点均有连续逆解，最小采样关节余量约 0.61°。本次没有连接实机或验证物理碰撞。
+以 `H8_D9_Z290_20261213_210807` 的实测 XY 和姿态为输入，重新计算观察目标和近景目标。原抓取示教、D9 空爪下边界参考和手眼标定均通过读取检查。位姿数据见 离线预检报告（`output/reports/base13_H8_D9_20261213_213651/report.json`）。D9 正上方竖直法兰 Z=277 mm 时关节余量约 0.10°，278、279 mm 无合法逆解。选取竖直预备位后，抬升 30 点、转运 105 点、下降对中 12 点均有连续逆解，最小采样关节余量约 0.61°。本次没有连接实机或验证物理碰撞。
 
-在仓库根目录执行以下命令，210 项测试通过，0 项跳过。改装前 D9 历史图像按原坐标回放成功。
+在单管分拣目录执行以下命令，210 项测试通过，0 项跳过。改装前 D9 历史图像按原坐标回放成功。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_grasp.py test/test_central_hover.py test/test_central_placement.py test/test_central_upright.py test/test_central_pick_evidence.py test/test_observation2_cycle.py test/test_transport.py test/test_rack_refinement.py
-./scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D9 --replay-placement output/runs/central_placement/multi_20261213_184605/D9
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_grasp.py test/test_central_hover.py test/test_central_placement.py test/test_central_upright.py test/test_central_pick_evidence.py test/test_observation2_cycle.py test/test_transport.py test/test_rack_refinement.py
+../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D9 --replay-placement output/runs/central_placement/multi_20261213_184605/D9
 ```
 
 ### 观察位 2 默认区域和放置伺服速度（2026-12-13）
 
 抓取观察位 2 的默认区域为 `470 25 90 85`，全局观察位 3 仍为 `280 180 120 120`。中央码自动放置对准读取 `config/slot_approach.yaml` 的 `servo.speed_percent`，当前与 `config/grasp_only.yaml` 的 `grasp.speed_percent` 一致，均为 20%。全局观察位和空爪粗接近仍为 10%，视觉采样时长、误差阈值、下降和转运速度均未改变。
 
-使用原始观察目录 `obs2_refined_20261213_163526` 和 H8 抓取失败图 `H8_D9_base13_20261213_215753` 做[离线复核](../output/reports/obs2_roi_speed_20261213_220208/summary.json)。新区域排除了左侧旧码，中央 ID 4 的重投影 RMS 为 0.062 px，试管架精定位匹配了 113 个管口。该帧仍未通过后续的 5 mm 净空检查。没有连接机械臂或相机。
+使用原始观察目录 `obs2_refined_20261213_163526` 和 H8 抓取失败图 `H8_D9_base13_20261213_215753` 做离线复核（`output/reports/obs2_roi_speed_20261213_220208/summary.json`）。新区域排除了左侧旧码，中央 ID 4 的重投影 RMS 为 0.062 px，试管架精定位匹配了 113 个管口。该帧仍未通过后续的 5 mm 净空检查。没有连接机械臂或相机。
 
-从仓库根目录运行以下命令，103 项测试通过，0 项跳过。
+从单管分拣目录运行以下命令，103 项测试通过，0 项跳过。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_grasp.py test/test_central_hover.py test/test_central_placement.py test/test_placement_servo.py test/test_rack_refinement.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_grasp.py test/test_central_hover.py test/test_central_placement.py test/test_placement_servo.py test/test_rack_refinement.py
 ```
 
 ## 240 mm 抓取伺服离线验证
 
-用 `H8_D9_base13_20261213_220812/pick` 的原始观察帧和配对法兰反馈回放。示教与单独抓取都以 270 mm 接近，240 mm 伺服。估计管口净空从 4.41 mm 提高到 7.41 mm，通过原有大于 5 mm 的检查。按粗定位 XY 预检，220 mm 闭爪和 270 mm 抬升有连续逆解。闭爪时工具中心点估计高出分格板 2.41 mm，需现场核对实际间隙。[离线报告](../output/reports/H8_Z240_20261213_221518/report.json) 未使用实机，未验证碰撞或实际夹持效果。
+用 `H8_D9_base13_20261213_220812/pick` 的原始观察帧和配对法兰反馈回放。示教与单独抓取都以 270 mm 接近，240 mm 伺服。估计管口净空从 4.41 mm 提高到 7.41 mm，通过原有大于 5 mm 的检查。按粗定位 XY 预检，220 mm 闭爪和 270 mm 抬升有连续逆解。闭爪时工具中心点估计高出分格板 2.41 mm，需现场核对实际间隙。离线报告（`output/reports/H8_Z240_20261213_221518/report.json`） 未使用实机，未验证碰撞或实际夹持效果。
 
-从仓库根目录执行以下回归测试，321 项通过，0 项跳过。包括新高度示教读写、拒绝 237 mm 和 250 mm 旧记录、独立抓取下降与抬升。
+从单管分拣目录执行以下回归测试，321 项通过，0 项跳过。包括新高度示教读写、拒绝 237 mm 和 250 mm 旧记录、独立抓取下降与抬升。
 
 ```bash
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_grasp.py test/test_central_hover.py test/test_grasp_teaching.py test/test_grasp_approach.py test/test_grasp_pd_servo.py test/test_central_placement.py test/test_grasp_only.py test/test_observation2_cycle.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_grasp.py test/test_central_hover.py test/test_grasp_teaching.py test/test_grasp_approach.py test/test_grasp_pd_servo.py test/test_central_placement.py test/test_grasp_only.py test/test_observation2_cycle.py
 ```
 
 ## 中央码持管分步插入
@@ -523,8 +520,7 @@ H8 离线回放报告见 `output/reports/H8_LK_startup_20261213_203357/replay.js
 只有仍保持同一支试管、夹爪和架体未移动、该次记录为 `upright_complete_hold` 时使用。将 `upright` 设为本次 `central_upright` 输出目录。257 mm 持管近景必须成功复核盒 2 的目标槽，否则停止插管。该复核无法判断管底是否对准，仍需从侧面确认。省略 `--execute` 只做离线预检。
 
 ```bash
-cd /home/danny/TubesPickAndPlace
-./scripts/python.sh V4 scripts/run_central_insert.py \
+../../scripts/python.sh V4 scripts/run_central_insert.py \
   --upright-run "${upright:?请先指定本次对中输出目录}" \
   --execute
 ```
@@ -538,8 +534,7 @@ cd /home/danny/TubesPickAndPlace
 先核实盒 1 H8 有管、盒 2 D9 空闲、路径无干涉。执行命令并输入 `START`。空爪对准 D9 后前往 H8，240 mm 视觉伺服，220 mm 闭爪，抬升至 279 mm。确认夹稳、脱槽且沿途无干涉后输入 `D9`。悬停后输入 `D9`、空格和实际净空毫米数（扣除测量误差）。在 274 mm 停稳对中并复核后输入 `D9 Z`，竖直下降至 257 mm。持管近景复核成功后才能进入分步插入。任一阶段失败，后续阶段不启动。
 
 ```bash
-cd /home/danny/TubesPickAndPlace
-./scripts/python.sh V4 scripts/run_central_insert.py \
+../../scripts/python.sh V4 scripts/run_central_insert.py \
   --from-grasp H8 D9 \
   --observation-run output/runs/central_grasp/obs2_refined_20261213_163526 \
   --reference output/runs/central_placement/D9_tube_teach_20261213_200923/placement_reference.json \
@@ -556,10 +551,10 @@ cd /home/danny/TubesPickAndPlace
 
 ### 插管离线验证记录
 
-2026-12-13 使用上述 D9 记录回放。起点 Z 为 257.913 mm，预检到 222 mm 并返回，采样最小关节余量约 3.87°。[离线报告](../output/tests/central_insert/20261213_223553_686305/run_report.json) 仅验证记录和运动学。未连接相机或机械臂，未验证管底间隙、松爪开度或物理落座。模拟回归 80 项通过，0 项跳过。
+2026-12-13 使用上述 D9 记录回放。起点 Z 为 257.913 mm，预检到 222 mm 并返回，采样最小关节余量约 3.87°。离线报告（`output/tests/central_insert/20261213_223553_686305/run_report.json`） 仅验证记录和运动学。未连接相机或机械臂，未验证管底间隙、松爪开度或物理落座。模拟回归 80 项通过，0 项跳过。
 
 ```bash
-./scripts/python.sh V4 scripts/run_central_insert.py \
+../../scripts/python.sh V4 scripts/run_central_insert.py \
   --upright-run output/runs/central_upright/20261213_222955_323323
-./scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_insert.py test/test_central_upright.py test/test_central_hover.py test/test_central_grasp.py test/test_central_placement.py test/test_transport.py
+../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_central_insert.py test/test_central_upright.py test/test_central_hover.py test/test_central_grasp.py test/test_central_placement.py test/test_transport.py
 ```

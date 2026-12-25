@@ -1,9 +1,10 @@
 # 视觉伺服双观察位界面、Episode、库存与重试
 
-日常单管抓放见 [Grid02 GUI 操作指南](../START_HERE.md)。本页仅适用于视觉伺服入口。
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。标定数据、实验报告和部分诊断工具仅在本机保存，路径相对于该目录。
+
+本页只介绍视觉伺服。先用 `./scripts/run_visual_servo.sh` 打开模拟界面。下方带 `--physical` 的示例选择实机后端，开始任务前请核对设备和工位。Grid02 的运行条件见[两套方法操作指南](../START_HERE.md)。
 
 ```bash
-cd /home/danny/TubesPickAndPlace/projects/tube_sorting
 ./scripts/run_visual_servo.sh --physical
 ```
 
@@ -73,7 +74,7 @@ output/runs/episodes/<时间_源槽_目标槽>/
 观察位占用刷新也会生成 `output/runs/episodes_observation/<时间>/`，保持同样的Episode与attempt结构。
 模拟分别写入 `output/tests/episode_demo/`、模拟观察目录，不能表示真实物理成功。
 旧 `output/runs/observation2_cycle/` 记录不移动、不覆盖。命令行旧测试入口仍保留原有输出约定。
-放置记录字段、时间对齐和后续训练建议见 [放置训练数据说明](placement_training.md)。
+放置记录字段、时间对齐和后续训练建议见 放置训练数据说明（`docs/placement_training.md`）。
 
 ## 重试和经验
 

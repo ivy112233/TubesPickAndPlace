@@ -1,6 +1,8 @@
 # V4运动：转移/XY伺服用EAIK＋MoveJ，竖直抓放用MoveL
 
-XY伺服、粗接近及转移共用 `transport/eaik_servo.py`，固定使用EAIK 1.2.2。
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。
+
+XY伺服、粗接近及转移共用 `common/kinematics/eaik_servo.py`，固定使用EAIK 1.2.2。
 按操作者最新选择，抓取下降/抬升、放置插入、松爪后抬升、闭爪按压和退出均使用单次MoveL；其余运动使用EAIK＋MoveJ。
 GUI、`run_observation2_cycle.py`、独立抓取及放置伺服均使用该后端。
 2026-10-24：跟踪高位、末段MoveJ接近与重建回退/恢复前进统一为20%，
@@ -9,9 +11,8 @@ GUI观察/运输速度与循环命令行 `--speed-percent` 不再覆盖跟踪接
 正常运行命令不变；开始运动前先检查EAIK依赖及Piper-X模型分解是否可用。
 
 ```bash
-cd /home/danny/TubesPickAndPlace/projects/tube_sorting
 ../../scripts/python.sh V4 -m pip install 'EAIK==1.2.2'
-../../scripts/run_v4.sh --legacy --physical --tapir-input-size 320
+./scripts/run_visual_servo.sh --physical --tracking-method tapir --tapir-input-size 320
 ```
 
 实际流程：等待停稳 → 获取新图和实际配对位姿 → 检测目标中心/放置下边界 → PD计算XY →
@@ -89,7 +90,7 @@ MoveJ和MoveL的速度百分比含义不同，不能据百分比直接推算相�
 离线检查保存帧，不打开相机、CAN或GPU：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/diagnostics/check_eaik_xy.py \
+../../scripts/python.sh V4 scripts/diagnostics/check_eaik_xy.py \
   --frame /绝对路径/某次运行/destination/servo/step_009/current/frame.json
 ```
 

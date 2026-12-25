@@ -1,5 +1,7 @@
 # Piper V4 双试管盒实机仿真参数
 
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。标定数据、实验报告和部分诊断工具仅在本机保存，路径相对于该目录。
+
 整理日期为 2026-11-28（上海时间）。场景以当前 V4 代码和 2026 年 10–11 月的实机记录为依据。双试管盒的摆位和视觉复现以 11 月 18 日 F6 正常试插会话为初始参考。现有资料足以建立机械臂运动模型、双盒槽阵列、ArUco 标记和腕部 RGB 相机。接触仿真仍需要补测试管外形、夹持伸出量、槽内限位和接触材料。表中保留的额外小数位用于重现文件计算，实机精度以标定和现场复测结果为准。
 
 | 仿真目标 | 首选输入 |
@@ -12,7 +14,7 @@
 
 实机由 Piper X 六轴机械臂、双指平行夹爪、腕部 D435、固定侧视 D415、扫码枪和两个试管盒组成。架体照片和腕部原图可用于还原外观与遮挡。照片里盒 1 为红色边框、盒 2 为黄色边框，两盒均有浅色方格与翻开的白色内衬盒盖，台面为深色带孔板，红色管口带浅色边缘，白色标记底板分居两侧。台板孔距、盒盖开角、支架尺寸和颜色材质应按现场复测。图中的额外白色板件可作为外观参考，架体定位使用 ID 4 和 ID 3 两块黑码。
 
-![工作台双盒、格栅、盒盖和 ArUco 安装实物照](../data/geometry/dual_aruco/layout_reference.jpg)
+工作台双盒、格栅、盒盖和 ArUco 安装实物照（`data/geometry/dual_aruco/layout_reference.jpg`）
 
 *图 1　双盒和标记实物照片。标记 ID 与印刷方向可从照片复核，毫米尺寸从几何文件读取。*
 
@@ -61,7 +63,7 @@ ArUco 表中的 `P0…P3` 是 OpenCV 解码角点序。俯视 TL 指 `X` 小、`
 | P2 | TL `(−13.75, −98.75, −35)` | BR `(38.75, 413.75, −35)` |
 | P3 | TR `(−13.75, −46.25, −35)` | BL `(38.75, 361.25, −35)` |
 
-![双盒槽号、标记角点和三个高度平面](../data/geometry/dual_aruco/coordinate_definition.png)
+双盒槽号、标记角点和三个高度平面（`data/geometry/dual_aruco/coordinate_definition.png`）
 
 *图 2　公共架体系的槽位、标记安装方向与高度。*
 
@@ -77,7 +79,7 @@ T_base_rack_dual_20261118_normal =
  [  0.000000000,  0.000000000,  0.000000000,  1.000000000 ]]
 ```
 
-原点平移约 `[439.082, 179.449, 51.688] mm`，按前述约定分解的 RPY 约 `[1.026, −0.484, 179.214]°`。同日受阻组与正常组双码解的原点相差 `0.759 mm`，旋转差 `0.100°`。该差值反映两份记录的一致性，绝对安装误差仍取决于手眼、标记实际摆位和台面几何。 [同步反馈与原图索引](../output/insertion_torque/normal/20261118_214102_115295/preparation/observation_1/sample.json) · [正常组双码解](../output/insertion_torque/normal/20261118_214102_115295/preparation/rack_pose.json) · [受阻组双码解](../output/insertion_torque/blocked/20261118_205802_319877/preparation/rack_pose.json)
+原点平移约 `[439.082, 179.449, 51.688] mm`，按前述约定分解的 RPY 约 `[1.026, −0.484, 179.214]°`。同日受阻组与正常组双码解的原点相差 `0.759 mm`，旋转差 `0.100°`。该差值反映两份记录的一致性，绝对安装误差仍取决于手眼、标记实际摆位和台面几何。 同步反馈与原图索引（`output/insertion_torque/normal/20261118_214102_115295/preparation/observation_1/sample.json`） · 正常组双码解（`output/insertion_torque/normal/20261118_214102_115295/preparation/rack_pose.json`） · 受阻组双码解（`output/insertion_torque/blocked/20261118_205802_319877/preparation/rack_pose.json`）
 
 | 盒 2 F6 坐标或目标 | 基座 XYZ，mm | 含义 |
 | --- | --- | --- |
@@ -86,11 +88,11 @@ T_base_rack_dual_20261118_normal =
 | 正常组 F6 视觉对准后的反馈 | `(371.258, −81.345, 193.280)` | 实际法兰 XYZ。`Z≈193 mm` 是视觉对准工作高度 |
 | 正常组第 1 次试插起点 | `(371.509, −81.467, 220.629)` | 人工确认 XY 后的实际法兰反馈，试插依据这一类记录 |
 
-同帧单码与双码的 F6 槽面估计相差约 `2.94 mm`（XY）和 `7.42 mm`（Z）。单码较低的像素残差只描述四个角点的拟合。视觉复现保留双码与单码在程序中的用途，接触复现优先将实测 F6 槽面、实际夹爪轴与正常试插轨迹核准。以 `1 mm` 级的接触问题为例，上述几何差已足以改变模拟接触位置。 [单码解](../output/insertion_torque/normal/20261118_214102_115295/preparation/slot_projection_pose.json) · [对准反馈](../output/insertion_torque/normal/20261118_214102_115295/preparation/aligned_pose.json) · [第 1 次试插起点](../output/insertion_torque/normal/20261118_214102_115295/attempts/attempt_001/accepted_xy.json)
+同帧单码与双码的 F6 槽面估计相差约 `2.94 mm`（XY）和 `7.42 mm`（Z）。单码较低的像素残差只描述四个角点的拟合。视觉复现保留双码与单码在程序中的用途，接触复现优先将实测 F6 槽面、实际夹爪轴与正常试插轨迹核准。以 `1 mm` 级的接触问题为例，上述几何差已足以改变模拟接触位置。 单码解（`output/insertion_torque/normal/20261118_214102_115295/preparation/slot_projection_pose.json`） · 对准反馈（`output/insertion_torque/normal/20261118_214102_115295/preparation/aligned_pose.json`） · 第 1 次试插起点（`output/insertion_torque/normal/20261118_214102_115295/attempts/attempt_001/accepted_xy.json`）
 
 ## 4. 机械臂、夹爪与运动学资产
 
-实机配置为 `Piper X / v189 / can0 / 1 Mbit/s`，SDK 直接接口 `pyAgxArm`，负载档位 `half`。`half` 是控制器档位，腕相机、支架、线缆和装管后的质量与重心需另行测定。本机已有 Piper X 加平行夹爪的 URDF，包含 DAE 可视网格、STL 碰撞网格、关节轴、质量、质心和惯量。该模型来自本机另一 ROS 工程 `agx_arm_ros` 的 `22a9cf6`，可解析 `package://agx_arm_description/...` 到同包目录。 [V4 主配置](../config/run_profile.yaml) · [Piper X 带夹爪 URDF](../../../Piper_Project/QuestArmTeleop/src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/piper_x/urdf/piper_x_with_gripper_description.urdf) · [网格目录](../../../Piper_Project/QuestArmTeleop/src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/piper_x/meshes)
+实机配置为 `Piper X / v189 / can0 / 1 Mbit/s`，SDK 直接接口 `pyAgxArm`，负载档位 `half`。`half` 是控制器档位，腕相机、支架、线缆和装管后的质量与重心需另行测定。本机已有 Piper X 加平行夹爪的 URDF，包含 DAE 可视网格、STL 碰撞网格、关节轴、质量、质心和惯量。该模型来自本机另一 ROS 工程 `agx_arm_ros` 的 `22a9cf6`，可解析 `package://agx_arm_description/...` 到同包目录。 [V4 主配置](../config/run_profile.yaml) · [Piper X 带夹爪 URDF](../../teleop/src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/piper_x/urdf/piper_x_with_gripper_description.urdf) · [网格目录](../../teleop/src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/piper_x/meshes)
 
 ### 运动学与关节限位
 
@@ -105,7 +107,7 @@ V4 使用改进 DH 参数，单节按 `Rx(α) @ Tx(a) @ Rz(q+θ₀) @ Tz(d)` 计
 | J5 | 0 | 74.66 | −π/2 | π/2 | `[−1.553344, 1.553344]` |
 | J6 | 35.26 | 0 | π/2 | 0 | `[−3.141593, 3.141593]` |
 
-离线用观察位 1、观察位 2、F6 对准和扫码位的实机关节向量比对 FK。四个样本的 V4 模型与 SDK 法兰反馈相差 `0.0035–0.0045 mm` 和至多 `0.0009°`，这属于内部模型坐标一致性。该 URDF 的 J6 轴向偏置为 `35.00 mm`，与 V4 的差值为 `0.26 mm`。若导入此版本并使用 V4 的 J1…J6 直接驱动，可从 URDF `flange_link` 沿局部 `+Z` 加 `0.00026 m` 建立 SDK 法兰参考帧，再在该帧下挂 `T_F_C` 与 TCP。URDF 的 J6 限位为 `±2.0943951 rad`，V4 配置为约 `±π`，扫码设定为 `±2.7 rad`，三者应按所复现的运动规则显式配置与记录。 [V4 FK](../common/kinematics/model.py) · [扫码 J6 实验](scan_j6_range_inspection.md)
+离线用观察位 1、观察位 2、F6 对准和扫码位的实机关节向量比对 FK。四个样本的 V4 模型与 SDK 法兰反馈相差 `0.0035–0.0045 mm` 和至多 `0.0009°`，这属于内部模型坐标一致性。该 URDF 的 J6 轴向偏置为 `35.00 mm`，与 V4 的差值为 `0.26 mm`。若导入此版本并使用 V4 的 J1…J6 直接驱动，可从 URDF `flange_link` 沿局部 `+Z` 加 `0.00026 m` 建立 SDK 法兰参考帧，再在该帧下挂 `T_F_C` 与 TCP。URDF 的 J6 限位为 `±2.0943951 rad`，V4 配置为约 `±π`，扫码设定为 `±2.7 rad`，三者应按所复现的运动规则显式配置与记录。 [V4 FK](../common/kinematics/model.py) · 扫码 J6 实验（`docs/scan_j6_range_inspection.md`）
 
 ### URDF 动力学初值与夹爪
 
@@ -116,9 +118,9 @@ V4 使用改进 DH 参数，单节按 `Rx(α) @ Tx(a) @ Rz(q+θ₀) @ Tz(d)` 计
 | `flange_link` | `0.04` |
 | `gripper_base`、两根活动夹指 | `0.45 / 每根 0.025` |
 
-质心及完整惯量张量从 URDF 各连杆的 `<inertial>` 读取。该文件可作为网格和动力学初值，腕部相机和支架负载、实际夹指接触几何以及关节摩擦与伺服响应仍需校准。V4 工作流接受 `0–70 mm` 的开度指令。该 URDF 的 `gripper` 行程为 `0–100 mm`，两个 mimic 关节位移分别为开度的 `+0.5` 和 `−0.5` 倍。导入后应核对夹指方向和实际两指净距，再检查接触处的夹指内表面。 [槽位开度校验](../common/workflow/slot_approach_common.py) · [URDF 关节及惯量](../../../Piper_Project/QuestArmTeleop/src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/piper_x/urdf/piper_x_with_gripper_description.urdf)
+质心及完整惯量张量从 URDF 各连杆的 `<inertial>` 读取。该文件可作为网格和动力学初值，腕部相机和支架负载、实际夹指接触几何以及关节摩擦与伺服响应仍需校准。V4 工作流接受 `0–70 mm` 的开度指令。该 URDF 的 `gripper` 行程为 `0–100 mm`，两个 mimic 关节位移分别为开度的 `+0.5` 和 `−0.5` 倍。导入后应核对夹指方向和实际两指净距，再检查接触处的夹指内表面。 [槽位开度校验](../common/workflow/slot_approach_common.py) · [URDF 关节及惯量](../../teleop/src/agx_arm_ros/src/agx_arm_description/agx_arm_urdf/piper_x/urdf/piper_x_with_gripper_description.urdf)
 
-关爪与抓持配置使用 `1.0 N` 指令，接触仿真中的夹指法向力、管体夹持力和轴向插入力均需单独标定。正常组和受阻组的起点开度反馈均为 `7.21 mm`，历史正常组为 `7.35 mm`。这些是执行器反馈，试管直径应以卡尺直接测量。11 月 18 日有夹爪重新置零记录，建议用数个标准间隙核对仿真和实机的开度映射。 [夹爪置零记录](../output/gripper_zero_calibration/20261118_205741_404456/report.json) · [夹爪驱动](../common/hardware/piper_driver.py)
+关爪与抓持配置使用 `1.0 N` 指令，接触仿真中的夹指法向力、管体夹持力和轴向插入力均需单独标定。正常组和受阻组的起点开度反馈均为 `7.21 mm`，历史正常组为 `7.35 mm`。这些是执行器反馈，试管直径应以卡尺直接测量。11 月 18 日有夹爪重新置零记录，建议用数个标准间隙核对仿真和实机的开度映射。 夹爪置零记录（`output/gripper_zero_calibration/20261118_205741_404456/report.json`） · [夹爪驱动](../common/hardware/piper_driver.py)
 
 ## 5. 腕部相机、成像与视觉基准
 
@@ -131,9 +133,9 @@ V4 使用改进 DH 参数，单节按 `Rx(α) @ Tx(a) @ Rz(q+θ₀) @ Tz(d)` 计
 | D415 固定侧视相机 | `211622069098`，配置 `640 × 480 @ 30 FPS`，主要用于辅助预览和记录。侧视相机安装外参待实测，当前视觉抓放以 D435 为输入 |
 | 圆点手眼标定板 | 白底黑色非对称 `4 × 11` 圆点，圆直径 14 mm，列距 36 mm，行距与横向交错量各 18 mm，板外尺寸 `171 × 221 mm` |
 
-[RGB 内参原始记录](../output/insertion_torque/normal/20261118_214102_115295/preparation/observation_1/camera_intrinsics.json) · [主配置](../config/run_profile.yaml) · [曝光驱动](../common/hardware/realsense_driver.py) · [短曝光记录说明](exposure_capture.md) · [圆点板配置](../config/handeye_target.yaml)
+RGB 内参原始记录（`output/insertion_torque/normal/20261118_214102_115295/preparation/observation_1/camera_intrinsics.json`） · [主配置](../config/run_profile.yaml) · [曝光驱动](../common/hardware/realsense_driver.py) · 短曝光记录说明（`docs/exposure_capture.md`） · [圆点板配置](../config/handeye_target.yaml)
 
-当前主路径使用 2026-10-15 的 PARK r02 手眼解，20 组实机姿态中 16 组拟合、4 组同会话留出。标定板位置一致性训练 RMS `3.286 mm`、留出 RMS `3.167 mm`。个别样本触发自动门限，r02 为操作者接受的粗定位解。矩阵方向是 `C → F`，其平移单位为 m。仿真相机若使用另一套相机轴约定，应在光学系载入该矩阵后追加固定轴变换。 [手眼 r02 矩阵](../data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json) · [标定汇总](../data/calibration/handeye_wrist_d435_20261015_circles_session_01_summary_r02.json)
+当前主路径使用 2026-10-15 的 PARK r02 手眼解，20 组实机姿态中 16 组拟合、4 组同会话留出。标定板位置一致性训练 RMS `3.286 mm`、留出 RMS `3.167 mm`。个别样本触发自动门限，r02 为操作者接受的粗定位解。矩阵方向是 `C → F`，其平移单位为 m。仿真相机若使用另一套相机轴约定，应在光学系载入该矩阵后追加固定轴变换。 [手眼 r02 矩阵](../data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json) · 标定汇总（`data/calibration/handeye_wrist_d435_20261015_circles_session_01_summary_r02.json`）
 
 ```text
 T_flange_camera =
@@ -143,9 +145,9 @@ T_flange_camera =
  [  0.000000000,  0.000000000,  0.000000000,  1.000000000 ]]
 ```
 
-观察位 1 的双码解用于全局占用判定，以 `Z_R=+15 mm` 投影 ROI。空槽位置用 `Z_R=0 mm`，当前程序在同一全局图上另用左 ID 4 求槽位粗投影。观察位 2 对盒 1 再以 ID 4 求位姿，渲染近景时需保留夹指遮挡、真实浅色管口内圈和红色区域。F6 正常会话图像根据红色规则判为盒 1 `62` 支、盒 2 `53` 支，可直接用当次 `occupancy.json` 的槽号生成同样的初始场景。该规则使用 OpenCV HSV 的 `H≤12` 或 `H≥168`、`S≥80`、`V≥40`，ROI 半径 `0.30` 个投影槽距，盒 1 中心补偿 `(5,3) px`、盒 2 `(0,0) px`，红色像素比例阈值 `0.50`。该配置可用于同图比对渲染曝光和颜色。 [布局判定盒 1](../output/insertion_torque/normal/20261118_214102_115295/preparation/occupancy/box1/occupancy.json) · [布局判定盒 2](../output/insertion_torque/normal/20261118_214102_115295/preparation/occupancy/box2/occupancy.json)
+观察位 1 的双码解用于全局占用判定，以 `Z_R=+15 mm` 投影 ROI。空槽位置用 `Z_R=0 mm`，当前程序在同一全局图上另用左 ID 4 求槽位粗投影。观察位 2 对盒 1 再以 ID 4 求位姿，渲染近景时需保留夹指遮挡、真实浅色管口内圈和红色区域。F6 正常会话图像根据红色规则判为盒 1 `62` 支、盒 2 `53` 支，可直接用当次 `occupancy.json` 的槽号生成同样的初始场景。该规则使用 OpenCV HSV 的 `H≤12` 或 `H≥168`、`S≥80`、`V≥40`，ROI 半径 `0.30` 个投影槽距，盒 1 中心补偿 `(5,3) px`、盒 2 `(0,0) px`，红色像素比例阈值 `0.50`。该配置可用于同图比对渲染曝光和颜色。 布局判定盒 1（`output/insertion_torque/normal/20261118_214102_115295/preparation/occupancy/box1/occupancy.json`） · 布局判定盒 2（`output/insertion_torque/normal/20261118_214102_115295/preparation/occupancy/box2/occupancy.json`）
 
-![F6 正常组观察位 1 的 D435 原图](../output/insertion_torque/normal/20261118_214102_115295/preparation/observation_1/wrist_original.png)
+F6 正常组观察位 1 的 D435 原图（`output/insertion_torque/normal/20261118_214102_115295/preparation/observation_1/wrist_original.png`）
 
 *图 3　复现观察位 1 时的原始图像对照，包含夹指遮挡、两个盒盖与双码。*
 
@@ -155,9 +157,9 @@ T_flange_camera =
 | 盒 2 H2 槽下边界中点 | `(338,317)`，Z 193 mm、30 mm 开度示教，槽位接近配置允许复用于 40 mm 开度 |
 | 盒 1 F4 管口中心 | 原人工对准图测量 `(339.763,343.194)`，Z 193 mm、13 mm 开度。当前两观察位加载器在同一原图上重算内圈得到 `(339.627,343.311)` |
 
-[夹爪中心原档](../data/calibration/image_servo/gripper_center/20261017_133452_733008_gripper_center.json) · [放置视差原档](../data/calibration/image_servo/placement_parallax/20261019_171528_630994_box2_H2_placement_parallax.json) · [抓取视差原档](../data/calibration/image_servo/grasp_parallax/20261021_111411_024864_box1_F4_grasp_parallax.json) · [当前内圈重算逻辑](../common/workflow/grasp_reference.py)
+夹爪中心原档（`data/calibration/image_servo/gripper_center/20261017_133452_733008_gripper_center.json`） · 放置视差原档（`data/calibration/image_servo/placement_parallax/20261019_171528_630994_box2_H2_placement_parallax.json`） · 抓取视差原档（`data/calibration/image_servo/grasp_parallax/20261021_111411_024864_box1_F4_grasp_parallax.json`） · [当前内圈重算逻辑](../common/workflow/grasp_reference.py)
 
-![F6 正常组放置伺服末步的真实近景和槽下边界检测](../output/insertion_torque/normal/20261118_214102_115295/preparation/servo/step_010/servo_overlay.png)
+F6 正常组放置伺服末步的真实近景和槽下边界检测（`output/insertion_torque/normal/20261118_214102_115295/preparation/servo/step_010/servo_overlay.png`）
 
 *图 4　F6 空槽精对准近景。可见两侧黑色夹指、浅色格栅和红色管顶的花形凹槽。检测叠加图标出槽下边界与目标像素。*
 
@@ -178,7 +180,7 @@ T_flange_camera =
 
 独立槽位接近的 `placement_demo` 还有一个 `200 mm` 法兰返回目标。主配置的通用 `placement` 段另外定义了 `229/204 mm` 的接近和释放高度。复现某个入口时应按该入口读取的字段和当次快照取值。 [独立槽位接近](../config/slot_approach.yaml) · [主配置](../config/run_profile.yaml)
 
-两观察位入口的抓取 PD 有效配置为 `Kp=0.00015 m/px`、`Kd=0.00000625 m·s/px`、轴映射 `ΔX ∝ −Δv`、`ΔY ∝ −Δu`，30 mm 与 13 mm 两档均要求 `3 px` 内连续 2 帧。当前 GUI 默认 LK，可切换 TAPIR。2026-10-26 的盒 1 G7 → 盒 2 C5 实机示例使用 TAPIR，记录了完成抓取，随后在扫码阶段因 J6 故障中止。复现该会话时可用其抓取阶段作为参考。 [当前两观察位配置](../config/observation2_cycle.yaml) · [抓取配置](../config/grasp_only.yaml) · [GUI 跟踪选择](../visual_servo/interface/cycle_gui.py) · [G7 实机报告](../output/runs/episodes/20261026_184019_479229_box1_G7_to_box2_C5/attempts/attempt_001/run_report.json) · [插入采集配置](../config/insertion_teaching.yaml) · [旧力矩试验](torque_test.md)
+两观察位入口的抓取 PD 有效配置为 `Kp=0.00015 m/px`、`Kd=0.00000625 m·s/px`、轴映射 `ΔX ∝ −Δv`、`ΔY ∝ −Δu`，30 mm 与 13 mm 两档均要求 `3 px` 内连续 2 帧。当前 GUI 默认 LK，可切换 TAPIR。2026-10-26 的盒 1 G7 → 盒 2 C5 实机示例使用 TAPIR，记录了完成抓取，随后在扫码阶段因 J6 故障中止。复现该会话时可用其抓取阶段作为参考。 [当前两观察位配置](../config/observation2_cycle.yaml) · [抓取配置](../config/grasp_only.yaml) · [GUI 跟踪选择](../visual_servo/interface/cycle_gui.py) · G7 实机报告（`output/runs/episodes/20261026_184019_479229_box1_G7_to_box2_C5/attempts/attempt_001/run_report.json`） · [插入采集配置](../config/insertion_teaching.yaml) · 旧力矩试验（`docs/torque_test.md`）
 
 | 保存姿态 | J1…J6，rad | 法兰 XYZ（mm）与 RPY（rad） |
 | --- | --- | --- |
@@ -186,7 +188,7 @@ T_flange_camera =
 | 观察位 2，源盒 | `[0.516897, 0.864985, −1.258138, 1.247998, 0.280527, 0.428932]` | XYZ `[140.433,68.600,433.138]`，RPY `[−2.308495,0.124686,−1.547357]` |
 | 扫码位，10 月 26 日 18:44 | `[−0.951204, 1.199809, −0.338105, −0.658617, −0.885702, 0.100007]` | XYZ `[161.738,−179.735,213.939]`，RPY `[−1.645427,0.189473,−1.647067]`。J6 当前配置扫转 `±2.7 rad`、30%，实际验证状态见扫码文档 |
 
-像素对照图使用的是同次 `sample.json` 内 `T_base_flange`。按默认 `survey_seed` 初始化关节可复现名义观察位，回放某一帧应使用该帧的同步反馈。 [观察位 1](../data/current_observation_pose.json) · [观察位 2](../data/grasp_observation_2.json) · [扫码关节快照](../data/scan_poses/scan_pose_20261026_184415.json)
+像素对照图使用的是同次 `sample.json` 内 `T_base_flange`。按默认 `survey_seed` 初始化关节可复现名义观察位，回放某一帧应使用该帧的同步反馈。 观察位 1（`data/current_observation_pose.json`） · [观察位 2](../data/grasp_observation_2.json) · 扫码关节快照（`data/scan_poses/scan_pose_20261026_184415.json`）
 
 ## 7. F6 接触实验与可对照数据
 
@@ -194,13 +196,13 @@ T_flange_camera =
 
 | F6 会话 | 人工标注 | 确认起点 XY 范围（mm） | 法兰终点 Z 范围（mm） |
 | --- | --- | --- | --- |
-| [11-18 21:41 正常组](../output/insertion_torque/normal/20261118_214102_115295/session.json) | 正常 10 | X `[370.931,371.509]`，Y `[−81.467,−81.340]` | `[200.350,200.820]` |
-| [11-18 20:58 受阻组](../output/insertion_torque/blocked/20261118_205802_319877/session.json) | 受阻 10 | X `[375.515,376.223]`，Y `[−82.486,−82.331]` | `[200.229,201.029]` |
-| [11-18 20:19 混合协议会话](../output/insertion_torque/both/20261118_201922_654998/session.json) | 正常 10，受阻阶段开始前中止 | X `[370.713,371.213]`，Y `[−81.492,−81.382]` | `[200.167,200.717]` |
+| 11-18 21:41 正常组（`output/insertion_torque/normal/20261118_214102_115295/session.json`） | 正常 10 | X `[370.931,371.509]`，Y `[−81.467,−81.340]` | `[200.350,200.820]` |
+| 11-18 20:58 受阻组（`output/insertion_torque/blocked/20261118_205802_319877/session.json`） | 受阻 10 | X `[375.515,376.223]`，Y `[−82.486,−82.331]` | `[200.229,201.029]` |
+| 11-18 20:19 混合协议会话（`output/insertion_torque/both/20261118_201922_654998/session.json`） | 正常 10，受阻阶段开始前中止 | X `[370.713,371.213]`，Y `[−81.492,−81.382]` | `[200.167,200.717]` |
 
-上表聚合的是人工确认试次 `accepted_xy_feedback` 和 `endpoint_feedback`。受阻组与主正常组的起点中位 XY 相差 `(+4.751, −1.028) mm`，长度约 `4.86 mm`，可作为仿真受阻复现的一个试验偏移。现有记录给出了基座法兰位置和整次标签，实际首次接触的位置、时刻、管身倾角及是否发生爪内滑移尚无独立量测。两组法兰终点高度区间明显重叠，落座应由管体实际深度及接触状态判断。 [逐次试验与校验值](../output/insertion_torque_analysis/gripper_trend_20261120_160001_331044/manifest.csv)
+上表聚合的是人工确认试次 `accepted_xy_feedback` 和 `endpoint_feedback`。受阻组与主正常组的起点中位 XY 相差 `(+4.751, −1.028) mm`，长度约 `4.86 mm`，可作为仿真受阻复现的一个试验偏移。现有记录给出了基座法兰位置和整次标签，实际首次接触的位置、时刻、管身倾角及是否发生爪内滑移尚无独立量测。两组法兰终点高度区间明显重叠，落座应由管体实际深度及接触状态判断。 逐次试验与校验值（`output/insertion_torque_analysis/gripper_trend_20261120_160001_331044/manifest.csv`）
 
-轨迹回放可用每次的 `accepted_xy.json`、`descent_plan.json`、`responses.json`、`samples.csv`、`labels.json`，以及 `recording/` 内的原始图像索引、遥测与采集清单。六轴有位置、速度、电流和 SDK 电流估算力矩，另有独立的实际关节角和法兰反馈。夹爪反馈提供开度、力和状态，原始夹爪电机位置、速度、电流及力矩字段缺失。模拟中若输出接触力，可将其与独立力传感量对照，现有 J2 电流和夹爪信号适合做趋势回放。30 条 F6 原记录的离线回放中，两种判据均触发 10 条受阻、20 条正常均未触发。该结果限于这三批历史记录。 [采样字段约定](../common/recording/motor_telemetry.py) · [双信号离线复核](../output/insertion_torque_analysis/signal_test_integration_20261120_161557_895479/verification.json)
+轨迹回放可用每次的 `accepted_xy.json`、`descent_plan.json`、`responses.json`、`samples.csv`、`labels.json`，以及 `recording/` 内的原始图像索引、遥测与采集清单。六轴有位置、速度、电流和 SDK 电流估算力矩，另有独立的实际关节角和法兰反馈。夹爪反馈提供开度、力和状态，原始夹爪电机位置、速度、电流及力矩字段缺失。模拟中若输出接触力，可将其与独立力传感量对照，现有 J2 电流和夹爪信号适合做趋势回放。30 条 F6 原记录的离线回放中，两种判据均触发 10 条受阻、20 条正常均未触发。该结果限于这三批历史记录。 [采样字段约定](../common/recording/motor_telemetry.py) · 双信号离线复核（`output/insertion_torque_analysis/signal_test_integration_20261120_161557_895479/verification.json`）
 
 ### 无接触下降参考
 
@@ -214,7 +216,7 @@ T_flange_camera =
 | 单条 MoveL 重复（第 5 组） | 19.440 | 1.946 | 0.474 |
 | 单条 MoveJ + EAIK（第 6 组） | 7.402 | 5.333 | 2.038 |
 
-[下降实验协议](vertical_descent_comparison.md) · [分析汇总与原始目录](../output/vertical_comparison_analysis/methods_1_2_4_5_6_20261117_230323_389342/README.md) · [轨迹对照图](../output/vertical_comparison_analysis/methods_1_2_4_5_6_20261117_230323_389342/comparison.png)
+下降实验协议（`docs/vertical_descent_comparison.md`） · 分析汇总与原始目录（`output/vertical_comparison_analysis/methods_1_2_4_5_6_20261117_230323_389342/README.md`） · 轨迹对照图（`output/vertical_comparison_analysis/methods_1_2_4_5_6_20261117_230323_389342/comparison.png`）
 
 ## 8. 接触复现前的现场补测
 
@@ -232,8 +234,8 @@ T_flange_camera =
 
 ## 9. 离线核对记录
 
-已经逐项比对 200 个槽中心、两组刚体变换、试插汇总和图片引用。以下测试从 V4 目录运行，202 项通过，无跳过。
+已经逐项比对 200 个槽中心、两组刚体变换、试插汇总和图片引用。以下测试从 单管分拣目录运行，202 项通过，无跳过。
 
 ```bash
-../scripts/python.sh V4 -m pytest test/test_geometry.py test/test_joint_rack_pose.py test/test_split_rack_pose.py test/test_handeye.py test/test_observation2_cycle.py test/test_insertion_movej.py -q
+../../scripts/python.sh V4 -m pytest test/test_geometry.py test/test_joint_rack_pose.py test/test_split_rack_pose.py test/test_handeye.py test/test_observation2_cycle.py test/test_insertion_movej.py -q
 ```

@@ -1,14 +1,15 @@
 # 插入纠偏采集
 
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。标定数据、实验报告和部分诊断工具仅在本机保存，路径相对于该目录。
+
 一次视觉对准、一次装管，默认采集5轮“随机XY偏移试插→参考位置恢复试插”。
 保存原始相机图像、六轴力矩和实际位姿，并按每轮确认的成功位置生成ΔX/ΔY标签。
 
 ## 运行
 
 ```bash
-cd /home/danny/TubesPickAndPlace/V4
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --rounds 5 --check-only
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --rounds 5 --execute
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --rounds 5 --check-only
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --rounds 5 --execute
 ```
 
 `--check-only`不连接硬件；`--execute`会运动和操作夹爪。先确认空槽、夹持长度、220mm悬空高度与急停。
@@ -51,9 +52,8 @@ GUI 的记录继续覆盖松爪、抬升、按压前正确槽位确认、一次�
 推荐一次装管连续采两组：先10次正常，再10次受阻，中间保持夹持，在220mm调整XY，不回观察位取管。
 
 ```bash
-cd /home/danny/TubesPickAndPlace/V4
 # 一次装管，正常10次 + 受阻10次，共20次
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 10 --execute
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 10 --execute
 ```
 
 将`--execute`换成`--check-only`只检查，不连接设备。
@@ -129,8 +129,7 @@ v2改为短起步和正确周期计时；无进展计时从首条实际MoveJ发�
 正常与受阻各采完后，传入包含`session.json`的**本次目录**：
 
 ```bash
-cd /home/danny/TubesPickAndPlace/V4
-../scripts/python.sh V4 scripts/calibrate_insertion_obstruction.py /绝对路径/本次采集目录
+../../scripts/python.sh V4 scripts/calibrate_insertion_obstruction.py /绝对路径/本次采集目录
 ```
 
 第2组接入验证：`test_insertion_movej.py`、`test_insertion_torque_collection.py`、
@@ -150,7 +149,7 @@ F6正常/受阻各10次的离线检查通过，`hardware_operated=false`。未�
 下一次用同控制参数验证候选阈值时，显式追加：
 
 ```bash
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 2 --execute \
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 2 --execute \
   --obstruction-calibration /绝对路径/标定目录/calibration.json
 ```
 
@@ -210,9 +209,9 @@ Ctrl+C、反馈/相机/记录故障、检测不可用或下降无进展时，停
 槽架、相机、工具均未改变时，可指定同槽位历史视觉记录以跳过视觉对准：
 
 ```bash
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --check-only \
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --check-only \
   --aligned-pose /绝对路径/上一任务/preparation/aligned_pose.json
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --execute \
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --execute \
   --aligned-pose /绝对路径/上一任务/preparation/aligned_pose.json
 ```
 
@@ -349,8 +348,8 @@ B的输入 → [X_C-X_B, Y_C-Y_B]
 只读原始任务，新建导出目录，不会更新历史原始标签：
 
 ```bash
-../scripts/python.sh V4 scripts/export_insertion_dataset.py \
-  /home/danny/TubesPickAndPlace/projects/tube_sorting/output/insertion_teaching
+../../scripts/python.sh V4 scripts/export_insertion_dataset.py \
+  output/insertion_teaching
 ```
 
 也可传一个任务目录，或多个任务目录；`--output`指定尚不存在的新目录。
@@ -377,7 +376,7 @@ B的输入 → [X_C-X_B, Y_C-Y_B]
 ## 离线测试
 
 ```bash
-../scripts/python.sh V4 -m pytest \
+../../scripts/python.sh V4 -m pytest \
   test/test_insertion_movej.py test/test_feedback_diagnostics.py \
   test/test_insertion_calibration.py \
   test/test_insertion_manual_xy.py test/test_insertion_teaching.py \
@@ -405,22 +404,22 @@ v2新增短加速起步、15ms/60ms发送耗时、带死区起步、首条实际
 1mm单步指令和30mm中心范围仍受检查；自动换点的0.1mm验收、按响应等待、发送前预算检查及两组数据保留也通过。
 使用20261115_174506_141855报错前的真实关节/法兰反馈离线检查X/Y方向±0.5、±1mm共8条名义路径，
 最大高度偏差约0.001522mm，均通过0.1mm路径高度与0.02rad姿态限制。
-结果见[离线路径检查](../output/insertion_teaching_analysis/xy_movej_20261115_180722_719635/path_check.json)；
+结果见离线路径检查（`output/insertion_teaching_analysis/xy_movej_20261115_180722_719635/path_check.json`）；
 这只验证名义运动学路径，未连接硬件，不能证明实际响应或下降平顺程度。
 以下四种配置检查均通过，`hardware_operated=false`：
 
 ```bash
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --rounds 5 --check-only
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition normal --trials 10 --check-only
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition blocked --trials 10 --check-only
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 10 --check-only
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --rounds 5 --check-only
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition normal --trials 10 --check-only
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition blocked --trials 10 --check-only
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 10 --check-only
 ```
 测试使用假硬件和合成图像/反馈，未连接CAN或相机。
 对20261115_004727_379099的7段已有起步记录进行离线回放，原7次报警在新方法下均未重现；
 以下历史MoveL回放仅作存档，不用于本次MoveJ阈值标定。
 原记录止于起步0.26～0.36秒，不能据此推断后续完整下降表现或检测准确率。
 
-完整复查见[本次分析报告](../output/insertion_teaching_analysis/workflow_detection_20261115_011716/analysis.md)：
+完整复查见本次分析报告（`output/insertion_teaching_analysis/workflow_detection_20261115_011716/analysis.md`）：
 包含旧7次起步误报、14组历史连续下降回放、停止调用时延及证据限制。
 旧连续下降记录中，8组标注无阻有2组报警，6组标注有阻均报警；没有接触时刻真值，也不是本程序停稳再启动的实机验证。
 
@@ -447,7 +446,7 @@ v2新增短加速起步、15ms/60ms发送耗时、带死区起步、首条实际
 本次电机字段修改离线验证：155 passed，无跳过，未连接硬件。
 
 ```bash
-../scripts/python.sh V4 -m pytest test/test_placement_recording.py test/test_torque_test.py test/test_torque_experiment.py test/test_insertion_torque_collection.py test/test_insertion_dataset.py test/test_insertion_calibration.py -q
+../../scripts/python.sh V4 -m pytest test/test_placement_recording.py test/test_torque_test.py test/test_torque_experiment.py test/test_insertion_torque_collection.py test/test_insertion_dataset.py test/test_insertion_calibration.py -q
 ```
 
 
@@ -461,7 +460,7 @@ v2新增短加速起步、15ms/60ms发送耗时、带死区起步、首条实际
 夹爪状态字段验证（未操作硬件）：
 
 ```bash
-../scripts/python.sh V4 -m pytest test/test_placement_recording.py test/test_torque_experiment.py test/test_torque_test.py test/test_insertion_torque_collection.py -q
+../../scripts/python.sh V4 -m pytest test/test_placement_recording.py test/test_torque_experiment.py test/test_torque_test.py test/test_insertion_torque_collection.py -q
 ```
 
 
@@ -490,19 +489,18 @@ XY诊断开关离线验证：以下六模块167项通过，追加高度/姿态/�
 `test_insertion_movej.py` 27项全部通过，无跳过；未连接机械臂。
 
 ```bash
-../scripts/python.sh V4 -m pytest test/test_insertion_movej.py test/test_insertion_teaching.py test/test_insertion_torque_collection.py test/test_insertion_calibration.py test/test_torque_experiment.py test/test_placement_recording.py -q
-../scripts/python.sh V4 -m pytest test/test_insertion_movej.py -q
+../../scripts/python.sh V4 -m pytest test/test_insertion_movej.py test/test_insertion_teaching.py test/test_insertion_torque_collection.py test/test_insertion_calibration.py test/test_torque_experiment.py test/test_placement_recording.py -q
+../../scripts/python.sh V4 -m pytest test/test_insertion_movej.py -q
 ```
 
 
-四种下降控制的独立电机对比见 [F6竖直下降对比](vertical_descent_comparison.md)。
+四种下降控制的独立电机对比见 F6竖直下降对比（`docs/vertical_descent_comparison.md`）。
 
 ### 采用第2组方案重新采集正常/受阻数据
 
 ```bash
-cd /home/danny/TubesPickAndPlace/V4
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 10 --check-only
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 10 --execute
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 10 --check-only
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 --torque-condition both --trials 10 --execute
 ```
 
 一次装管先确认10次正常，再确认10次实际受阻；每次在220mm调整XY、Enter试插，目标200mm。
@@ -519,7 +517,7 @@ cd /home/danny/TubesPickAndPlace/V4
 采完后仍使用本次会话目录进行离线标定，不改原数据：
 
 ```bash
-../scripts/python.sh V4 scripts/calibrate_insertion_obstruction.py /绝对路径/本次采集目录
+../../scripts/python.sh V4 scripts/calibrate_insertion_obstruction.py /绝对路径/本次采集目录
 ```
 
 ## 夹爪累计偏移与J2斜率测试模式
@@ -544,14 +542,14 @@ cd /home/danny/TubesPickAndPlace/V4
 先只记录两通道触发、观察完整变化（接触时仍需人工Enter及时停止）：
 
 ```bash
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 \
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 \
   --torque-condition both --trials 10 --signal-test-mode record --execute
 ```
 
 测试任一通道触发停车，并报告触发来源：
 
 ```bash
-../scripts/python.sh V4 scripts/insertion_teaching.py F6 \
+../../scripts/python.sh V4 scripts/insertion_teaching.py F6 \
   --torque-condition both --trials 10 --signal-test-mode stop --execute
 ```
 
@@ -582,7 +580,7 @@ SDK夹爪反馈有负值，向下偏移只描述反馈数值变化，不代表�
 本次接入验证（2026-11-20，无硬件操作）：
 
 ```bash
-../.venv/bin/python -m pytest \
+../../scripts/python.sh V4 -m pytest \
   test/test_insertion_signal_test.py test/test_j2_trend_replay.py \
   test/test_cumulative_obstruction_replay.py test/test_insertion_torque_collection.py \
   test/test_torque_experiment.py test/test_insertion_teaching.py test/test_insertion_calibration.py -q
@@ -597,7 +595,7 @@ SDK夹爪反馈有负值，向下偏移只描述反馈数值变化，不代表�
 任一通道停车规则更新验证（2026-11-20）：
 
 ```bash
-../.venv/bin/python -m pytest test/test_insertion_signal_test.py test/test_insertion_torque_collection.py test/test_torque_experiment.py -q
+../../scripts/python.sh V4 -m pytest test/test_insertion_signal_test.py test/test_insertion_torque_collection.py test/test_torque_experiment.py -q
 ```
 
 结果63 passed，无跳过。覆盖J2单独触发、夹爪单独触发、同帧双触发来源记录、

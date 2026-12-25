@@ -1,6 +1,14 @@
 # 单管分拣操作指南
 
-在仓库根目录执行一次 `cd projects/tube_sorting`。下列命令从这个目录运行，脚本自动使用仓库的 `.venv`。两个入口均默认离线。
+[工作站首页](../../README.md) · [单管源码与文档](README.md) · [更新 PPO 权重](#更新-ppo-权重)
+
+从仓库根目录进入单管分拣项目，后续命令都在这里执行。启动脚本自动调用仓库根目录的 `.venv/bin/python`，无需手动切换 Python 环境。
+
+```bash
+cd projects/tube_sorting
+```
+
+两个界面默认离线。没有图形桌面时，可直接执行下方的模型自检。
 
 | 方法 | 打开界面 | 默认行为 |
 | --- | --- | --- |
@@ -62,9 +70,9 @@
 
 ## 其他入口
 
-原有 `../../scripts/run_v4.sh --grid02` 指向 Grid02，`../../scripts/run_v4.sh --legacy` 指向视觉伺服。
+根目录的 [run_v4.sh](../../scripts/run_v4.sh) 仍可使用。无参数或带 `--grid02` 时打开 PPO，带 `--legacy` 时打开视觉伺服。日常操作直接用上表的两个脚本即可。
 
-查看 V4 脚本帮助或执行独立的离线模拟，可使用下列命令。
+下面是独立槽位任务的命令行帮助和离线模拟。这里的 `V4` 是环境参数。
 
 ```bash
 ../../scripts/python.sh V4 scripts/v4.py --help

@@ -25,7 +25,7 @@ TubesPickAndPlace/
 ├── datasets/                  工作站级原始采集和跨项目交付数据
 │   ├── real_station/          按次保存 A、B 臂真机录制
 │   └── sim_handoff_20261216/  已交付的仿真数据批次
-├── models/                    工作站级模型权重，如 TAPIR 检查点
+├── models/                    预留给跨项目模型，单管模型放在子项目内
 ├── pyAgxArm/                  机械臂 SDK 源码、资源、文档与测试
 ├── .agents/skills/            项目级技能，每个技能一个目录
 ├── .maintenance/              历史迁移脚本、核对清单与维护记录
@@ -55,10 +55,10 @@ TubesPickAndPlace/
 
 ### 1.3 专用布局
 
-- **单管分拣**。`ppo/` 统一存放 Grid02 直指版 GUI、策略适配、离线测试和运行说明。保持一套代码，使用 `ppo/weights/actor.pt` 和自动生成的校验文件更新同接口权重。保护 `ppo/calibration/`、`ppo/reference/`、`ppo/validation/` 和 `ppo/runs/`，删除数据前先查清模型之外的视觉配准和实机校验依赖。`visual_servo/` 存放视觉伺服界面与控制流程。`common/` 存放单管分拣共用的硬件、标定、感知、运动学和工位配置，与跨项目的 `projects/common/` 分开。直接通过 `tube_sorting.common` 和 `tube_sorting.visual_servo` 导入实际目录中的代码。两个启动入口为 `scripts/run_visual_servo.sh` 和 `scripts/run_ppo.sh`。`results/slot_approach/` 存放历史接近动作记录，`场景修改/` 存放基座 CAD 和标记图。
+- **单管分拣**。`ppo/` 统一存放 Grid02 直指版 GUI、策略适配、离线测试和运行说明。TAPIR 检查点位于 `models/causal_bootstapir_checkpoint.pt`。PPO 保持一套代码，使用 `ppo/weights/actor.pt` 和自动生成的校验文件更新同接口权重。保护 `ppo/calibration/`、`ppo/reference/`、`ppo/validation/` 和 `ppo/runs/`，删除数据前先查清模型之外的视觉配准和实机校验依赖。`visual_servo/` 存放视觉伺服界面与控制流程。`common/` 存放单管分拣共用的硬件、标定、感知、运动学和工位配置，与跨项目的 `projects/common/` 分开。直接通过 `tube_sorting.common` 和 `tube_sorting.visual_servo` 导入实际目录中的代码。两个启动入口为 `scripts/run_visual_servo.sh` 和 `scripts/run_ppo.sh`。`results/slot_approach/` 存放历史接近动作记录，`场景修改/` 存放基座 CAD 和标记图。
 - **整盒搬运**。`box-arm` 是统一命令入口。`training/` 中的训练代码与 `output/` 中的训练结果分开管理。保留已由验证流程引用的权重路径。
 - **遥操作**。`src/` 下的 `oculus_reader/` 负责头显输入，`agx_arm_ros/` 负责驱动与机器人描述，`piper_policy_bridge/` 负责策略指令桥接。`img/` 放说明图片，`recordings/` 放录像。`build/`、`install/`、`log/` 分别存放构建产物、安装产物和日志。
-- **手动示教**。入口与 Python 模块沿用当前平铺布局。`sessions/` 保存各工位的示教记录，`validation/` 包含验证工具和结果，`vendor/` 与 `wheelhouse/` 存放随项目提供的依赖包。
+- **手动示教**。入口与 Python 模块沿用当前平铺布局。`sessions/` 保存各工位的示教记录，`validation/` 包含验证工具和结果，`vendor/` 与 `wheelhouse/` 存放本机离线依赖包，不随 Git 分发。
 - **公共模块**。`geometry/` 管理坐标变换，`kinematics/` 管理运动学，`trajectory/` 管理轨迹规划，`diagnostics/` 管理错误和日志。工位专用参数留在所属子项目。
 
 ## 二、命名规范

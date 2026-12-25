@@ -2,7 +2,17 @@
 
 在仓库根目录运行 [record_real.py](record_real.py)。每次只执行一条任务，每次新建目录。默认输出到 `datasets/real_station/<北京时间>_<机械臂>_<任务>/`。可用 `--output /其他磁盘/目录` 改父目录。
 
-## 两次执行
+[工作站首页](../README.md) · [A 臂中央码流程](../projects/tube_sorting/docs/central_auto.md) · [B 臂白桌放盒](../projects/box_transfer/docs/placement_validation.md)
+
+A 臂录制使用中央码视觉伺服流程。Grid02 的模型自检和专用参考数据见 [PPO 说明](../projects/tube_sorting/ppo/README.md#为什么还需要工位参考)。2026-12-16 的原始 A、B 臂录制已删除，后文按日期列出的运行结果仅作历史记录。
+
+## 先看命令参数
+
+```bash
+.venv/bin/python scripts/record_real.py --help
+```
+
+## 分别录制 A 臂和 B 臂
 
 关闭占用相机的 RealSense Viewer、ROS 相机节点和其他控制程序。先按原工位流程接好并激活当次机械臂的 CAN。脚本根据 [USB 序列号配置](../projects/tube_sorting/config/can_adapters.yaml) 识别接口，要求 1 Mbit/s、UP、ERROR-ACTIVE，不修改总线。可用以下命令只读检查接口。
 
@@ -27,7 +37,7 @@
 
 A 复用 [中央码自动插管](../projects/tube_sorting/docs/central_auto.md)。本轮视觉识别和空爪精对准决定任务 XY，历史 H3、D9 平面坐标只用于离线路径预检。程序仍按 25 mm 基准核对竖向净空、入槽深度和本轮高度偏差。仅支持原五组中的一对。选后四组仍需满足原程序对上一组占用变化的复核。需要原实验性管槽对准时追加 `--tube-slot`。按 Ctrl+C 由原流程处理中止。中断时检查是否仍持管，禁止直接重启。运行完成后仍需目视确认入槽。
 
-第二次用 B，复用 [box-arm validate 的 V8-C 入口](../projects/box_transfer/scripts/validate_placement.py)，默认从右侧盒座取盒。左侧盒座可用 `--side left`。
+第二次用 B，复用 [整盒放置验证的 V8-C 入口](../projects/box_transfer/scripts/validate_placement.py)，默认从右侧盒座取盒。左侧盒座可用 `--side left`。
 
 ```bash
 .venv/bin/python scripts/record_real.py B --side right --execute
@@ -56,7 +66,7 @@ A 复用 [中央码自动插管](../projects/tube_sorting/docs/central_auto.md)�
 
 查看终端输出和 `capture.json` 中的实测帧率、`queue_peak`、`queue_drops`、`skipped_numbers`、`max_gap_ms` 和视频大小估计 `video_mib_per_min`。队列丢帧、超过 500 ms 的断流、写盘异常或视频帧数不符会标记本次采集不完整。短时设备跳帧单独统计。试录负载不包括真机控制与识别。2026-12-16 用 B 主程序双路取流加 D415 和被动 CAN 监听做静止联录，三路约 29.76–30.06 FPS，共 540 帧，未检测到跳帧或队列丢帧。实机运动时需查看当次统计。
 
-## 仿真数据
+## 录制输出与仿真数据
 
 - `episode.json` 保存任务参数、相机身份、CAN 绑定和法兰系工具偏移。先看 `result.json` 的任务结果和 `capture.json` 的采集完整性。中断也保留本次目录。
 - 每路 `*.mp4` 是无标注、无补帧的视频。`*.frames.csv` 逐帧记录从 0 开始的视频索引、主机接收时间、设备帧号、设备时间和时钟域。时间对齐使用表中的 `source_stamp_ns`，不能用帧号除以 30 代替真实时间。
@@ -65,7 +75,7 @@ A 复用 [中央码自动插管](../projects/tube_sorting/docs/central_auto.md)�
 - `alignment.csv` 用主机 Unix 纳秒将每路视频的每帧映射到最近的状态行。两种索引都从 0 开始，不计表头。`state_minus_frame_ns` 为状态时间减视频接收时间，超出状态覆盖范围留空。CAN 使用内核接收时间，图像使用 SDK 返回后的主机时间。此方法不补偿曝光和传输延迟，不提供硬件同步。
 - `stages.csv` 给出阶段边界。A 的 `hover/`、`upright/`、`insert/` 保存原流程报告。B 的 `action.csv` 记录原驱动下发的关节或夹爪目标，空栏表示本次未下发该分量。B 的 `validation/<本次验证目录>/` 保留原程序生成的 `result.json`、目标框图 `goal_d455.png`、策略记录 `actions.csv`、`act_trace.sqlite3` 和成功导出的视频。
 
-## 离线测试
+## 2026-12-16 离线测试记录
 
 2026-12-16 A 抬升后与转运前取消重复的目标力下限判定。以下测试 225 项通过，跳过 0 项，G4 → E4 离线预检通过。使用 21:57 场次的原始抬升后反馈离线回放，5 帧力幅值为 0.245～0.252 N，开度 5.67 mm，接触监测通过。该场次没有转运前数据，转运前分支按相同读数模拟。未驱动真机。
 

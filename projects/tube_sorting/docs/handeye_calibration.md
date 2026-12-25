@@ -1,12 +1,14 @@
 # V4 眼在手上标定与盒 2 空槽粗定位
 
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。标定数据、实验报告和部分诊断工具仅在本机保存，路径相对于该目录。
+
 此流程已实现交互采样、离线求解、独立验证和空槽基座坐标导出。**手眼标定使用图片中的 4×11 非对称圆点板；盒体定位继续使用原有 ArUco ID 4。** 两者各有独立配置和检测代码。2026-10-15 已对用户采集的 20 组真实数据完成求解，用户明确接受本次精度，当前使用人工接受的 PARK `r02` 参数；自动评估的 r01 结果和全部误差保留，详见第 4 节。采集命令只打开腕部 D435 并读取 CAN 反馈，不发送使能或运动指令；求解、检查及坐标导出完全离线。
 
 ## 1. 当前结果及坐标约定
 
 `data/occupancy_20261015_01/box2_red_occupancy.json` 有 **15 占用、85 空槽、0 未知**，实际输入是 2026-10-14 的原图。本次用户指定 **盒 2 F3**，该槽为空且无复核标记；已按用户要求使用保存观察位输出基座粗坐标，见第 5.1 节。不指定 `--slot` 时仍按行 `A B C D E F G H J K`、列 1～10 选择第一个无复核标记的空槽 A2。占用、未知和有 `review_reasons` 的槽不能被选中。
 
-此前生成的 [空槽结果](../results/box2_coarse_20261015_01/box2_empty_slots.json)、[毫米坐标 CSV](../results/box2_coarse_20261015_01/box2_empty_slots.csv) 和 [槽顶标记图](../results/box2_coarse_20261015_01/box2_empty_slots_overlay.png) 包含 85 个候选。A2 在公共架体系中为 `(6.0475, 208.5925, 0) mm`，在该照片的相机系中约为 `(66.6, -50.8, 416.8) mm`。这些历史文件生成时尚无已测手眼外参，`base_xyz_m` 保持 `null`。现在已有 r02 外参，用户明确指定旧图使用保存观察位；新结果单独记录该对应关系，`synchronized_capture: false`。直接复用这组已保存位姿无需重新拍照，原同步采样入口仍检查实际反馈窗口。
+此前生成的 空槽结果（`results/box2_coarse_20261015_01/box2_empty_slots.json`）、毫米坐标 CSV（`results/box2_coarse_20261015_01/box2_empty_slots.csv`） 和 槽顶标记图（`results/box2_coarse_20261015_01/box2_empty_slots_overlay.png`） 包含 85 个候选。A2 在公共架体系中为 `(6.0475, 208.5925, 0) mm`，在该照片的相机系中约为 `(66.6, -50.8, 416.8) mm`。这些历史文件生成时尚无已测手眼外参，`base_xyz_m` 保持 `null`。现在已有 r02 外参，用户明确指定旧图使用保存观察位；新结果单独记录该对应关系，`synchronized_capture: false`。直接复用这组已保存位姿无需重新拍照，原同步采样入口仍检查实际反馈窗口。
 
 `T_a_b` 将 b 系点转换到 a 系，采用列向量；所有 JSON 内部长度为米，RPY 为弧度，`R = Rz(yaw) Ry(pitch) Rx(roll)`。
 
@@ -48,7 +50,7 @@ OpenCV `calibrateHandEye` 的输入是**法兰到基座**和**标定板到相机
 
 物点按米构造为 `[(2*c + r%2)*0.018, r*0.018, 0]`，其中 `c=0..3, r=0..10`。保留 OpenCV 的非对称网格编号，不按图像坐标重新排序。在用户上传的正立照片中，编号 0 位于最下排最右圆心，X 指向左、Y 指向上；画面旋转后圆心身份保持一致。程序始终在原图像素和对应彩色内参上求位姿。
 
-采集前核对实物尺寸与上述参数一致。如果实际规格不同，复制并修改独立 YAML，用 `--target-config /绝对路径/handeye_target.yaml` 指定；每个样本会保存完整尺寸配置。同一会话不能混用不同板或旧 ArUco 样本。已用上传实物照片检测到 44 个圆心，检测图见 [圆点识别预览](../results/handeye_circles_preview/detected_board.png)；手机照片没有其对应内参，因此该预览仅显示检测点，不作为标定位姿数据。
+采集前核对实物尺寸与上述参数一致。如果实际规格不同，复制并修改独立 YAML，用 `--target-config /绝对路径/handeye_target.yaml` 指定；每个样本会保存完整尺寸配置。同一会话不能混用不同板或旧 ArUco 样本。已用上传实物照片检测到 44 个圆心，检测图见 圆点识别预览（`results/handeye_circles_preview/detected_board.png`）；手机照片没有其对应内参，因此该预览仅显示检测点，不作为标定位姿数据。
 
 1. 固定 D435 `801212071416` 的腕部支架，整个标定和使用期间不能松动。使用 640×480 彩色图及每次采样保存的实际内参；不混用深度相机内参或其他序列号。已有全零畸变可用于当前粗定位；若远端槽残差明显，应先复核 RGB 内参和架体实测几何。
 2. 将圆点板牢固固定在相机可观察到的位置，标定采样和独立验证期间不能移动板或基座。**相机跟随手臂变化，圆点板留在原位；不要像示例照片那样一直手持。** 保持白底、黑圆和板周围白边完整可见。此时不要求画面中有盒体 ID 4。
@@ -56,18 +58,12 @@ OpenCV `calibrateHandEye` 的输入是**法兰到基座**和**标定板到相机
 4. 退出其他 RealSense 所有者及自动抓放等后台运动任务。改变姿态由操作员按现有受控示教流程完成，采样期间必须停稳。V4 互斥锁只约束 V4 进程，不能阻止其他项目同时控制；交互采集窗口不能与另一个 V4 实机任务同时开启。标定只使用腕部 D435，不启动侧视 D415。
 5. 使用 V4 已有 Python 环境，避免与 V1.6 同名包互相覆盖；不修改 LeRobot/ROS 环境。依赖为 `numpy/scipy/opencv-contrib-python/PyYAML`，实机采样另需现有 `pyAgxArm/pyrealsense2`。窗口使用现有 GUI 同款 `tkinter/Pillow`，需在有图形桌面的终端启动；本机已检查这些依赖可导入。
 
-所有命令从以下目录运行：
-
-```bash
-cd /home/danny/Piper_Project/Project_No_Calibration/Test2_Wrist_Only/V4
-```
-
 ## 3. 逐姿态采集 20～30 对图像与反馈
 
 推荐使用交互采集窗口：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py handeye-capture-gui \
+../../scripts/python.sh V4 scripts/v4.py handeye-capture-gui \
   data/handeye/circles_session_01
 ```
 
@@ -93,7 +89,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py handeye-capture-gui \
 单次采样命令也改为圆点板，作为替代入口，无需在交互采集后重复执行。让机械臂完全停稳，全部 44 个圆清晰、完整、不被夹爪遮挡后运行；若 `pose_01` 已存在，请换成未使用的目录名：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py handeye-capture \
+../../scripts/python.sh V4 scripts/v4.py handeye-capture \
   data/handeye/circles_session_01/pose_01
 ```
 
@@ -119,12 +115,12 @@ pose_01/
 
 ## 4. 离线求解与验收
 
-**当前使用：[PARK 参数 r02（人工接受）](../data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json)**，对应[汇总 r02](../data/calibration/handeye_wrist_d435_20261015_circles_session_01_summary_r02.json)。用户已明确表示“这个精度我接受，直接通过即可”。该版本为 `accepted: true`、`automatic_accepted: false`，`acceptance_mode: explicit_user_acceptance`；`approval` 保存接受时间、原始指令、r01 来源哈希及所接受的超限值。相机到法兰矩阵、20 组输入、重投影/位姿误差和默认门限均保持原值，本次不要求为通过而重采。独立新样本验证尚未执行，未被标记为通过。这项接受仅适用于当前 PARK 结果，不改变以后会话的自动判定。
+**当前使用：[PARK 参数 r02（人工接受）](../data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json)**，对应汇总 r02（`data/calibration/handeye_wrist_d435_20261015_circles_session_01_summary_r02.json`）。用户已明确表示“这个精度我接受，直接通过即可”。该版本为 `accepted: true`、`automatic_accepted: false`，`acceptance_mode: explicit_user_acceptance`；`approval` 保存接受时间、原始指令、r01 来源哈希及所接受的超限值。相机到法兰矩阵、20 组输入、重投影/位姿误差和默认门限均保持原值，本次不要求为通过而重采。独立新样本验证尚未执行，未被标记为通过。这项接受仅适用于当前 PARK 结果，不改变以后会话的自动判定。
 
 2026-10-15 的 `circles_session_01` 已采集 20 组，原图/内参/反馈哈希、相机身份、静止配对及多轴姿态检查通过；使用 16 组拟合，`pose_05/10/15/20` 留出。首版文件保存在 `data/calibration/`：
 
-- [PARK 参数及误差报告 r01](../data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r01.json)：包含 `T_flange_camera`，方向为腕部彩色相机光学系到 Piper 法兰系，平移单位米。
-- [求解汇总 r01](../data/calibration/handeye_wrist_d435_20261015_circles_session_01_summary_r01.json)：输入列表、检查结果、超限样本，以及 TSAI/HORAUD 对照文件引用。
+- PARK 参数及误差报告 r01（`data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r01.json`）：包含 `T_flange_camera`，方向为腕部彩色相机光学系到 Piper 法兰系，平移单位米。
+- 求解汇总 r01（`data/calibration/handeye_wrist_d435_20261015_circles_session_01_summary_r01.json`）：输入列表、检查结果、超限样本，以及 TSAI/HORAUD 对照文件引用。
 
 三种方法的自动评估 r01 均为 `accepted: false`，作为历史记录保留；下游使用上面的人工接受版本 r02。PARK 原始超限项如下，人工接受后数值不变：
 
@@ -147,7 +143,7 @@ handeye_wrist_d435_20261015_circles_session_01_park_r01.json
 当前 r02 已可用于后续定位，无需重复求解。如果以后重采或补采，**先关闭交互采集窗口**，再运行以下命令生成新的自动评估结果；窗口持有会话锁期间，求解/独立检查会拒绝读取，避免重采过程中修改输入。
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py handeye-solve \
+../../scripts/python.sh V4 scripts/v4.py handeye-solve \
   data/handeye/circles_session_01 \
   --output data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r03.json
 ```
@@ -166,7 +162,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py handeye-solve \
 若后续进行独立验证，保持圆点板和基座不动，另取至少 5 个新姿态。可运行 `handeye-capture-gui data/handeye/circles_check_01` 自动编号采集，也可单次采样到该目录的 `pose_01` 至 `pose_05`；关闭采集窗口后执行下列命令。这项额外验证尚未执行，不是用户本次人工接受的前置条件：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py handeye-check \
+../../scripts/python.sh V4 scripts/v4.py handeye-check \
   data/handeye/circles_check_01 \
   --handeye data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json \
   --output data/calibration/handeye_check_wrist_d435_20261015_circles_session_01_park_r02.json
@@ -180,19 +176,18 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py handeye-check \
 
 用户指令为“我之前保存了观察位位姿数据，直接用观察位位姿即可”。已从 `data/observation_setup_check_20261014.json` 的 `survey_tcp` 读取保存的 SDK 法兰位姿，与 `config/run_profile.yaml` 的 `survey_seed.tcp_pose` 一致：XYZ=`[0.295, 0.015, 0.462]` m，RPY=`[-2.595, 0.048, -1.551]` rad。直接使用记录的 XYZ/RPY；同一记录中保留三位小数的关节值仅作参考，不用其 FK 替换法兰位姿。
 
-[观察位关联记录](../data/observation_20261014_01/saved_observation_pose.json) 将位姿来源、原图和内参用 SHA256 绑定，保存用户指令及坐标系/单位。位姿记录时间为 2026-10-14 19:20:09，原图为当天 19:36:54（均为北京时间）；本次按用户指定将观察位用于该图，结果标记 `source_type: saved_observation_pose`、`synchronized_capture: false`。它用于这张已保存图的离线粗定位，不作为手眼采样组。
+观察位关联记录（`data/observation_20261014_01/saved_observation_pose.json`） 将位姿来源、原图和内参用 SHA256 绑定，保存用户指令及坐标系/单位。位姿记录时间为 2026-10-14 19:20:09，原图为当天 19:36:54（均为北京时间）；本次按用户指定将观察位用于该图，结果标记 `source_type: saved_observation_pose`、`synchronized_capture: false`。它用于这张已保存图的离线粗定位，不作为手眼采样组。
 
 **F3 槽口上表面中心在 `piper_base` 下为 `(368.812, -40.055, 52.407) mm`**。结果位于 `data/localization/box2_f3_20261015_saved_observation_r01/`：
 
-- [完整 JSON](../data/localization/box2_f3_20261015_saved_observation_r01/box2_empty_slots.json)：`selected` 为 F3，`selected.base_xyz_m` 的单位为米；同时保留全部 85 个空槽与变换来源。
-- [毫米 CSV](../data/localization/box2_f3_20261015_saved_observation_r01/box2_empty_slots.csv)。
-- [F3 槽顶标记图](../data/localization/box2_f3_20261015_saved_observation_r01/box2_empty_slots_overlay.png)。
+- 完整 JSON（`data/localization/box2_f3_20261015_saved_observation_r01/box2_empty_slots.json`）：`selected` 为 F3，`selected.base_xyz_m` 的单位为米；同时保留全部 85 个空槽与变换来源。
+- 毫米 CSV（`data/localization/box2_f3_20261015_saved_observation_r01/box2_empty_slots.csv`）。
+- F3 槽顶标记图（`data/localization/box2_f3_20261015_saved_observation_r01/box2_empty_slots_overlay.png`）。
 
 复算时使用新修订目录，保护已经生成的 r01：
 
 ```bash
-cd /home/danny/Piper_Project/Project_No_Calibration/Test2_Wrist_Only/V4
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py locate-empty-slots \
+../../scripts/python.sh V4 scripts/v4.py locate-empty-slots \
   --occupancy data/occupancy_20261015_01/box2_red_occupancy.json \
   --saved-observation-pose data/observation_20261014_01/saved_observation_pose.json \
   --handeye data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json \
@@ -207,17 +202,17 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py locate-empty-slots \
 使用当前已人工接受的 PARK `r02` 外参。由操作员把机械臂停在当前观察位，确保盒 1 原有 **DICT_4X4_50 / ID 4 / 52.5 mm** 方码清晰可见，用独立的 `capture-rack-observation` 采集**新的同步照片和法兰反馈**。下面的命令直接引用该 r02 文件；历史 r01 保持未接受状态。该入口保留原 ArUco 求位姿方法与盒体几何，不需要圆点板：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py capture-rack-observation \
+../../scripts/python.sh V4 scripts/v4.py capture-rack-observation \
   data/observation_handeye_01
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py project-boxes \
+../../scripts/python.sh V4 scripts/v4.py project-boxes \
   data/observation_handeye_01/wrist_original.png \
   --camera data/observation_handeye_01/camera_intrinsics.json \
   --output data/observation_handeye_01
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py detect-occupancy \
+../../scripts/python.sh V4 scripts/v4.py detect-occupancy \
   data/observation_handeye_01/wrist_original.png \
   --points data/observation_handeye_01/boxes_tube_top_z15mm_pixels.json \
   --box 2 --output data/occupancy_handeye_01
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py locate-empty-slots \
+../../scripts/python.sh V4 scripts/v4.py locate-empty-slots \
   --occupancy data/occupancy_handeye_01/occupancy.json \
   --observation data/observation_handeye_01/sample.json \
   --handeye data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json \
@@ -239,7 +234,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py locate-empty-slots \
 仅复现现有旧照片上的 85 个空槽和相机系坐标，无需接设备：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/v4.py locate-empty-slots \
+../../scripts/python.sh V4 scripts/v4.py locate-empty-slots \
   --occupancy data/occupancy_20261015_01/box2_red_occupancy.json \
   --output results/box2_coarse_review_02
 ```

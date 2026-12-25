@@ -1,14 +1,16 @@
 # 多阶段任务学习 V4 · 视觉子目标、切换网络与三个 ACT
 
-本实验使用 [V2 的三个独立 ACT](../output/placement_policies/20261215_multistage_v2_retreat/README.md) 初始化动作模型，沿用 [V3 的有序切换设计](multistage_subgoal_transition.md)，新增双相机以外的显式视觉误差。所有结果来自固定示教或历史回放。没有接入机械臂、覆盖旧权重或改变当前真机控制器。
+[整盒搬运首页](../README.md) · 本页命令默认从 `projects/box_transfer/` 执行。实验权重、数据和报告的路径相对于该目录，需在保存了对应批次的工作站上查看。
+
+本实验使用 V2 的三个独立 ACT（`output/placement_policies/20261215_multistage_v2_retreat/README.md`） 初始化动作模型，沿用 [V3 的有序切换设计](multistage_subgoal_transition.md)，新增双相机以外的显式视觉误差。所有结果来自固定示教或历史回放。没有接入机械臂、覆盖旧权重或改变当前真机控制器。
 
 ## 数据和输入
 
 - 原始数据为 50 条示教。沿用 V2 的完整轨迹划分，训练 45 条，验证 1、18、27、35、45。验证集已用于选择模型和迭代设计，未另设独立测试集。
-- [子目标样本](../output/placement_validation/diagnostics/20261215_visual_subgoals/README.md)来自 4 个时刻和 2 个相机。按训练集的最终目标框中心拟合松爪前、退出后和推送前的盒心。推送终点直接用输入目标。最终目标由示教结束画面标注，部署时需由外部指定。推理不读取当前试验的未来图像。
+- 子目标样本（`output/placement_validation/diagnostics/20261215_visual_subgoals/README.md`）来自 4 个时刻和 2 个相机。按训练集的最终目标框中心拟合松爪前、退出后和推送前的盒心。推送终点直接用输入目标。最终目标由示教结束画面标注，部署时需由外部指定。推理不读取当前试验的未来图像。
 - 逐拍对齐两路 RGB、六轴关节、夹爪开度和下一拍动作标签。在未绘制目标框的 D455 帧中分割盒盖，提取面积质心和方盒模 90 度方向。使用对应观测时间之前最近的有效帧。相机目标标记只出现在 ACT 的 RGB 输入中。历史真机日志已叠加绿框，回放检测时屏蔽精确绿色，无法恢复被遮挡像素。
 - [15 维输入](../training/visual_subgoals.py)包括可见性、期望与实际盒心差、盒盖方向、最近 3 拍位移、最终框心、末端 X 误差、估计的相对 XY 和相对示教推姿的旋转向量。相对 XY 用目标映射在接触位置附近做线性近似，未测量指尖接触力。角度和位移由顶视图提取。腕部画面由原 ACT 图像编码器处理。盒盖不可见时给出缺测标记并清零相关量。
-- [可见性审计](../output/placement_policies/20261215_multistage_v4_visual/audit.json)统计到搬运 19,689 / 33,699 拍，调姿 18,913 / 18,913 拍，推盒 14,399 / 14,399 拍。200 个示教关键时刻均有检测。检测率不能衡量分割准确率，尤其在搬运初段和遮挡时。
+- 可见性审计（`output/placement_policies/20261215_multistage_v4_visual/audit.json`）统计到搬运 19,689 / 33,699 拍，调姿 18,913 / 18,913 拍，推盒 14,399 / 14,399 拍。200 个示教关键时刻均有检测。检测率不能衡量分割准确率，尤其在搬运初段和遮挡时。
 
 ## 训练和切换
 
@@ -34,4 +36,4 @@ P="$HOME/miniforge3/envs/umi_blackwell/bin/python"
 "$P" training/evaluate_visual_subgoals.py
 ```
 
-[实验输出目录](../output/placement_policies/20261215_multistage_v4_visual)中 protocol.json 记录划分、参考映射和父权重校验值，carry_event_protocol.json 记录独立对照，handoffs.json 记录按轨迹的切换和扰动结果。使用 [load_v4](../training/evaluate_visual_subgoals.py) 加载三份 ACT 时，应采用 results.json 的 carry_variant。切换权重通过 [load_head](../training/visual_transition_v4.py) 加载。
+实验输出目录（`output/placement_policies/20261215_multistage_v4_visual`）中 protocol.json 记录划分、参考映射和父权重校验值，carry_event_protocol.json 记录独立对照，handoffs.json 记录按轨迹的切换和扰动结果。使用 [load_v4](../training/evaluate_visual_subgoals.py) 加载三份 ACT 时，应采用 results.json 的 carry_variant。切换权重通过 [load_head](../training/visual_transition_v4.py) 加载。

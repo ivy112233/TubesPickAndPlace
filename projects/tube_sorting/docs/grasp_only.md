@@ -1,10 +1,12 @@
 # 单支源管抓取：V4流程，仅替换跟踪
 
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。
+
 ## 当前范围：只迁入V1.6跟踪
 
 最新开爪顺序：观察位仍保持原0mm开度，完成双码/左码PnP、占用及粗路径规划后，执行 `open_gripper_after_pnp`，张开至 `approach.gripper_width_m`（默认30mm）并验证实际开度/原法兰位置；随后重新配对停稳RGB和实际反馈、投影原目标，才初始化跟踪。MoveJ/MoveL接近期间保持30mm，不再闭爪初始化。仅跟踪模式同样以30mm开始，最终仍按 `--final-gripper-width-mm`（默认40mm）设置开度。原PnP、粗目标、检测和PD伺服参数不改；后续13mm精对准仍按原伺服流程执行。跟踪初始化图改存 `vision/tracking_seed_open/`，报告标明 `initialized_after_open=true`。
 
-之前整段V1.6抓取迁移已从默认入口撤回。`run_grasp.py`恢复原V4观察、占用、双码/左码PnP分工、粗目标规划、口沿检测、PD伺服、下降闭爪抬升；只在开始跟踪处接入 `grasp/v16_tracking.py`。V1.6原始文件及V4放置相关代码/配置均不改。
+之前整段V1.6抓取迁移已从默认入口撤回。`run_grasp.py`恢复原V4观察、占用、双码/左码PnP分工、粗目标规划、口沿检测、PD伺服、下降闭爪抬升；只在开始跟踪处接入 `common/vision/grasp/v16_tracking.py`。V1.6原始文件及V4放置相关代码/配置均不改。
 
 不变项：观察位读取 `config/run_profile.yaml.survey_seed`，观察开度0mm；两盒HSV占用保持原设置；粗XY仍由左ID4 PnP和原工具补偿计算，顶部跟踪种子仍由ID4＋ID3联合PnP投影；MoveJ到225mm、MoveL到195mm的目标、路径和速度保持；到位后原浅色口沿RANSAC检测与原PD两阶段对准保持，目标像素 `[339,336]`、30/13mm开度、3/3px门限和所有增益、步长、行程预算保持。完整抓取依旧下降16mm、7mm目标闭爪和30mm抬升；未引入V1.6的接触effort或高位抬升流程。
 
@@ -13,11 +15,10 @@
 跟踪专用配置 `config/grasp_tracking_v16.yaml` 只含跟踪及其局部融合参数；原 `config/grasp_only.yaml` 和放置配置不改。TAPIR专用0/40mm切档和AMS重新初始化不适用于此光流跟踪器，当前不触发这类恢复运动；PnP和粗路径规划完成后先张开30mm并验证，再采停稳新图初始化跟踪，接近途中保持30mm，粗位置继续核对开度。跟踪失效、陈旧图像或取消时由原V4保持并清理。到位前调用原V1.6跟踪身份确认，失败不能进入伺服。
 
 ```bash
-cd /home/danny/Piper_Project/Project_No_Calibration/Test2_Wrist_Only/V4
 # 原V4观察/粗定位 → V1.6跟踪 → 原V4视觉伺服，到精对准后结束
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py H5 --execute --align-only
+../../scripts/python.sh V4 scripts/run_grasp.py H5 --execute --align-only
 # 相同前序流程，对准后执行原V4下降抓取抬升
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py H5 --execute
+../../scripts/python.sh V4 scripts/run_grasp.py H5 --execute
 ```
 
 实机命令会操作Piper X/v189、can0及绑定序列号D435，运行前核对工作区和急停。原 `--speed-percent`（默认接近各5%）、`--settings`、Tk实时窗口、Q/Esc/关闭窗口停止、`--no-preview`及设备互斥均保留。`--v16-config`不再提供。正常结束先等任务退出并释放相机/CAN，再启动其他控制程序。
@@ -44,21 +45,21 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py H5 --execute
 
 正常接近不要求观察位或途中的口沿中心检测成功；低点数恢复仍按原流程运行AMS。粗位置后的伺服中心使用现有浅色口沿RANSAC检测器，TAPIR中心和尺度只提供目标ROI先验。交接沿用同一个视觉线程和TAPIR因果状态，不重新初始化查询或打开第二个相机。程序等待交接请求之后采集的 `pale_rim_ransac` 实测结果；预测中心不能通过交接。之后停用切档/回退/AMS恢复，13mm精对准期间不会被跟踪恢复改回40mm。检测失败、超时、陈旧图像、反馈故障或取消均保持退出，不进入下降抓取。
 
-在V4目录执行，槽号替换为盒1实际有管位置（以下命令会操作硬件）：
+在单管分拣目录执行，槽号替换为盒1实际有管位置（以下命令会操作硬件）：
 
 ```bash
 # 跟踪接近＋中心检测＋两阶段视觉伺服，到精对准后结束
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K7 --execute --align-only
+../../scripts/python.sh V4 scripts/run_grasp.py K7 --execute --align-only
 
 # 跟踪接近＋视觉伺服＋下降抓取抬升
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K7 --execute
+../../scripts/python.sh V4 scripts/run_grasp.py K7 --execute
 ```
 
 默认接近速度仍为5%，可用 `--speed-percent` 覆盖；`--tracking-only` 仍到最终指定开度后保持结束，不进入伺服。`--final-gripper-width-mm` 仍只用于该调试模式；完整抓取的交接开度读取 `approach.gripper_width_m`，默认30mm，不使用跟踪调试的40mm终点。`--observe-only` 和 `--project-only` 保留各自独立行为。
 
 终端阶段为 `coarse_approach_with_tracking` → `set_final_gripper_width` → `verify_coarse_arrival` → `acquire_measured_mouth_after_coarse_arrival` → `rim_xy_alignment`。报告新增 `rim_handoff`，记录首份实测中心、帧号、时间、来源、开度及标记图；原图和检测证据保存到 `vision/coarse_mouth/`。伺服仍输出 `servo_report.json`。像素参考 `[339,336]` 沿用旧源盒参考，状态仍为当前安装下未验证；本次代码整合不构成实机标定或抓取成功验证。
 
-离线验证：在V4目录运行 `env -u PYTHONPATH ../.venv-tapir/bin/python -m pytest test -q`，结果 **664 passed、3条既有ONNX/Torch警告、无跳过**。专项140项覆盖正常交接、同线程/尺度延续、真实合成口沿检测与预测区别、交接失败/陈旧/取消阻止抓取、恢复停用及资源清理。全量日志 `/tmp/v4_tracking_grasp_integration_20261020.txt`；全部使用离线/模拟接口，未连接相机或CAN、未操作硬件。
+离线验证：在单管分拣目录运行 `../../scripts/python.sh V4 -m pytest test -q`，结果 **664 passed、3条既有ONNX/Torch警告、无跳过**。专项140项覆盖正常交接、同线程/尺度延续、真实合成口沿检测与预测区别、交接失败/陈旧/取消阻止抓取、恢复停用及资源清理。全量日志 `/tmp/v4_tracking_grasp_integration_20261020.txt`；全部使用离线/模拟接口，未连接相机或CAN、未操作硬件。
 
 下方较早的启动/接近实验记录中，“从观察位持续口沿检测”和“其他模式不变”描述属于整合前行为；当前默认流程以本节及执行顺序为准。
 
@@ -74,7 +75,7 @@ AMS恢复的候选中心允许偏移已调整为 `0.5 × 当前估计槽距`（�
 阈值在 `config/grasp_only.yaml` 的 `tracking_jaw_switch.reseed_visible_points`，默认8（允许1～16）；`maximum_reseeds` 默认6。原最终指定开度仍在粗位置执行。命令不变：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K7 --execute --tracking-only --speed-percent 20 --final-gripper-width-mm 40
+../../scripts/python.sh V4 scripts/run_grasp.py K7 --execute --tracking-only --speed-percent 20 --final-gripper-width-mm 40
 ```
 
 证据在本次运行的 `tracking_recovery/reseed_001_detection/`（trigger.png、held.png、overlay.png、detection.json）及 `reseed_001/`（重新初始化的完整TAPIR状态/种子图/配对反馈）。检测图中紫色椭圆是AMS结果，绿色中心用于重初始化，黄色提示来自TAPIR，青色框为检测ROI。所有初始化、推理、状态复制和恢复由同一视觉线程执行；控制线程负责机械臂，CPU写盘线程仅接收拷贝后的证据。
@@ -85,7 +86,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K7 --execute --
 ## 第二种方法：粗接近后按实际法兰反馈投影Z=15mm试管顶部中心
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py G5 --execute --project-only --speed-percent 20
+../../scripts/python.sh V4 scripts/run_grasp.py G5 --execute --project-only --speed-percent 20
 ```
 
 `--project-only`是独立阶段模式，与 `--align-only`、`--tracking-only`、`--observe-only`互斥。流程为：原观察位采集 → 原双码PnP/两盒HSV占用 → **左侧ID4单码PnP**计算架体相对基座位姿和盒1目标粗XY → 规划/执行MoveJ到目标上方30mm、开30mm、MoveL到法兰Z=0.195m → 核对到位 → 等待停稳，重新采集D435原图及配对的实际法兰位姿 → 投影指定目标在架体系Z=15mm的试管顶部中心。目标粗位置和最终管口投影共享同一份左码架体位姿，只用ID4的四个角点求解，不混入右码角点或双码PnP矩阵。TAPIR和口沿/RANSAC检测均不初始化或运行，不执行XY伺服和抓取。
@@ -103,7 +104,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py G5 --execute --
 ## 仅TAPIR跟踪观察模式
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py G5 --execute --tracking-only --speed-percent 20
+../../scripts/python.sh V4 scripts/run_grasp.py G5 --execute --tracking-only --speed-percent 20
 ```
 
 `--tracking-only` 与 `--align-only`/`--observe-only`互斥。观察位、两盒占用识别、目标槽位几何定位和接近运动保持；初始查询点明确使用**ID4＋ID3联合PnP的试管顶部中心投影**：架体系 `[slot_x, slot_y, 0.015]`，与双码TUBE TOP总览投影一致，不使用Z=0槽位中心。仅切换种子投影来源，粗接近XY仍沿用此前左ID4几何结果；`source_prior.json`记录双码种子来源及独立的 `coarse_pose_source`。运行时显式固定 `source_projection_z_m=0.015`，初始及后续均不调用口沿/RANSAC检测。TAPIR由同一视觉线程初始化、预热、逐帧更新，黄十字显示对应原图的跟踪预测中心、坐标、帧号及图像年龄；结果明确标为 `tapir_prediction`，不是椭圆实测中心。初始标记为 `TOP SEED / TUBE TOP seed | rack Z=15mm`，报告 `tracking_seed` 保存其像素坐标、帧号和高度；终端打印 `[tracking-seed] tube top rack_Z=15mm`。
@@ -117,7 +118,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py G5 --execute --
 MoveJ到225mm高位后保持当前档位，不发送原来的高位30mm开爪；继续MoveL到195mm低位。到粗位置后优先设置指定的**最终开度**，停止自动切档，再核对到位。默认最终40mm，示例：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py C10 --execute --tracking-only --speed-percent 20 --final-gripper-width-mm 40
+../../scripts/python.sh V4 scripts/run_grasp.py C10 --execute --tracking-only --speed-percent 20 --final-gripper-width-mm 40
 ```
 
 将最后一个参数改为30即最终张开30mm；两档仍固定为0/40mm。参数范围(0,70]毫米，只用于 `--tracking-only`。配置 `grasp_only.yaml.tracking_jaw_switch` 控制遮挡阈值、点数、确认2帧、恢复3帧、状态恢复后的6秒确认预算、最多12次切换及默认最终开度。`checkpoint_max_age_s: 2`、`return_speed_percent: 20`、`return_timeout_s: 15`保持；`return_maximum_travel_rad: 0.6`现在限制当前实际关节到保存关节的最大单关节差。删除逐段参数 `return_maximum_step_rad`；返回目标检查关节限位，最终验证关节误差≤0.003rad及原法兰位姿/开度。缺少快照、反馈不配对、回退/恢复失败、图像陈旧、硬件故障或取消均停止，不重发接近目标。0.25秒图像处理时效及硬件反馈监控始终保留。
@@ -179,32 +180,29 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py C10 --execute -
 
 先确保Piper X/v189、can0映射、相机序列号、工作空间和急停状态已核对；不要同时运行其他CAN控制程序或RealSense采集程序。下列实机命令会移动机械臂。
 
-```bash
-cd /home/danny/Piper_Project/Project_No_Calibration/Test2_Wrist_Only/V4
-```
 
 先只到观察位，保留两盒占用图和所选源管的口沿检测图；此模式不加载TAPIR、不接近源槽：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K5 --execute --observe-only
+../../scripts/python.sh V4 scripts/run_grasp.py K5 --execute --observe-only
 ```
 
 先做XY对准，结束时仍为13mm开度，不下降、不闭爪抓取：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K5 --execute --align-only
+../../scripts/python.sh V4 scripts/run_grasp.py K5 --execute --align-only
 ```
 
 完整单次抓取：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K5 --execute
+../../scripts/python.sh V4 scripts/run_grasp.py K5 --execute
 ```
 
 修改本次跟踪接近速度，例如20%：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K5 --execute --align-only --approach-speed-percent 20
+../../scripts/python.sh V4 scripts/run_grasp.py K5 --execute --align-only --approach-speed-percent 20
 ```
 
 `--speed-percent 20` 是同一参数的简写别名。该参数同时覆盖MoveJ前往抓取高位、MoveJ到低位的速度（当前默认各20%），范围为1～100的整数；观察位运动、XY伺服、最终抓取下降和抬升速度保持各自配置。省略参数沿用配置，不写回YAML。启动打印 `[grasp-speed]`，本次有效速度随settings保存到 `run_report.json`。完整抓取也可使用该参数。
@@ -218,14 +216,14 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K5 --execute --
 复用一份已有双码同步观察，检查两盒占用、源管初始中心及粗接近路径；不加载TAPIR、不运行运动，也没有粗位置后的连续图像：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py K5 \
+../../scripts/python.sh V4 scripts/run_grasp.py K5 \
   --replay-observation test/group_3/20261017_192920_052910_box2_K8/_run/observation
 ```
 
 仅检查一张已有原图，`--hint`是原图像素预测位置，`--pitch`是局部槽距，不是真值标签：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py \
+../../scripts/python.sh V4 scripts/run_grasp.py \
   --replay-image test/fixtures/v16_grasp/grasp_mouth/wide_initial.png \
   --hint 311 347 --pitch 53
 ```
@@ -238,7 +236,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py \
 
 ### 抓取PD及实际响应管理（2026-10-20）
 
-抓取和盒2放置共用 `workflow/servo_control.py` 的PD与响应管理。抓取误差为本帧独立口沿实测中心减去源盒参考 `[339,336]`，不使用TAPIR预测或空槽下边界中点控制。配置固定 `pixel_to_base_axes: [[0,-1],[-1,0]]`，与盒2方向一致；Kp=0.00012 m/px、Kd=0.000005 m·s/px。删除旧 `jacobian_px_per_m`，不再求逆。源盒参考像素仍标为当前安装下未验证，不改写标定数据。
+抓取和盒2放置共用 `visual_servo/workflow/servo_control.py` 的PD与响应管理。抓取误差为本帧独立口沿实测中心减去源盒参考 `[339,336]`，不使用TAPIR预测或空槽下边界中点控制。配置固定 `pixel_to_base_axes: [[0,-1],[-1,0]]`，与盒2方向一致；Kp=0.00012 m/px、Kd=0.000005 m·s/px。删除旧 `jacobian_px_per_m`，不再求逆。源盒参考像素仍标为当前安装下未验证，不改写标定数据。
 
 每次收爪或XY发令后，先用持续0.8秒的新鲜实际TCP反馈确认停稳，再从原视觉线程取得该时刻之后采集的新鲜口沿帧，与独立反馈监控保存的实际关节/法兰时间序列配对。检查配对姿态与停稳、当前姿态一致；不建立第二个相机或TAPIR实例。每步经过连续IK路径预检后发送MoveL目标，不再逐步要求达到理想XY目标；下一份停稳实测用于检查实际响应。Z/RPY、夹爪开度、取消、故障和0.25秒图像时效检查保留。
 
@@ -248,7 +246,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_grasp.py \
 
 `servo_report.json` 标为 `grasp_pd_servo`，记录每轮实测中心、采集时间、配对反馈、实际法兰姿态、PD/回退命令、响应判定、连续达标次数和最终步数/行程。命令保持原样；可先运行 `--align-only` 检查两阶段对准。粗接近期间复用跟踪恢复，交接到视觉伺服后采用检测失败即停止的策略，实机效果需另行验证。
 
-离线验证：从项目根目录执行 `./scripts/python.sh V4 -m pytest test -q`，结果645 passed、无跳过、3条原有ONNX/Torch警告。覆盖部分跟随、无响应放大/终止、反向运动回退、两阶段连续确认、换开度重置D历史、原步数/行程限制、陈旧/预测结果拒绝、反馈配对及路径预检失败不发令。原12mm放置参考迁移测试固定到对应历史示教记录，避免最新30mm参考导致断言失效。验证对应Piper X/v189、can0配置，全部使用离线/模拟接口，未连接相机或CAN、未操作机械臂。
+离线验证：从单管分拣目录执行 `../../scripts/python.sh V4 -m pytest test -q`，结果645 passed、无跳过、3条原有ONNX/Torch警告。覆盖部分跟随、无响应放大/终止、反向运动回退、两阶段连续确认、换开度重置D历史、原步数/行程限制、陈旧/预测结果拒绝、反馈配对及路径预检失败不发令。原12mm放置参考迁移测试固定到对应历史示教记录，避免最新30mm参考导致断言失效。验证对应Piper X/v189、can0配置，全部使用离线/模拟接口，未连接相机或CAN、未操作机械臂。
 
 源盒期望像素 `(339,336)` 及响应矩阵沿用V1.6，配置明确记录 `reference_status: inherited_v1_6_unverified_at_current_mount`。相机安装或中心定义改变后的绝对对准关系尚未实机验证；它们不能由“拟合出了椭圆”自动证明。检测定义固定为浅色管口轮廓椭圆中心，未加入内外沿算法切换或多帧共识。
 

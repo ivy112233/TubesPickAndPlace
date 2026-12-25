@@ -1,12 +1,13 @@
 # 白桌放盒示范训练
 
+[整盒搬运首页](../README.md) · 本页命令默认从 `projects/box_transfer/` 执行。实验权重、数据和报告的路径相对于该目录，需在保存了对应批次的工作站上查看。
+
 采集使用 `./box-arm expert --execute`。每条成功示范保存双路 RGB、六轴关节反馈、夹爪开度、专家实际下发的目标、时间戳和 D455 目标框。以下导出同时供 ACT 和 Diffusion Policy 使用。导出在采集结束后离线运行。
 
 ```bash
-cd /home/danny/TubesPickAndPlace/projects/box_transfer
 export BOX_TRAIN="$PWD/training"
 export PIPER_ACT_DATASET="$PWD/output/placement_training_v1"
-/home/danny/miniforge3/envs/umi_blackwell/bin/python training/export_placements.py datasets/place_on_table "$PIPER_ACT_DATASET"
+$HOME/miniforge3/envs/umi_blackwell/bin/python training/export_placements.py datasets/place_on_table "$PIPER_ACT_DATASET"
 ```
 
 目标目录须为新目录。导出器逐条检查放置结果、采集完成状态及目标框，读取 `datasets/place_on_table` 的直接子目录。回零发生在视频结束后。每条输出一个 `episode_N.hdf5`，保留原示范编号、采集时间轴和原图坐标下的目标框。
@@ -108,7 +109,7 @@ export PYTHONPATH="$PWD/training:$PWD/src:$PWD/../../pyAgxArm:$HOME/.cache/box_t
 
 ### 相对 TCP ACT 解码器输出层对照
 
-[七层训练结果与对照](../output/placement_policies/20261216_act_relative_tcp_7d/README.md)使用上面的环境。原版返回全部解码层，动作头读取第一个结果。加 `--last-decoder` 后仍计算七层，只返回最后一层的归一化输出。权重配置写入 `decoder_readout="last"`，加载时自动恢复。原权重没有该字段，仍走原逻辑。复现时选择新目录。
+七层训练结果与对照（`output/placement_policies/20261216_act_relative_tcp_7d/README.md`）使用上面的环境。原版返回全部解码层，动作头读取第一个结果。加 `--last-decoder` 后仍计算七层，只返回最后一层的归一化输出。权重配置写入 `decoder_readout="last"`，加载时自动恢复。原权重没有该字段，仍走原逻辑。复现时选择新目录。
 
 ```bash
 PY="$HOME/miniforge3/envs/umi_blackwell/bin/python"
@@ -202,7 +203,7 @@ RUN="output/placement_policies/$(date +%Y%m%d_%H%M%S)_template_act_v2"
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_template_act.py
 ```
 
-用 `placement_inference_worker.load_model("act-relative", checkpoint)` 加载，传入 Path 类型的检查点。默认启用模板规定的全部连接，`model(q, images, enabled_goals=["X"])` 只保留 X，传空列表直接调用原始 ACT。`model.outputs(q, images)` 返回标准化动作、标准化目标、阶段 logits 和含 raw、phase、confidence、mask 的字典。mask 的尺寸为批量 × 50 × 7。此版本不用于双模型切换。详见[本次离线报告](../output/placement_policies/20261214_template_act_v2/README.md)。
+用 `placement_inference_worker.load_model("act-relative", checkpoint)` 加载，传入 Path 类型的检查点。默认启用模板规定的全部连接，`model(q, images, enabled_goals=["X"])` 只保留 X，传空列表直接调用原始 ACT。`model.outputs(q, images)` 返回标准化动作、标准化目标、阶段 logits 和含 raw、phase、confidence、mask 的字典。mask 的尺寸为批量 × 50 × 7。此版本不用于双模型切换。详见本次离线报告（`output/placement_policies/20261214_template_act_v2/README.md`）。
 
 ## V3 撤手分支对照
 
@@ -217,7 +218,7 @@ V3="output/placement_policies/$(date +%Y%m%d_%H%M%S)_template_act_v3"
 "$PY" -u training/replay_withdrawal.py --run "$V3"
 ```
 
-训练脚本固定 V2，只对 45 条训练示范中的撤手片段训练独立分支。每个配置默认用 42、43、44 三个种子，仅保存首个种子的最终权重。集成评估重现另外两个种子的分支，录像回放使用保存的权重。V2 的目标交换辅助损失只适用于搬运 X 和推盒 D，不能用推盒进度标注撤手。详见[验证报告](../output/placement_policies/20261214_template_act_v3/README.md)。
+训练脚本固定 V2，只对 45 条训练示范中的撤手片段训练独立分支。每个配置默认用 42、43、44 三个种子，仅保存首个种子的最终权重。集成评估重现另外两个种子的分支，录像回放使用保存的权重。V2 的目标交换辅助损失只适用于搬运 X 和推盒 D，不能用推盒进度标注撤手。详见验证报告（`output/placement_policies/20261214_template_act_v3/README.md`）。
 
 ## V4 阶段转移离线实验
 
@@ -233,7 +234,7 @@ V4="output/placement_policies/$(date +%Y%m%d_%H%M%S)_transition_v4"
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_phase_transition.py
 ```
 
-[离线结果与限制](../output/placement_policies/20261214_transition_v4/README.md)
+离线结果与限制（`output/placement_policies/20261214_transition_v4/README.md`）
 
 ## V5 单帧阶段分类复用 ACT 视觉特征
 
@@ -252,7 +253,7 @@ V5="output/placement_policies/$(date +%Y%m%d_%H%M%S)_visual_phase_v5"
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_visual_phase.py
 ```
 
-[实验结果和局限](../output/placement_policies/20261214_visual_phase_v5/README.md)
+实验结果和局限（`output/placement_policies/20261214_visual_phase_v5/README.md`）
 
 ## V6 推盒和撤手复用 D455 特征修正动作
 
@@ -268,7 +269,7 @@ V6="output/placement_policies/$(date +%Y%m%d_%H%M%S)_visual_action_v6"
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_visual_action.py
 ```
 
-训练脚本保存首个种子的完整 final.pt 和各次实验的动作头。评估脚本比较 V5-B、零图像对照、完整模型、单分支和图像错位实验。检查脚本通过 act-relative 推理入口加载完整权重。默认实机配置保持不变。详见[离线验证报告](../output/placement_policies/20261214_visual_action_v6/README.md)。
+训练脚本保存首个种子的完整 final.pt 和各次实验的动作头。评估脚本比较 V5-B、零图像对照、完整模型、单分支和图像错位实验。检查脚本通过 act-relative 推理入口加载完整权重。默认实机配置保持不变。详见离线验证报告（`output/placement_policies/20261214_visual_action_v6/README.md`）。
 
 ## V7 推盒转撤手时的时间集成对照
 
@@ -280,7 +281,7 @@ V7="output/placement_policies/$(date +%Y%m%d_%H%M%S)_ensemble_reset_v7"
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_ensemble_reset.py
 ```
 
-[集成实现](ensemble_reset.py) · [评估脚本](evaluate_ensemble_reset.py) · [实验报告和曲线](../output/placement_policies/20261214_ensemble_reset_v7/README.md)
+[集成实现](ensemble_reset.py) · [评估脚本](evaluate_ensemble_reset.py) · 实验报告和曲线（`output/placement_policies/20261214_ensemble_reset_v7/README.md`）
 
 ## V8 推盒和撤手共用连续 Y 修正
 
@@ -295,7 +296,7 @@ V8="output/placement_policies/$(date +%Y%m%d_%H%M%S)_continuous_y_v8"
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_continuous_y.py
 ```
 
-[实验报告及曲线](../output/placement_policies/20261214_continuous_y_v8/README.md) · [模型](visual_action.py) · [训练](train_continuous_y.py) · [验证](evaluate_continuous_y.py)
+实验报告及曲线（`output/placement_policies/20261214_continuous_y_v8/README.md`） · [模型](visual_action.py) · [训练](train_continuous_y.py) · [验证](evaluate_continuous_y.py)
 
 ## V9 比较目标框坐标进入编码器与解码器的效果
 
@@ -312,7 +313,7 @@ V9="output/placement_policies/$(date +%Y%m%d_%H%M%S)_goal_attention_v9"
 OMP_NUM_THREADS=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_goal_attention.py
 ```
 
-默认种子为 42、43、44，三组各训练 1200 步。每组保存首个种子的完整 final.pt。delta 文件保存各个种子训练过的参数值，需覆盖到原版权重上，不能直接相加。[实验结果与局限](../output/placement_policies/20261214_goal_attention_v9/README.md)
+默认种子为 42、43、44，三组各训练 1200 步。每组保存首个种子的完整 final.pt。delta 文件保存各个种子训练过的参数值，需覆盖到原版权重上，不能直接相加。实验结果与局限（`output/placement_policies/20261214_goal_attention_v9/README.md`）
 
 ### V10-A 松爪 X 和推送终点 Y 监督
 
@@ -327,7 +328,7 @@ V10="output/placement_policies/$(date +%Y%m%d_%H%M%S)_endpoint_v10"
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_endpoint_loss.py test/test_goal_attention.py
 ```
 
-[损失实现](endpoint_loss.py) · [评估和回放结果](../output/placement_policies/20261215_endpoint_v10/README.md)
+[损失实现](endpoint_loss.py) · 评估和回放结果（`output/placement_policies/20261215_endpoint_v10/README.md`）
 
 ## 多阶段任务学习 V1：FSM+ACT
 
@@ -355,7 +356,7 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_multistage.py
 
 [状态机](multistage_fsm.py)依次识别搬运、张爪、调姿、推送、撤手和结束。仅从训练示范拟合目标框中心到松爪 X 与推送终点 Y 的映射，用于反馈判定。三个 ACT 的网络输入均不含额外数值坐标。[离线评估](evaluate_multistage.py)分别报告按专家分段的动作误差、按实测反馈切换的时间和交接跳变。切换后各模型单独做时间集成。只在已有观测上比较目标指令，不向机械臂下发动作。单模型真机入口拒绝单阶段权重。
 
-[本次训练报告](../output/placement_policies/20261215_multistage_v1/README.md) · [分段记录](../output/placement_policies/20261215_multistage_v1/segments.json) · [换框检查](check_multistage.py)
+本次训练报告（`output/placement_policies/20261215_multistage_v1/README.md`） · 分段记录（`output/placement_policies/20261215_multistage_v1/segments.json`） · [换框检查](check_multistage.py)
 
 ## 多阶段任务学习 V2：FSM+ACT
 
@@ -381,7 +382,7 @@ RUN="output/placement_policies/$(date +%Y%m%d_%H%M%S)_multistage_v2_retreat"
 
 这轮调整切分时，图像对照组的推送和撤手片段已经单独训练，因此第一条训练命令另传了 `--reuse-push output/placement_policies/20261215_multistage_v2`。逐条核对训练划分、推盒窗口、权重元数据与回读记录，再复制权重。上面的复现命令从头训练三段。V1 保持原入口。
 
-[本轮报告](../output/placement_policies/20261215_multistage_v2_retreat/README.md) · [反馈回放](../output/placement_policies/20261215_multistage_v2_retreat/feedback.json) · [原始分数与事件](../output/placement_policies/20261215_multistage_v2_retreat/results.json)
+本轮报告（`output/placement_policies/20261215_multistage_v2_retreat/README.md`） · 反馈回放（`output/placement_policies/20261215_multistage_v2_retreat/feedback.json`） · 原始分数与事件（`output/placement_policies/20261215_multistage_v2_retreat/results.json`）
 
 ### 单独检查网络输出
 
@@ -389,7 +390,7 @@ RUN="output/placement_policies/$(date +%Y%m%d_%H%M%S)_multistage_v2_retreat"
 
 在 5 条留出示范上，ACT-1 第一次开度预测达到 70 mm 比示范提前 14～38 拍，原生时间平均提前 2～17 拍。ACT-2 交接首拍原始开度为 −3.47～−2.62 mm，实际设备不能执行负开度。示范进入撤手时，ACT-3 的当前步有 4 条仍向前，第 50 步的 Y 位移在 5 条上均已为负值。该检查使用示范观测，不能给出模型独立闭环成功率。
 
-[分段指标](../output/placement_policies/20261215_multistage_v2_retreat/native_metrics.json) · [6,590 拍原始预测](../output/placement_policies/20261215_multistage_v2_retreat/native_predictions.csv)
+分段指标（`output/placement_policies/20261215_multistage_v2_retreat/native_metrics.json`） · 6,590 拍原始预测（`output/placement_policies/20261215_multistage_v2_retreat/native_predictions.csv`）
 
 ## 离线状态发现实验（Tanwani 2021 HSMM 与 Motion2Vec）
 
@@ -417,7 +418,7 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_state_discovery.py
 
 [序列模型](discovery_hsmm.py)在各轨迹独立起止的条件下用 K-means 初始化全协方差高斯，HMM 的初始和转移概率从均匀分布开始，采用缩放前向后向 EM，协方差加 0.01 I，概率计数加 0.001。最多 50 轮，每帧对数似然变化小于 0.0001 时提前停止。按训练 HMM Viterbi 连续段估计时长均值与标准差，去掉段间自转移并重新归一化。显式时长在正整数上离散归一化，标准差下限一帧，上限时长为最长训练轨迹的两倍。整轨 HSMM Viterbi 解码不强制左右顺序，允许返回旧状态。每个方法与种子的 model_K.npz 保存标准化空间的参数，时长单位为 10 Hz 帧，paths_K.npz 保存两种解码路径。pseudo 的特征变换和投影按 K 分目录。
 
-[评估](evaluate_discovery.py)使用 11 个原始记录阶段，从 carry 到 wait_for_box_to_settle，跳过采集前的 P5_settled。边界按 ±0.5 秒一对一匹配。ARI 使用全部留出帧，无须给状态命名。指标表中的事件列是五条留出示范的命中数，汇总表对种子求均值。[实验报告与时间轴](../output/placement_policies/20261215_state_discovery/README.md)
+[评估](evaluate_discovery.py)使用 11 个原始记录阶段，从 carry 到 wait_for_box_to_settle，跳过采集前的 P5_settled。边界按 ±0.5 秒一对一匹配。ARI 使用全部留出帧，无须给状态命名。指标表中的事件列是五条留出示范的命中数，汇总表对种子求均值。实验报告与时间轴（`output/placement_policies/20261215_state_discovery/README.md`）
 
 ## 自动估计隐状态数量（HDP-HSMM）
 
@@ -434,4 +435,4 @@ AUTO="output/placement_policies/$(date +%Y%m%d_%H%M%S)_auto_states"
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$PY" -m pytest -q test/test_auto_states.py test/test_state_discovery.py
 ```
 
-每个方法、种子与容量上限的目录内，trace.csv 为采样记录，draw.npz 为训练集代表样本及其路径，initial 和 log_a 保存对数概率，rate 对应持续帧数减一的泊松均值。paths.npz 按示范编号保存 Viterbi 路径。[评估脚本](evaluate_auto_states.py)独立读取留出事件，输出状态统计、分段和指标。[实验结果与数量变化图](../output/placement_policies/20261215_auto_states/README.md)
+每个方法、种子与容量上限的目录内，trace.csv 为采样记录，draw.npz 为训练集代表样本及其路径，initial 和 log_a 保存对数概率，rate 对应持续帧数减一的泊松均值。paths.npz 按示范编号保存 Viterbi 路径。[评估脚本](evaluate_auto_states.py)独立读取留出事件，输出状态统计、分段和指标。实验结果与数量变化图（`output/placement_policies/20261215_auto_states/README.md`）

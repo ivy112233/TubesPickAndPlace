@@ -1,14 +1,12 @@
-# V4 当前代码流程与模块实现说明
+# 视觉伺服模块与数据流
 
-整理日期：2026 年 10 月 20 日。
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。
 
-本文根据当前 Python 代码、YAML 配置和标定文件的实际引用，说明系统的操作流程、模块职责、算法实现及运行边界。README 中包含历史更新；涉及当前行为时，应结合本文所列源码与配置核对。本文中的参数是整理时的快照，后续修改配置或更新标定指针后，应同步更新相应说明。
+本文记录 2026 年 10 月 20 日的独立抓取、空槽对准和槽位任务。后续的双观察位 GUI 已将抓取和放置串联起来，见[视觉伺服主流程](../visual_servo/README.md)。Grid02 另见 [PPO 部署](../ppo/README.md)。
 
-本次仅进行静态代码检查，没有连接相机、CAN 或执行机械臂动作，也未重新运行测试。文中的“实现”描述代码行为，不代表实机精度、抓取成功率或放置落座效果已经验证。
+## 1. 独立脚本与入口
 
-## 1. 系统现状与入口
-
-当前代码包含两条独立操作流程和一套完整任务框架。
+下表列出各脚本的操作范围。
 
 | 流程 | 入口 | 当前行为与结束位置 |
 | --- | --- | --- |
@@ -16,40 +14,38 @@
 | 盒 1 独立抓取 | `scripts/run_grasp.py` | 有管槽定位、持续跟踪、粗接近、两阶段视觉对准、下降闭爪和抬升；不执行放置 |
 | 基于槽位记录的完整任务 | `scripts/v4.py run`、`simulate` | 根据槽位记录执行抓取、转运、释放、按压和返回；实机运行还需要有效模型、工具参数和预生成路线 |
 
-独立空槽对准流程没有直接调用独立抓取流程。两者复用观察、占用识别、标定和硬件基础模块，但尚未合并成一个连续自动分拣入口。
+独立空槽对准流程没有直接调用独立抓取流程。两者复用观察、占用识别、标定和硬件基础模块。连续任务由 GUI 控制器编排。
 
 ## 2. 代码结构与模块职责
 
 ```mermaid
 flowchart TD
-    A[操作入口 scripts / interface] --> B[workflow 流程编排]
-    B --> C[observation 观察与槽位定位]
-    B --> D[grasp 跟踪与抓取]
-    B --> E[transport 运动规划]
-    B --> F[placement / pressing 放置与按压]
-    C --> G[calibration 标定与坐标变换]
-    D --> H[hardware 相机与机械臂]
-    E --> H
-    F --> H
-    B --> I[recording 运行记录与证据保存]
+    GUI["visual_servo/interface · 操作界面"] --> Flow["visual_servo/workflow · 任务编排"]
+    Flow --> Settings["common/workflow · 配置和参数检查"]
+    Flow --> Vision["common/vision · 槽位定位和管口跟踪"]
+    Vision --> Cal["common/calibration/camera · 标定与坐标变换"]
+    Flow --> Motion["common/motion · 路径准备与执行"]
+    Motion --> Kin["common/kinematics · 正逆运动学"]
+    Motion --> HW["common/hardware · 机械臂和相机"]
+    Flow --> Records["common/recording · 运行记录"]
 ```
 
 | 模块 | 主要职责 | 具体实现方法 |
 | --- | --- | --- |
-| `interface/` | 命令行、实时预览、标注、人工确认 | 使用 `argparse` 解析参数，Tkinter 提供窗口，通过回调更新图像和阶段状态 |
-| `workflow/` | 阶段编排、流程分支、失败收尾 | 顺序调用功能模块；检查进入下一阶段的条件，维护报告并捕获异常 |
-| `calibration/` | 手眼标定、ArUco 位姿、坐标变换 | OpenCV 求解、SciPy 旋转处理、齐次变换及来源一致性检查 |
-| `observation/` | 槽位投影、占用识别、空槽定位、边界检测 | CAD 几何、PnP、HSV 阈值、透视校正、梯度和鲁棒直线拟合 |
-| `grasp/` | TAPIR 跟踪、管口测量、抓取辅助 | 多点跟踪、部分仿射 RANSAC、浅色管口椭圆拟合、跟踪状态恢复 |
-| `transport/` | 运动学、路径预检、分段执行 | MDH 正运动学、多初值数值逆解、路径采样和关节连续性检查 |
-| `hardware/` | 相机、CAN、机械臂、夹爪 | 驱动适配、图像与反馈配对、设备互斥、故障与反馈时效监控 |
-| `slot_teaching/` | 逐槽示教记录 | 保存实际关节角、末端位姿、盒架与工具身份，并区分模拟和实机记录 |
-| `placement/`、`pressing/` | 完整任务中的放置和按压 | 使用记录的槽轴线及工具接触几何，执行预设运动段 |
-| `recording/` | 记录与追溯 | JSON、JSONL、CSV、图像、SHA256、异步媒体写入及备用日志 |
-| `inventory/` | 完整任务的预期库存 | 根据指令执行结果更新状态，不自动认定实物操作成功 |
-| `recovery/` | 完整任务异常收尾 | 记录失败并请求必要的保持处理，不自动重抓或重试整个任务 |
+| [visual_servo/interface/](../visual_servo/interface/) | 命令行、实时预览、标注、人工确认 | 使用 `argparse` 解析参数，Tkinter 提供窗口，通过回调更新图像和阶段状态 |
+| [visual_servo/workflow/](../visual_servo/workflow/) | 阶段编排、流程分支、失败收尾 | 顺序调用功能模块；检查进入下一阶段的条件，维护报告并捕获异常 |
+| [common/calibration/camera/](../common/calibration/camera/) | 手眼标定、ArUco 位姿、坐标变换 | OpenCV 求解、SciPy 旋转处理、齐次变换及来源一致性检查 |
+| [common/vision/observation/](../common/vision/observation/) | 槽位投影、占用识别、空槽定位、边界检测 | CAD 几何、PnP、HSV 阈值、透视校正、梯度和鲁棒直线拟合 |
+| [common/vision/grasp/](../common/vision/grasp/) | TAPIR 跟踪、管口测量、抓取辅助 | 多点跟踪、部分仿射 RANSAC、浅色管口椭圆拟合、跟踪状态恢复 |
+| [common/kinematics/](../common/kinematics/) 和 [common/motion/](../common/motion/) | 运动学、路径预检、分段执行 | MDH 正运动学、多初值数值逆解、路径采样和关节连续性检查 |
+| [common/hardware/](../common/hardware/) | 相机、CAN、机械臂、夹爪 | 驱动适配、图像与反馈配对、设备互斥、故障与反馈时效监控 |
+| [visual_servo/slot_teaching/](../visual_servo/slot_teaching/) | 逐槽示教记录 | 保存实际关节角、末端位姿、盒架与工具身份，并区分模拟和实机记录 |
+| [visual_servo/placement/](../visual_servo/placement/)、[common/pressing/](../common/pressing/) | 完整任务中的放置和按压 | 使用记录的槽轴线及工具接触几何，执行预设运动段 |
+| [common/recording/](../common/recording/) | 记录与追溯 | JSON、JSONL、CSV、图像、SHA256、异步媒体写入及备用日志 |
+| [common/inventory/](../common/inventory/) | 完整任务的预期库存 | 根据指令执行结果更新状态，不自动认定实物操作成功 |
+| [visual_servo/recovery/](../visual_servo/recovery/) | 完整任务异常收尾 | 记录失败并请求必要的保持处理，不自动重抓或重试整个任务 |
 
-`scripts/` 中的主要入口脚本只负责导入包内的 `main()`。具体参数解析位于 `interface/`，操作顺序主要位于 `workflow/`。
+`scripts/` 中的主要入口脚本只负责导入包内的 `main()`。具体参数解析位于 [visual_servo/interface/](../visual_servo/interface/)，操作顺序主要位于 [visual_servo/workflow/](../visual_servo/workflow/)。
 
 ## 3. 共用基础流程
 
@@ -67,7 +63,7 @@ flowchart TD
 
 独立抓取先加载空槽配置中的观察、双码定位和占用设置，再覆盖抓取高度、姿态和开度，同时关闭放置伺服与装配演示。连接设备前会检查配置格式、参数范围、手眼标定接受状态等条件。
 
-主要源码：[workflow/config.py](../common/workflow/config.py)、[workflow/grasp_only.py](../visual_servo/workflow/grasp_only.py)。
+主要源码：[common/workflow/config.py](../common/workflow/config.py)、[visual_servo/workflow/grasp_only.py](../visual_servo/workflow/grasp_only.py)。
 
 ### 3.2 设备所有权与相机采集
 
@@ -98,7 +94,7 @@ flowchart TD
 
 同时检查实际法兰反馈与 SDK 正运动学的一致性。原始图像、内参、反馈及质量信息一并保存。
 
-主要源码：[hardware/handeye_capture.py](../common/hardware/handeye_capture.py)、[calibration/records.py](../common/calibration/camera/records.py)。
+主要源码：[common/hardware/handeye_capture.py](../common/hardware/handeye_capture.py)、[common/calibration/camera/records.py](../common/calibration/camera/records.py)。
 
 ### 3.4 双码占用位姿与左码槽位位姿
 
@@ -113,7 +109,7 @@ flowchart TD
 
 程序检查正深度、朝向、重投影误差和候选解歧义。当前双码必须同时有效，每个码的重投影 RMS 不超过 1 px；左码解单独检查。两种结果不平均，也不自动增加像素补偿。
 
-主要源码：[calibration/rack_pose.py](../common/calibration/camera/rack_pose.py)、[workflow/slot_approach_common.py](../common/workflow/slot_approach_common.py)。
+主要源码：[common/calibration/camera/rack_pose.py](../common/calibration/camera/rack_pose.py)、[common/workflow/slot_approach_common.py](../common/workflow/slot_approach_common.py)。
 
 ### 3.5 两盒占用识别
 
@@ -128,7 +124,7 @@ flowchart TD
 
 当前盒 1 采样偏移为 `[5, 3]` 像素，盒 2 为 `[0, 0]`。偏移只调整颜色采样位置，不修改几何投影点。目标选择只接受没有复核标记的明确结果。
 
-主要源码：[observation/red_occupancy.py](../common/vision/observation/red_occupancy.py)。
+主要源码：[common/vision/observation/red_occupancy.py](../common/vision/observation/red_occupancy.py)。
 
 ### 3.6 坐标变换与法兰、TCP 的区别
 
@@ -152,7 +148,7 @@ SDK 的 TCP 偏移保持为零，命令及运动学预检中的末端位姿实�
 
 ## 4. 盒 2 空槽对准流程
 
-主要编排：[workflow/slot_approach.py](../visual_servo/workflow/slot_approach.py)。
+主要编排：[visual_servo/workflow/slot_approach.py](../visual_servo/workflow/slot_approach.py)。
 
 ### 4.1 默认阶段顺序
 
@@ -252,7 +248,7 @@ control = Kp · e + Kd · Δe/Δt
 
 配置允许沿用不同开度的参考，并在报告中标记开度迁移未验证。旧文档中的其他像素值不代表此时实际加载的参考。
 
-主要源码：[workflow/placement_servo.py](../visual_servo/workflow/placement_servo.py)。
+主要源码：[visual_servo/workflow/placement_servo.py](../visual_servo/workflow/placement_servo.py)。
 
 ### 4.5 保存姿态与人工装配后的返回
 
@@ -264,7 +260,7 @@ control = Kp · e + Kd · Δe/Δt
 
 到 200 mm 后保持并结束。此入口不继续下降、不释放试管、不按压，也不自动回零。
 
-主要源码：[workflow/placement_demo.py](../visual_servo/workflow/placement_demo.py)。
+主要源码：[visual_servo/workflow/placement_demo.py](../visual_servo/workflow/placement_demo.py)。
 
 ### 4.6 其他运行模式
 
@@ -278,7 +274,7 @@ control = Kp · e + Kd · Δe/Δt
 
 ## 5. 盒 1 独立抓取流程
 
-主要编排：[workflow/grasp_only.py](../visual_servo/workflow/grasp_only.py)。
+主要编排：[visual_servo/workflow/grasp_only.py](../visual_servo/workflow/grasp_only.py)。
 
 ### 5.1 默认阶段顺序
 
@@ -311,7 +307,7 @@ control = Kp · e + Kd · Δe/Δt
 
 接近规划先求法兰 225 mm 的高位逆解，再检查到 195 mm 的竖直路径。高位逆解优先使用靠近目标的源盒角点示教关节角及当前关节角作为初值。MoveJ 的名义关节插值用于限位检查，不等于已经认证的 SDK 实际轨迹。
 
-主要源码：[observation/grasp_source.py](../common/vision/observation/grasp_source.py)、[grasp/approach.py](../common/vision/grasp/approach.py)。
+主要源码：[common/vision/observation/grasp_source.py](../common/vision/observation/grasp_source.py)、[common/vision/grasp/approach.py](../common/vision/grasp/approach.py)。
 
 ### 5.3 TAPIR 多点跟踪
 
@@ -321,7 +317,7 @@ TAPIR 在管口中心与两圈环形位置自动建立通常为 17 个查询点�
 
 默认抓取中，TAPIR 只提供搜索先验和尺度，控制中心由当前帧椭圆检测产生；`--tracking-only` 模式才直接输出跟踪预测中心。
 
-主要源码：[grasp/tapir_driver.py](../common/vision/grasp/tapir_driver.py)、[grasp/rim_stream.py](../common/vision/grasp/rim_stream.py)。
+主要源码：[common/vision/grasp/tapir_driver.py](../common/vision/grasp/tapir_driver.py)、[common/vision/grasp/rim_stream.py](../common/vision/grasp/rim_stream.py)。
 
 ### 5.4 浅色管口 RANSAC 椭圆检测
 
@@ -339,7 +335,7 @@ TAPIR 在管口中心与两圈环形位置自动建立通常为 17 个查询点�
 
 默认模式检测失败时停止，不将 TAPIR 预测中心直接替代实际管口测量。
 
-主要源码：[grasp/rim.py](../common/vision/grasp/rim.py)、[grasp/rim_detection.py](../common/vision/grasp/rim_detection.py)。
+主要源码：[common/vision/grasp/rim.py](../common/vision/grasp/rim.py)、[common/vision/grasp/rim_detection.py](../common/vision/grasp/rim_detection.py)。
 
 ### 5.5 两阶段图像雅可比对准
 
@@ -404,7 +400,7 @@ J = [[-185.55, -5450.95],
 
 切档和返回期间暂停推理、保持相机采集。到达粗位置后，按指定最终开度设置夹爪，默认 40 mm，随后不再自动切档。该恢复不是整个抓取任务重试，也没有接入默认椭圆抓取模式。
 
-主要源码：[grasp/jaw_switch.py](../common/vision/grasp/jaw_switch.py)、[grasp/tracking_recovery.py](../common/vision/grasp/tracking_recovery.py)、[hardware/tracking_feedback.py](../common/hardware/tracking_feedback.py)。
+主要源码：[common/vision/grasp/jaw_switch.py](../common/vision/grasp/jaw_switch.py)、[common/vision/grasp/tracking_recovery.py](../common/vision/grasp/tracking_recovery.py)、[common/hardware/tracking_feedback.py](../common/hardware/tracking_feedback.py)。
 
 ## 6. 运动规划与硬件执行
 
@@ -427,7 +423,7 @@ J = [[-185.55, -5450.95],
 
 报告中的 `collision_certified=False` 表示当前检查没有包含环境碰撞认证。MoveJ 名义关节采样也不能等同于 SDK 实际时间轨迹。
 
-主要源码：[transport/model.py](../common/kinematics/model.py)、[transport/kinematics.py](../common/kinematics/kinematics.py)、[transport/service.py](../common/motion/service.py)。
+主要源码：[common/kinematics/model.py](../common/kinematics/model.py)、[common/kinematics/kinematics.py](../common/kinematics/kinematics.py)、[common/motion/service.py](../common/motion/service.py)。
 
 ### 6.3 反馈监控与取消
 
@@ -445,7 +441,7 @@ J = [[-185.55, -5450.95],
 
 自动接受门限为最大平移残差 5 mm、最大旋转残差 2°。运行时同时校验相机签名、机械臂配置、坐标系和接受状态；静态一致性残差不直接等于绝对定位精度。
 
-主要源码：[calibration/handeye.py](../common/calibration/camera/handeye.py)。
+主要源码：[common/calibration/camera/handeye.py](../common/calibration/camera/handeye.py)。
 
 ### 7.2 夹爪中心标定
 
@@ -478,7 +474,7 @@ desired_target_feature_uv = gripper_center_uv + target_minus_gripper_offset_uv
 
 示教记录区分 210 mm 的物理对准阶段与 193 mm、30 mm 开度的图像采集阶段，保存对应反馈和来源哈希。高度、姿态或相机不一致时拒绝使用；开度迁移需要显式配置并留下未验证标记。
 
-主要源码：[workflow/placement_teaching.py](../visual_servo/workflow/placement_teaching.py)、[interface/placement_teaching.py](../visual_servo/interface/placement_teaching.py)、[scripts/calibration/README.md](../scripts/calibration/README.md)。
+主要源码：[visual_servo/workflow/placement_teaching.py](../visual_servo/workflow/placement_teaching.py)、[visual_servo/interface/placement_teaching.py](../visual_servo/interface/placement_teaching.py)、[scripts/calibration/README.md](../scripts/calibration/README.md)。
 
 ## 8. 基于槽位记录的完整任务框架
 
@@ -513,9 +509,9 @@ desired_target_feature_uv = gripper_center_uv + target_minus_gripper_offset_uv
 
 完整任务的放置不运行独立空槽入口中的下边界 PD 伺服，抓取也没有直接切换成独立入口的传统椭圆方案。当前按压不含落座成功分类，完整任务不自动重抓或自动重试。
 
-`grasp/learning.py` 提供人工复核数据校验、训练和 ONNX 导出，模型具有热图、轮廓及可见性输出，并检查训练、验证、测试数据隔离。这部分没有参与独立的传统椭圆检测入口。
+`common/vision/grasp/learning.py` 提供人工复核数据校验、训练和 ONNX 导出，模型具有热图、轮廓及可见性输出，并检查训练、验证、测试数据隔离。这部分没有参与独立的传统椭圆检测入口。
 
-主要源码：[workflow/runner.py](../visual_servo/workflow/runner.py)、[interface/runtime.py](../visual_servo/interface/runtime.py)、[grasp/center.py](../common/vision/grasp/center.py)、[placement/service.py](../visual_servo/placement/service.py)、[pressing/service.py](../common/pressing/service.py)。
+主要源码：[visual_servo/workflow/runner.py](../visual_servo/workflow/runner.py)、[visual_servo/interface/runtime.py](../visual_servo/interface/runtime.py)、[common/vision/grasp/center.py](../common/vision/grasp/center.py)、[visual_servo/placement/service.py](../visual_servo/placement/service.py)、[common/pressing/service.py](../common/pressing/service.py)。
 
 ## 9. 运行记录、异常处理与结果含义
 
@@ -555,27 +551,25 @@ desired_target_feature_uv = gripper_center_uv + target_minus_gripper_offset_uv
 
 边界输出仍保留 `slot_identity_verified=False`、`plane_verified=False`、`servo_ready=False` 等标记；当前放置伺服实际依据 `candidate` 和误差条件运行，没有把这些标记作为进入伺服的硬门限。这表示代码已把候选特征接入控制，但没有实现独立的槽位身份与物理平面验证。
 
-主要源码：[recording/service.py](../common/recording/service.py)、[hardware/slot_approach.py](../common/hardware/slot_approach.py)、[hardware/placement_feedback.py](../common/hardware/placement_feedback.py)。
+主要源码：[common/recording/service.py](../common/recording/service.py)、[common/hardware/slot_approach.py](../common/hardware/slot_approach.py)、[common/hardware/placement_feedback.py](../common/hardware/placement_feedback.py)。
 
 ## 10. 测试入口与阅读顺序
 
-测试使用 pytest，位于 `test/`。从 V4 目录运行：
+测试使用 pytest，位于 `test/`。从 单管分拣目录运行：
 
 ```bash
-python3 -m pytest test -q
-# 使用既有 TAPIR 环境时：
-../.venv-tapir/bin/python -m pytest test -q
+../../scripts/python.sh V4 -m pytest test -q
 ```
 
 缺少可选依赖、显示环境或本地数据时，部分用例会跳过；具体跳过原因应以实际测试输出为准。本文未运行上述命令，不引用历史通过数量作为本次验证结果。
 
 推荐按以下顺序阅读源码：
 
-1. `interface/slot_approach_cli.py`、`interface/grasp_cli.py`：确定参数与模式。
-2. `workflow/slot_approach.py`、`workflow/grasp_only.py`：查看阶段顺序和分支。
-3. `workflow/slot_approach_common.py`、`observation/grasp_source.py`：理解共用几何和目标选择。
-4. `observation/target_boundary.py`、`grasp/rim.py`、`grasp/rim_stream.py`：查看图像测量与跟踪。
-5. `workflow/placement_servo.py`、`workflow/grasp_only.py` 中的 `align()`：比较两种控制方法。
-6. `transport/` 与 `hardware/`：核对运动预检、实际命令及反馈检查。
-7. `workflow/placement_demo.py`、`recording/`：确认结束行为与证据保存。
-8. `workflow/runner.py`：单独理解完整任务框架，避免与两条独立入口混淆。
+1. `visual_servo/interface/slot_approach_cli.py`、`visual_servo/interface/grasp_cli.py`：确定参数与模式。
+2. `visual_servo/workflow/slot_approach.py`、`visual_servo/workflow/grasp_only.py`：查看阶段顺序和分支。
+3. `common/workflow/slot_approach_common.py`、`common/vision/observation/grasp_source.py`：理解共用几何和目标选择。
+4. `common/vision/observation/target_boundary.py`、`common/vision/grasp/rim.py`、`common/vision/grasp/rim_stream.py`：查看图像测量与跟踪。
+5. `visual_servo/workflow/placement_servo.py`、`visual_servo/workflow/grasp_only.py` 中的 `align()`：比较两种控制方法。
+6. `common/kinematics/`、`common/motion/` 与 `common/hardware/`：核对运动预检、实际命令及反馈检查。
+7. `visual_servo/workflow/placement_demo.py`、`common/recording/`：确认结束行为与证据保存。
+8. `visual_servo/workflow/runner.py`：单独理解完整任务框架，避免与两条独立入口混淆。

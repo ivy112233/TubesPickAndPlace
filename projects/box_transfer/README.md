@@ -1,6 +1,19 @@
-# 试管盒搬运
+# B 臂 · 试管盒搬运
 
-本子项目面向整盒搬运机械臂，使用独立的 Python 包和环境。
+[工作站首页](../../README.md) · [示教](docs/teaching.md) · [示范采集](docs/demonstrations.md) · [训练](training/README.md) · [ACT 版本索引](docs/act_versions.md)
+
+从仓库根目录执行一次 `cd projects/box_transfer`。先用 `./box-arm --help` 查看可用命令。直接运行 `./box-arm` 会进入设备选择或示教流程。下文标有 `--execute` 的命令会进入实机流程。
+
+| 任务 | 入口 | 说明 |
+| --- | --- | --- |
+| 盒座取盒至交接点 P5 | `./box-arm pick` | [路径与交接](docs/skills.md) |
+| 白桌放盒 | `./box-arm validate` | [放置验证](docs/placement_validation.md) |
+| 白桌取回至 P5 | `./box-arm validate-pick` | [取盒验证](docs/pick_validation.md) |
+| 配对采集 | `./box-arm cycle --panel` | [离线预览与分组采集](docs/box_cycle_50.md) |
+
+[box-arm](box-arm) 的采集和验证子命令使用仓库根目录的 `.venv/`。部分采集模式还会加载 ROS 和本机 Conda 环境。训练环境见[训练说明](training/README.md)。数据集、训练权重和报告按本机路径列出，需单独准备。
+
+## 文件位置
 
 - `src/tube_box_transfer/` 存放设备接口、感知和搬运流程，`scripts/` 存放操作入口。
 - `config/` 存放运行配置，`data/` 存放盒体几何和工位标定。
@@ -9,11 +22,11 @@
 
 ## 示教与任务接口
 
-运行 `python3 scripts/teach_points.py` 打开离线示教与回放窗口。真机连接、坐标和退出行为见 [示教说明](docs/teaching.md)。四个子任务与两条工作流见 [接口说明](docs/skills.md)，采集策略示范见 [示范约定](docs/demonstrations.md)。已接受的标定放在 data/calibration，示教点位放在 data/teaching，策略运行和训练产物按次写入 output。
+[坐标与单位](docs/frames.md)说明基座、工具和相机的关系。运行 `python3 scripts/teach_points.py` 打开离线示教与回放窗口。真机连接、坐标和退出行为见 [示教说明](docs/teaching.md)。四个子任务与两条工作流见 [接口说明](docs/skills.md)，采集策略示范见 [示范约定](docs/demonstrations.md)。已接受的标定放在 data/calibration，示教点位放在 data/teaching，策略运行和训练产物按次写入 output。
 
 ## 基座抓盒
 
-在本目录运行 `./box-arm pick` 预览本次双点示教生成的 P0～P5 轨迹。夹爪空载、到 P0 的关节运动路径和后续直线路径畅通时，用 `./box-arm pick --execute` 执行。取盒脚本通过 pyAgxArm 直连已激活的 can0。到 P0 用 10% MoveJ，到 P1、P2、P4 和公共交接点 P5 按 EAIK 直线路径执行。默认取右侧盒。右侧默认后退 100 mm，左侧用 `./box-arm pick --side left --execute`，默认后退 95 mm。点位定义、夹持反馈与模块交接见 [基座取盒说明](docs/skills.md#固定盒座取盒)。
+在本目录运行 `./box-arm pick` 预览本次双点示教生成的 P0～P5 轨迹。夹爪空载、到 P0 的关节运动路径和后续直线路径畅通时，用 `./box-arm pick --execute` 执行。取盒脚本通过 pyAgxArm 直连已激活的 CAN 接口。运行前按工位配置核对 B 臂对应的接口。到 P0 用 10% MoveJ，到 P1、P2、P4 和公共交接点 P5 按 EAIK 直线路径执行。默认取右侧盒。右侧默认后退 100 mm，左侧用 `./box-arm pick --side left --execute`，默认后退 95 mm。点位定义、夹持反馈与模块交接见 [基座取盒说明](docs/skills.md#固定盒座取盒)。
 
 ## 从 P5 开始专家采集
 
@@ -25,7 +38,7 @@
 
 取盒验证从 B 臂接管后停稳的实际位置直接 MoveJ 到取盒起点，无需匹配预设姿态或先回零。可选的 `./box-arm validate-pick --check-start` 只读预检当前姿态到取盒起点的桌面净空。
 
-新增 [V8-C 第二阶段 XYZ 纠偏对比](output/pick_policies/20261224_pick50/v8c_xyz/README.md)。运行 `./box-arm validate-pick --policy v8c-xyz` 可用录像离线预检。默认策略仍为原版 `v8c`。
+本机的 V8-C 第二阶段 XYZ 纠偏对比（`output/pick_policies/20261224_pick50/v8c_xyz/README.md`）。运行 `./box-arm validate-pick --policy v8c-xyz` 可用录像离线预检。默认策略仍为原版 `v8c`。
 
 [50 组配对采集](docs/box_cycle_50.md#常驻采集面板)使用 `./box-arm cycle --execute` 打开常驻面板，选编号并核对颜色、重量后逐组启动。用 `./box-arm cycle --panel` 离线预览，或 `./box-arm cycle --trial 1` 单独预检。
 
@@ -33,8 +46,12 @@
 
 需要先从盒座取盒并放到白桌，再从白桌取回 P5 时，使用 `./box-arm cycle`。配对和 `cycle --pick-only` 都先从撤手位抬升并移到[统一取盒录制起点](docs/demonstrations.md#统一取盒录制起点)，停稳后录下从前往推盒到持盒抵达 P5 的全过程。详见[配对采集与七点示教](docs/demonstrations.md#配对采集与七点示教)。
 
+## 白桌放盒与模型验证
+
+多阶段 ACT 的训练与切换逻辑见 [V3 子目标实验](docs/multistage_subgoal_transition.md) 和 [V4 训练与复现](docs/multistage_v4_training.md)。这里的版本号属于 B 臂放盒实验。
+
 双相机白桌放盒的 ACT、Diffusion Policy 权重、逐帧目标框核验和离线推理入口见[放置策略训练说明](training/README.md#本机正式-50-条放置训练)。
 
-四种动作表示的八组权重和两处方框的离线回放对照见[八配置实验结果](output/placement_policies/action_matrix/README.md)。
+四种动作表示的八组权重和两处方框的离线回放对照见八配置实验结果（`output/placement_policies/action_matrix/README.md`）。
 
 真机验证从固定盒座抓取至 P5，再用指定 D455 目标框驱动 ACT 或 DP。运行 `./box-arm validate --policy dp --execute` 或将 `dp` 换成 `act`。框选、双相机预览、停止及验证记录见[真机验证说明](docs/placement_validation.md)。

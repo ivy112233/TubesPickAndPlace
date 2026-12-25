@@ -9,6 +9,10 @@
 | [trajectory](trajectory/) | 直线 MoveJ 规划、路点跟踪和速度曲线 | [linear_movej.py](trajectory/linear_movej.py)、[motion_profile.py](trajectory/motion_profile.py) |
 | [diagnostics](diagnostics/) | 结构化错误和终端日志 | [errors.py](diagnostics/errors.py)、[terminal_logging.py](diagnostics/terminal_logging.py) |
 
+## 两个 common 目录如何区分
+
+本目录的导入名为 `common`，由 [A 臂单管分拣](../tube_sorting/README.md) 和 [B 臂整盒搬运](../box_transfer/README.md) 共用。[单管分拣内部的 common](../tube_sorting/common/README.md) 使用 `tube_sorting.common`，负责相机、标定和工位配置。修改共享算法时，请分别检查两个调用方。
+
 ## 使用方式
 
 仓库内的启动脚本已配置导入路径。在仓库根目录自行运行 Python 时，将 `projects/` 加入搜索路径。

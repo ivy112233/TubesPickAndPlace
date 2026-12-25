@@ -1,16 +1,24 @@
 TubesPickAndPlace 工作站入口
 
-各子项目的运行步骤由对应项目维护。当前单管分拣与整盒搬运分别启动。
+从仓库根目录运行。A 臂和 B 臂分别启动。
 
-单管分拣（A 臂）
-  projects/tube_sorting/START_HERE.md
-  包含视觉伺服和 Grid02 两个入口、离线自检、更新权重和实机准备条件。
+A 臂 · 单管分拣
+  视觉伺服模拟界面    ./projects/tube_sorting/scripts/run_visual_servo.sh
+  Grid02 离线界面     ./projects/tube_sorting/scripts/run_ppo.sh
+  PPO 模型自检        ./scripts/python.sh V4 -m ppo model
+  启动与权重更新      projects/tube_sorting/START_HERE.md
 
-整盒搬运（B 臂）
-  projects/box_transfer/README.md
+  Grid02 缺少 A 臂工位参考，目前仅能验证模型推理。
+  V4 是启动参数，实际目录为 projects/tube_sorting/。
 
-跨项目录制
-  scripts/record_real.md
+B 臂 · 整盒搬运
+  查看命令            ./projects/box_transfer/box-arm --help
+  取盒、放盒与采集    projects/box_transfer/README.md
 
-子项目索引见 README.md。根目录预留给工作站集成。
-.maintenance 中的迁移脚本为一次性维护资料，请勿重新执行复制脚本。
+其他工作站工具
+  手动示教与双相机    projects/piperx_teach/README.md
+  Quest 与三路录像    projects/teleop/README.md
+  单次真机任务录制    scripts/record_real.md
+
+上面的命令均不驱动机械臂。真机操作前请阅读对应说明。
+环境、源码位置和本地数据见 README.md。请勿重跑 .maintenance/ 中的一次性迁移脚本。

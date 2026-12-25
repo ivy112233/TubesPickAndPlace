@@ -1,5 +1,7 @@
 # 多阶段任务学习 V3 实验 · 用子目标完成信号切换三个 ACT
 
+[整盒搬运首页](../README.md) · 本页命令默认从 `projects/box_transfer/` 执行。实验权重、数据和报告的路径相对于该目录，需在保存了对应批次的工作站上查看。
+
 2026-12-15。离线实验，未改变 V2 真机入口。学习交接能让接管时的末端位置更接近训练起点。现有数据没有显示动作精度改善，也不能证明盒子到达目标。
 
 ## 方法
@@ -31,7 +33,7 @@
 
 两轮中止真机记录均未误切到 ACT-2。另对 5 条示教分别替换一个观测量进行敏感性检查。B 在模拟一直持盒、调姿时始终张爪两组各 5 条中均未触发对应交接。A 在始终张爪时 5 条均误切到推盒。给全段 X 反馈加 35 mm，A 和 B 均在 5 条中全部交接。这种输入修改未模拟真实物体运动。切换模块没有验证盒子横向对齐，也无法纠正 ACT-1 的搬运误差。下一组实验应把真实盒心相对目标的偏差单独用于评估，采集错放、未退出和未接触样本，同时单独检验 ACT-1 的定位能力。
 
-[A 切换记录](../output/placement_policies/20261215_multistage_v3_transition/handoffs.json) · [B 切换记录](../output/placement_policies/20261215_multistage_v3_transition_aug/handoffs.json) · [B 输入扰动](../output/placement_policies/20261215_multistage_v3_transition_aug/counterfactual.json) · [B 动作回放](../output/placement_policies/20261215_multistage_v3_transition_aug/act_replay.json) · [B 权重](../output/placement_policies/20261215_multistage_v3_transition_aug/transition.pt)
+A 切换记录（`output/placement_policies/20261215_multistage_v3_transition/handoffs.json`） · B 切换记录（`output/placement_policies/20261215_multistage_v3_transition_aug/handoffs.json`） · B 输入扰动（`output/placement_policies/20261215_multistage_v3_transition_aug/counterfactual.json`） · B 动作回放（`output/placement_policies/20261215_multistage_v3_transition_aug/act_replay.json`） · B 权重（`output/placement_policies/20261215_multistage_v3_transition_aug/transition.pt`）
 
 ## 复现
 
@@ -54,4 +56,4 @@ done
 
 最后一条使用已保存的 B 权重和第 1 条示教的双相机、关节反馈，逐拍运行切换头、V2 控制程序、CUDA 动作推理、逆解和限位检查。未连接 CAN。离线推理使用宽松的计算截止时间，未测采集和总线时延。
 
-[逐拍控制回放](../output/placement_policies/20261215_multistage_v3_transition_aug/replay.json)共 1,337 拍。第 658、1,033 拍切换后，动作块队列分别只保留来源 658、1,033，第 1,336 拍结束时为空。未预热切换模块的一次回放单拍最高 76.35 ms，超过 30 Hz 周期。用起始观测预热两种子目标后重复回放，单拍中位数 10.54 ms、P95 为 12.43 ms、最高 17.42 ms。这两次测量不构成实时保证。
+逐拍控制回放（`output/placement_policies/20261215_multistage_v3_transition_aug/replay.json`）共 1,337 拍。第 658、1,033 拍切换后，动作块队列分别只保留来源 658、1,033，第 1,336 拍结束时为空。未预热切换模块的一次回放单拍最高 76.35 ms，超过 30 Hz 周期。用起始观测预热两种子目标后重复回放，单拍中位数 10.54 ms、P95 为 12.43 ms、最高 17.42 ms。这两次测量不构成实时保证。

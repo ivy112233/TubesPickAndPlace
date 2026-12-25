@@ -14,6 +14,17 @@
 | `inventory/`、`pressing/`、`recording/` | 库存、按压和运行证据 | 对应的 `tube_sorting.common` 子包 |
 | `rack_canvas.py` | 两个 GUI 共用的孔位绘制和点击映射 | `tube_sorting.common.rack_canvas` |
 
+## 导入示例
+
+从 `projects/tube_sorting/` 运行 `../../scripts/python.sh V4` 后，可分别导入单管工位配置和跨项目几何运算。
+
+```python
+from tube_sorting.common.workflow.config import Config
+from common.geometry import from_pose
+```
+
+[标定记录读取器](calibration/camera/records.py) 会把旧记录中指向 `TubesPickAndPlace/V4/` 的绝对路径解析到当前项目，再按原哈希核对内容。无需创建同名文件夹或改写原始记录。
+
 ## 维护约定
 
 按实际目录导入模块。新增代码直接放在本目录或 [visual_servo](../visual_servo/README.md) 下。运行 `ppo/test_entrypoints.py` 检查源码清单是否覆盖新增文件。

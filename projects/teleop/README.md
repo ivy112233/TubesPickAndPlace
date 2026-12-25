@@ -2,15 +2,19 @@
 
 右手柄 **A** 开始遥操和三路录像，**B** 停止遥操并保存视频。**默认在按 B 后约 0.5 秒请求机械臂回零**，操作前确认回零路径畅通。三台相机默认录制 640×480、30 FPS 的 H.264 MP4。
 
+[工作站首页](../../README.md) · [Quest 首次部署](README_official_zh_CN.md) · [策略桥接](src/piper_policy_bridge/README.md)
+
+以下步骤适用于已构建的 ROS 2 Humble 工作站。首次部署需先安装依赖并在 `projects/teleop/` 下构建工作区，生成 `install/setup.bash`。本机使用 Miniforge 的 `vt` 环境，其他机器按实际安装路径调整。
+
 ## 1. 准备设备和终端
 
-给 Piper X 上电，接好 CAN、Quest USB 数据线和三台相机。退出占用机械臂或相机的 V4 程序，确认急停可用，工具与当前配置一致（TCP 偏移 132.5 mm，夹爪最大开度 90 mm）。在新 Bash 终端依次执行，后续步骤沿用同一终端。
+给 Piper X 上电，接好 CAN、Quest USB 数据线和三台相机。退出占用机械臂或相机的分拣、搬运、示教和录制程序，确认急停可用，工具与当前配置一致（TCP 偏移 132.5 mm，夹爪最大开度 90 mm）。在新 Bash 终端依次执行，后续步骤沿用同一终端。
 
 ```bash
-cd /home/danny/TubesPickAndPlace/projects/teleop
+cd projects/teleop  # 从仓库根目录进入 ROS 工作区
 source /opt/ros/humble/setup.bash
 source install/setup.bash
-source /home/danny/miniforge3/etc/profile.d/conda.sh
+source "$HOME/miniforge3/etc/profile.d/conda.sh"
 conda activate vt
 
 ros2 run oculus_reader check_quest_usb.sh
@@ -63,4 +67,4 @@ ros2 launch oculus_reader teleop_single_piper_usb_realsense_record.launch.py \
 
 ## 搬运盒子任务采集
 
-P4 持盒交接、关节与 TCP 反馈及按任务选择相机的入口是 `projects/box_transfer/box-arm collect place_on_table`。该任务使用腕部 D435-1 与全局 D455，B 结束本条示范。操作步骤和每个数据文件的含义见[盒子任务采集说明](../box_transfer/docs/demonstrations.md)。
+从仓库根目录启动 P5 持盒交接与任务采集的入口是 `projects/box_transfer/box-arm collect place_on_table`。该任务使用腕部 D435-1 与全局 D455，B 结束本条示范。操作步骤和每个数据文件的含义见[盒子任务采集说明](../box_transfer/docs/demonstrations.md)。

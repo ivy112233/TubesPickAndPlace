@@ -1,5 +1,7 @@
 # 抓取/放置共用GUI的对准视差示教
 
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。
+
 统一入口仍为 `scripts/calibration/teach_placement_parallax.py`，增加 `--mode placement|grasp`；不传参数默认placement，原放置动作顺序保持。所有高度是基座系法兰Z，SDK TCP偏移为零；物理TCP补偿仍为113mm。
 
 ## 抓取示教
@@ -7,8 +9,7 @@
 以下命令会实际使能并移动 Piper X/v189（can0）。关闭其他控制/相机程序，确认腕部D435序列号801212071416、工作区和急停。
 
 ```bash
-cd /home/danny/Piper_Project/Project_No_Calibration/Test2_Wrist_Only/V4
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/calibration/teach_placement_parallax.py K10 \
+../../scripts/python.sh V4 scripts/calibration/teach_placement_parallax.py K10 \
   --mode grasp --step-mm 0.5
 ```
 
@@ -26,7 +27,7 @@ R重新取景；冻结时不允许点动，需R后继续。冻结后保存检查
 ## 放置示教
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/calibration/teach_placement_parallax.py H2 \
+../../scripts/python.sh V4 scripts/calibration/teach_placement_parallax.py H2 \
   --mode placement --step-mm 0.5
 ```
 

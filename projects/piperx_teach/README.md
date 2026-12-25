@@ -1,9 +1,13 @@
-# 师妹机 · PiPER-X 手动示教和双相机采集
+# PiPER-X 手动示教和双相机采集
 
-在师妹机的终端里运行。已经配好独立的 Python 3.10 环境。先看设备，再决定是否需要辅助拖动。
+[工作站首页](../../README.md) · [A 臂单管分拣](../tube_sorting/README.md) · [B 臂整盒搬运](../box_transfer/README.md)
+
+本项目使用独立的 Python 3.10 环境 `projects/piperx_teach/.venv/`。原工作站已配置。新机器还需要 [deps.sha256](deps.sha256) 所列的本地离线依赖包，Git 仓库不含 `wheelhouse/` 和 `vendor/`。启动脚本在环境缺失或校验失败时会调用 [setup.sh](setup.sh)。
+
+在仓库根目录打开终端，先查看设备，再做离线演示。
 
 ```bash
-cd /home/danny/TubesPickAndPlace/projects/piperx_teach
+cd projects/piperx_teach
 ./run.sh --status
 ./run.sh A --demo
 ```

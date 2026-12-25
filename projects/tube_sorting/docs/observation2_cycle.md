@@ -1,9 +1,11 @@
 # 两观察位抓放与视觉对准
 
+[操作指南](../START_HERE.md) · 本页命令从 `projects/tube_sorting/` 执行。标定数据、实验报告和部分诊断工具仅在本机保存，路径相对于该目录。
+
 ## 当前流程（2026-10-26）
 
 完整GUI流程已加入放置前扫码入库。配置、模拟测试、扫码枪焦点要求、数据库与停止方式见
-[README扫码入库说明](../README.md#放置前扫码入库2026-10-26)。启用扫码的完整模式需要GUI提供接收器；
+[扫码入库记录](visual_servo_reference.md#放置前扫码入库2026-10-26)。启用扫码的完整模式需要GUI提供接收器；
 旧命令行 `--full-cycle` 会在连接硬件前拒绝，仅对准等前缀操作不受影响。
 
 GUI默认速度：观察/运输30%，跟踪高位/末段接近/重建回退及恢复前进20%，
@@ -11,7 +13,7 @@ GUI默认速度：观察/运输30%，跟踪高位/末段接近/重建回退及�
 命令行循环的观察/放置接近/运输仍默认10%，跟踪/重建、MoveL和两个XY伺服默认与GUI相同。
 跟踪末段的30mm接近使用MoveJ；其速度独立于GUI运输速度与循环命令行的 `--speed-percent`，
 读取 `grasp_only.yaml` 的高位/接近速度，重建回退读取同文件的 `return_speed_percent`。
-已有实机记录与回退/恢复速度切换见 [跟踪接近速度分析](tracking_approach_speed_20261023.md)。
+已有实机记录与回退/恢复速度切换见 跟踪接近速度分析（`docs/tracking_approach_speed_20261023.md`）。
 
 观察位1保留 `config/run_profile.yaml.survey_seed`，观察位2保存在 `data/grasp_observation_2.json`。旧独立实验的 `grasp_observation_1.json` 保留，不替代全局观察位。
 
@@ -50,7 +52,7 @@ GUI入口为 `./scripts/run_visual_servo.sh --physical`，在窗口中选择盒1
 结果写入 `output/runs/grasp_from_alignment/<时间戳>_box1_<槽位>/`。
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/grasp_from_alignment.py \
+../../scripts/python.sh V4 scripts/grasp_from_alignment.py \
   --aligned-run output/tests/observation2_cycle/20261021_154510_229882_box1_F4_align_only \
   --execute
 ```
@@ -58,8 +60,7 @@ env -u PYTHONPATH ../.venv-tapir/bin/python scripts/grasp_from_alignment.py \
 以下命令会实际移动机械臂。关闭其他控制和相机程序，确认Piper X/v189、can0、腕部D435序列号801212071416、工作区和急停。
 
 ```bash
-cd /home/danny/Piper_Project/Project_No_Calibration/Test2_Wrist_Only/V4
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_observation2_cycle.py K10 \
+../../scripts/python.sh V4 scripts/run_observation2_cycle.py K10 \
   --execute --from-observation-2 --align-only --speed-percent 20
 ```
 
@@ -80,7 +81,7 @@ K10替换为盒1有管槽位；此命令跳过盒2准备，不执行16mm抓取�
 
 伺服保留身份/尺寸/质量门限、实际图像配对、新鲜度和有界最近实测先验：≤2秒、位移≤3mm、旋转≤0.005rad；已删除单独的Z变化≤0.5mm检查。椭圆检测失败、中心偏离身份区域或先验失效时保持退出，不扩大到邻管、也不用旧中心当新测量。
 
-伺服直接复用原 `workflow/grasp_only.py:align` 和 `grasp_servo.py`，共用PD控制器：误差为新实测口沿中心减期望像素，Kp=0.00012m/px、Kd=0.000005m·s/px，轴映射 `ΔX=-c_v, ΔY=-c_u`。每步等待0.8秒静止、采新图和实际反馈，预检路径后发送小步MoveL。30mm开度第一次对准3px、暂停测量并收至13mm后第二次对准3px，分别连续2次确认；最大单步2mm、近目标通常1.2mm，总路径30mm、精阶段另有6mm预算。本次按用户要求更新共用抓取对准函数及抓取配置的授权哈希，放置和硬件文件保持。
+伺服直接复用原 `visual_servo/workflow/grasp_only.py:align` 和 `grasp_servo.py`，共用PD控制器：误差为新实测口沿中心减期望像素，Kp=0.00012m/px、Kd=0.000005m·s/px，轴映射 `ΔX=-c_v, ΔY=-c_u`。每步等待0.8秒静止、采新图和实际反馈，预检路径后发送小步MoveL。30mm开度第一次对准3px、暂停测量并收至13mm后第二次对准3px，分别连续2次确认；最大单步2mm、近目标通常1.2mm，总路径30mm、精阶段另有6mm预算。本次按用户要求更新共用抓取对准函数及抓取配置的授权哈希，放置和硬件文件保持。
 
 ## 接近阶段失效后返回最后稳定帧（当前实现）
 
@@ -114,7 +115,7 @@ K10替换为盒1有管槽位；此命令跳过盒2准备，不执行16mm抓取�
 重新记录观察位2需人工停稳后使用新文件，防止覆盖：
 
 ```bash
-env -u PYTHONPATH ../.venv-tapir/bin/python scripts/run_observation2_cycle.py \
+../../scripts/python.sh V4 scripts/run_observation2_cycle.py \
   --save-observation-2 --observation-2 data/grasp_observation_2_reteach.json
 ```
 

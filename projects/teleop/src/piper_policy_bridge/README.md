@@ -1,9 +1,11 @@
 # piper_policy_bridge
 
+[返回遥操作说明](../../README.md)
+
 ROS Humble 安全桥。LeRobot 推理服务通过本机 ZeroMQ IPC 返回绝对关节目标；本包负责反馈超时、死手心跳、硬限位、50 Hz 单步限幅以及 teleop/policy 仲裁。
 
 ```bash
-cd ~/Piper_Project/QuestArmTeleop
+cd projects/teleop  # 从 TubesPickAndPlace 仓库根目录进入
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install --packages-select piper_policy_bridge
 source install/setup.bash
