@@ -19,13 +19,13 @@ ROOT = Path(__file__).resolve().parents[1]
 TUBE = ROOT / "projects/tube_sorting"
 BOX = ROOT / "projects/box_transfer"
 sys.path[:0] = [str(p) for p in (ROOT / "scripts", ROOT / "pyAgxArm", ROOT / "projects",
-                                 TUBE / "src", TUBE / "scripts", BOX / "src", BOX / "scripts")]
+                                 TUBE / "scripts", BOX / "src", BOX / "scripts")]
 
 from station_capture import Recording, save_json
-from wrist_tube_sorter.hardware import can_binding
-from wrist_tube_sorter.hardware.ownership import DeviceLease
-from wrist_tube_sorter.hardware.slot_approach import shared_wrist
-from wrist_tube_sorter.workflow.config import Config
+from tube_sorting.common.hardware import can_binding
+from tube_sorting.common.hardware.ownership import DeviceLease
+from tube_sorting.common.hardware.slot_approach import shared_wrist
+from tube_sorting.common.workflow.config import Config
 
 
 def arguments(argv=None):
@@ -99,7 +99,7 @@ def verify_binding(task):
 
 def tube_plan(args):
     import run_central_insert
-    from wrist_tube_sorter.workflow.central_batch import PAIRS
+    from tube_sorting.common.workflow.central_batch import PAIRS
 
     source, target = args.slots or PAIRS[0]
     options = ["--from-grasp", source, target, "--base-forward-75mm",

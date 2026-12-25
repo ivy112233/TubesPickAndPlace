@@ -3,14 +3,14 @@
 import queue
 import threading
 
-from ..terminal_logging import get_logger, log_phase
+from tube_sorting.common.terminal_logging import get_logger, log_phase
 
 logger = get_logger(__name__)
 
 
 def load_engine(config):
     """Warm synthetic input without opening a camera or connecting CAN."""
-    from ..grasp.tapir_driver import preload_tapir_tracker
+    from tube_sorting.common.vision.grasp.tapir_driver import preload_tapir_tracker
     shape = (config["camera"]["height"], config["camera"]["width"], 3)
     engine, fps, _ = preload_tapir_tracker(
         config.path(config["tracking"]["checkpoint_path"]), config["tracking"], shape)
@@ -122,7 +122,7 @@ class TapirPreload:
             if owner is not None and owner != self.worker.ident and any(
                     thread.ident == owner and thread.is_alive() for thread in threading.enumerate()):
                 raise RuntimeError("上一视觉线程尚未结束，不能复用TAPIR状态")
-            from ..grasp.service import TapirTracker
+            from tube_sorting.common.vision.grasp.service import TapirTracker
             tracker = TapirTracker(config, engine=self.engine)
             tracker.inference_worker = self
             return tracker

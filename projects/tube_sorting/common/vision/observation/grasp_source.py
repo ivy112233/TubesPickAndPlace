@@ -8,15 +8,15 @@ import numpy as np
 
 from .geometry import RackGeometry
 from .red_occupancy import detect_saved_image
-from ..calibration.handeye import validate_calibration
-from ..calibration.rack_pose import (
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.rack_pose import (
     load_pose_estimate, save_pose_estimate, solve_single_rack_pose, validate_slot_projection_pose,
 )
-from ..calibration.records import camera_signature, checked_reference, file_reference
-from ..calibration.transforms import rigid, transform_points
-from ..recording.storage import atomic_json
-from ..workflow.slot_approach_common import project_observation, target_from_slot
-from ..workflow.types import Frame
+from tube_sorting.common.calibration.camera.records import camera_signature, checked_reference, file_reference
+from tube_sorting.common.calibration.camera.transforms import rigid, transform_points
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.slot_approach_common import project_observation, target_from_slot
+from tube_sorting.common.workflow.types import Frame
 
 
 def require_occupied(occupancy, rack, slot):

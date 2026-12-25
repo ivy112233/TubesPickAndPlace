@@ -12,9 +12,9 @@ from .records import (
     file_reference, load_sample, stationary_pair,
 )
 from .transforms import pose_distance, rigid, transform_points
-from ..observation.inputs import normalize_camera
-from ..observation.service import ArucoLocator
-from ..recording.storage import atomic_json
+from tube_sorting.common.vision.observation.inputs import normalize_camera
+from tube_sorting.common.vision.observation.service import ArucoLocator
+from tube_sorting.common.recording.storage import atomic_json
 
 
 def _marker_model(geometry, required_ids, *, single=False):
@@ -183,7 +183,7 @@ def save_pose_estimate(path, pose, image, camera, geometry):
 def refine_center_pose(image: np.ndarray, camera: dict, geometry: dict, seed: dict, *,
                        fix_marker_center: bool = False) -> dict:
     """Keep marker-only diagnostics separate from the verified visual solution."""
-    from ..observation.rack_refinement import refine_rack_pose
+    from tube_sorting.common.vision.observation.rack_refinement import refine_rack_pose
 
     if fix_marker_center:
         transform, report = refine_rack_pose(image, camera, geometry, seed, fix_marker_center=True)
@@ -285,7 +285,7 @@ def solve_placement_poses(image: np.ndarray, camera: dict, geometry: dict, corne
             decision["rejection_reasons"] = []
             reasons = decision["rejection_reasons"]
         else:
-            from ..observation.rack_refinement import placement_agreement
+            from tube_sorting.common.vision.observation.rack_refinement import placement_agreement
             transforms = [rigid(value[2]["T_camera_rack"]) for value in passed]
             options = {"1": {}, "2": {}} if occupancy is None else occupancy
             try:

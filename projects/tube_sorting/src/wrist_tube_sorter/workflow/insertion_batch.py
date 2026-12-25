@@ -1,1 +1,0 @@
-../../../visual_servo/workflow/insertion_batch.py

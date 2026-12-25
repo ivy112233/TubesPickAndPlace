@@ -12,7 +12,7 @@ import numpy as np
 
 from .center import roi_bounds, roi_size_from_pitch
 from .learning import SCHEMA
-from ..recording.storage import atomic_json
+from tube_sorting.common.recording.storage import atomic_json
 
 
 def build_review_corpus(results, output, *, expected_serial, per_attempt=6,

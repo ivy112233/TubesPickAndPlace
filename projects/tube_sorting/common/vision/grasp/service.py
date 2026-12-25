@@ -7,7 +7,7 @@ import numpy as np
 
 from .stream import CenterStream
 
-from ..workflow.errors import TaskError
+from tube_sorting.common.workflow.errors import TaskError
 
 
 class TapirTracker:

@@ -10,13 +10,13 @@ import sys
 from zoneinfo import ZoneInfo
 
 V4 = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(V4 / "src"))
+sys.path.insert(0, str(V4.parent))
 sys.path.insert(0, str(V4.parents[1] / "pyAgxArm"))
 
-from wrist_tube_sorter.workflow.config import Config
-from wrist_tube_sorter.workflow.insertion_teaching import load_alignment, load_settings, preflight, run
-from wrist_tube_sorter.calibration.records import file_reference
-from wrist_tube_sorter.workflow.types import slot_indices
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.visual_servo.workflow.insertion_teaching import load_alignment, load_settings, preflight, run
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.workflow.types import slot_indices
 
 
 def main(argv=None):
@@ -46,7 +46,7 @@ def main(argv=None):
         if args.torque_condition:
             if args.rounds is not None:
                 raise ValueError("独立力矩采集使用--trials，不与--rounds配对采集混用")
-            from wrist_tube_sorter.workflow.insertion_torque_collection import configure
+            from tube_sorting.visual_servo.workflow.insertion_torque_collection import configure
             configure(options, args.torque_condition, 10 if args.trials is None else args.trials,
                       1 if args.descent_speed_percent is None else args.descent_speed_percent)
         elif args.trials is not None or args.descent_speed_percent is not None:
@@ -60,8 +60,8 @@ def main(argv=None):
                 raise ValueError("--rounds须为正整数且配置需启用batch.enabled")
             options["batch"]["rounds"] = args.rounds
         if args.obstruction_calibration is not None:
-            from wrist_tube_sorter.recording.insertion_calibration import load_profile
-            from wrist_tube_sorter.workflow.insertion_teaching import obstruction_protocol
+            from tube_sorting.common.recording.insertion_calibration import load_profile
+            from tube_sorting.visual_servo.workflow.insertion_teaching import obstruction_protocol
             load_profile(args.obstruction_calibration, obstruction_protocol(config, options))
             options["obstruction_calibration"] = str(args.obstruction_calibration.resolve())
         if args.aligned_pose is not None:

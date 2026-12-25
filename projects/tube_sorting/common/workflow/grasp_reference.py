@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 from .central_heights import SERVO_Z_M
-from ..calibration.records import camera_signature, checked_reference, file_reference
+from tube_sorting.common.calibration.camera.records import camera_signature, checked_reference, file_reference
 from ..recording.paths import output_directory
 from ..recording.storage import atomic_json, json_value
 
@@ -32,7 +32,7 @@ def grasp_context(config=None) -> dict:
 
 def load_grasp_reference(config, settings: dict, center_path: Path | None = None) -> dict:
     """Prefer a verified teaching record; otherwise use the explicitly reused center."""
-    from ..calibration.pixel_reference import load_center
+    from tube_sorting.common.calibration.camera.pixel_reference import load_center
     context = grasp_context(config)
     if abs(settings.get("target_flange_z_m", GRASP_FLANGE_Z_M) - context["flange_z_m"]) > 1e-9:
         raise ValueError(f"Grasp reference requires flange Z={context['flange_z_m']:g}m")
@@ -75,7 +75,7 @@ def load_grasp_reference(config, settings: dict, center_path: Path | None = None
             # Reuse the operator-confirmed physical alignment, measuring the
             # new feature on that EXACT immutable image. Never overwrite the
             # old teaching profile or use a current, unaligned camera frame.
-            from ..grasp.inner_rim import METHOD, InnerRimCenter
+            from tube_sorting.common.vision.grasp.inner_rim import METHOD, InnerRimCenter
             from .types import Frame
             if method != METHOD:
                 raise ValueError("Unknown grasp mouth detector method")

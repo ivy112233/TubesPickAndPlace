@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .obstruction_monitor import KEYS, ObstructionMonitor
 from .storage import fingerprint
-from ..calibration.records import file_reference
+from tube_sorting.common.calibration.camera.records import file_reference
 
 
 def replay(rows, config, thresholds):
@@ -64,7 +64,7 @@ def calibrate(sessions):
                         or label not in ("normal", "blocked")):
                     raise ValueError("not a completed human-confirmed trial")
                 candidate = meta.get("obstruction_protocol")
-                from ..transport.insertion_movej import DEFAULTS
+                from tube_sorting.common.motion.insertion_movej import DEFAULTS
                 if (not candidate or candidate.get("method") != DEFAULTS["method"]
                         or meta.get("descent_execution_method") != candidate["method"]):
                     raise ValueError("old/unknown motion method; MoveJ data required")

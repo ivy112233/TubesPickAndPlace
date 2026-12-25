@@ -8,8 +8,8 @@ from . import dry
 from . import grid_adapter as ga
 from .grid_adapter import require, encode, distance
 from .control import LOCAL_SPEED
-from wrist_tube_sorter.hardware.grasp_only import GraspDevices
-from wrist_tube_sorter.hardware.piper_driver import _feedback_stamp, _message_values
+from tube_sorting.common.hardware.grasp_only import GraspDevices
+from tube_sorting.common.hardware.piper_driver import _feedback_stamp, _message_values
 
 
 class PickDevices(dry.DryDevices, GraspDevices):

@@ -69,7 +69,7 @@ from .failure_context import DEFAULT_FAILURE_CONTEXT_SECONDS, FailureContextReco
 
 from .tracking_worker import MotionTrackingSession, TrackingReanchorRequired, TrackingResult, on_tracking_thread, tracking_worker
 
-from wrist_tube_sorter.terminal_logging import log_legacy_message as print
+from tube_sorting.common.terminal_logging import log_legacy_message as print
 
 WRIST_PREVIEW_WINDOW = "D435 Wrist Camera"
 

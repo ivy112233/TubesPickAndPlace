@@ -1,1 +1,0 @@
-../../../visual_servo/workflow/grasp_v16.py

@@ -13,7 +13,7 @@ from typing import Callable, Iterator
 
 import numpy as np
 
-from wrist_tube_sorter.terminal_logging import log_legacy_message as print
+from tube_sorting.common.terminal_logging import log_legacy_message as print
 
 class ExecutionCancelled(RuntimeError):
     """Raised after an operator requests that an active operation stop."""

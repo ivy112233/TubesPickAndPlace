@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..workflow.errors import TaskError
+from tube_sorting.common.workflow.errors import TaskError
 
 
 class CenterStream:

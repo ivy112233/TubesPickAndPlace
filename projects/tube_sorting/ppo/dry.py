@@ -12,12 +12,12 @@ import numpy as np
 from .grid_adapter import (ROOT, HAND_EYE, LOCAL_SPEED, distance, read, require, H, wrap, guard_pose,
                           save, verify_start, digest)
 from .weights import identity
-from wrist_tube_sorter import source_files
+from tube_sorting.common.source_tree import source_files
 from .station import Rig, binding
-from wrist_tube_sorter.hardware.slot_approach import SlotApproachDevices
+from tube_sorting.common.hardware.slot_approach import SlotApproachDevices
 from . import observation
-from wrist_tube_sorter.hardware.piper import PiperAdapter
-from wrist_tube_sorter.hardware.slot_approach import (camera_contract, color_intrinsics,
+from tube_sorting.common.hardware.piper import PiperAdapter
+from tube_sorting.common.hardware.slot_approach import (camera_contract, color_intrinsics,
                                                     validate_calibration)
 
 
@@ -79,7 +79,7 @@ def unchanged(initial, current, *, check_width: bool = True) -> None:
 def versions():
     result = {p.name: digest(p) for p in sorted(ROOT.glob("*.py"))
               if not p.name.startswith("test_") and p.name != "conftest.py"}
-    station = {str(p.relative_to(ROOT.parent / "src/wrist_tube_sorter")): digest(p)
+    station = {str(p.relative_to(ROOT.parent)): digest(p)
                for p in source_files()}
     result["station"] = hashlib.sha256(json.dumps(station, sort_keys=True).encode()).hexdigest()
     for name, directory, patterns in (

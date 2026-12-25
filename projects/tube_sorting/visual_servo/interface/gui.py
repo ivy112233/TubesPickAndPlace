@@ -7,11 +7,11 @@ import threading
 import tkinter as tk
 from tkinter import ttk, filedialog
 
-from ..workflow.config import Config
-from ..workflow.types import TaskRequest
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.common.workflow.types import TaskRequest
 from ..slot_teaching.service import SlotStore
 from ..slot_teaching.session import TeachingSession
-from ..recording.storage import dumps
+from tube_sorting.common.recording.storage import dumps
 
 
 class Application:
@@ -159,15 +159,15 @@ class Application:
     def prepare(self):
         backend, slot = self.backend.get(), self.target.get()
         def action():
-            from ..pressing.service import load_profile
-            from ..transport.preparation import prepare_route
+            from tube_sorting.common.pressing.service import load_profile
+            from tube_sorting.common.motion.preparation import prepare_route
             if backend == "physical":
-                from ..transport.model import PiperModel
+                from tube_sorting.common.kinematics.model import PiperModel
                 model = PiperModel(self.config)
                 path = self.config["teaching"]["records_path"]
             else:
                 from .cli import simulation_config
-                from ..hardware.simulation import SimulatedHardware
+                from tube_sorting.common.hardware.simulation import SimulatedHardware
                 config = simulation_config(self.config)
                 model = SimulatedHardware(config)
                 path = "data/simulation/slot_teaching.json"
@@ -180,8 +180,8 @@ class Application:
 
     def show_routes(self):
         from .cli import simulation_config
-        from ..transport.service import RouteStore
-        from ..pressing.service import load_profile
+        from tube_sorting.common.motion.service import RouteStore
+        from tube_sorting.common.pressing.service import load_profile
         config = self.config if self.backend.get() == "physical" else simulation_config(self.config)
         try:
             path = config.path(config["teaching"]["records_path"])
@@ -278,7 +278,7 @@ class Application:
 def _ppo_gui():
     # Console entry points may be invoked from outside the project checkout.
     import sys
-    from ..workflow.config import DEFAULT_ROOT
+    from tube_sorting.common.workflow.config import DEFAULT_ROOT
 
     if str(DEFAULT_ROOT) not in sys.path:
         sys.path.insert(0, str(DEFAULT_ROOT))

@@ -16,7 +16,7 @@ from .models import DestinationSlotObservation, GridObservation, LocalTubeObserv
 
 from .adaptive_learning import SlotOccupancyLearner
 
-from wrist_tube_sorter.terminal_logging import log_legacy_message as print
+from tube_sorting.common.terminal_logging import log_legacy_message as print
 
 ROW_LABELS = "ABCDEFGHJK"
 

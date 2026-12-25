@@ -6,7 +6,7 @@ import subprocess
 
 import yaml
 
-ADAPTERS = Path(__file__).parents[3].resolve() / "config/can_adapters.yaml"
+ADAPTERS = Path(__file__).resolve().parents[2] / "config/can_adapters.yaml"
 NET = Path("/sys/class/net")
 
 

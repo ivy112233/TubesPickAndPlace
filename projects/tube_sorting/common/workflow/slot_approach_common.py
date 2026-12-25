@@ -10,22 +10,22 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 import yaml
 
-from ..calibration.handeye import validate_calibration
-from ..calibration.records import (
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.records import (
     BASE_FRAME, CAMERA_FRAME, END_FRAME, camera_signature, checked_reference,
     file_reference,
 )
-from ..calibration.rack_pose import (
+from tube_sorting.common.calibration.camera.rack_pose import (
     detect_rack_pose, load_observation, rack_model, save_pose_estimate, solve_single_rack_pose,
 )
-from ..calibration.transforms import from_pose, rigid, transform_points
-from ..observation.empty_slots import locate_empty_slots
-from ..observation.projection_export import export_projections
-from ..observation.red_occupancy import RedOccupancyOptions, detect_saved_image
-from ..observation.saved_pose import load_saved_observation_pose
+from tube_sorting.common.calibration.camera.transforms import from_pose, rigid, transform_points
+from tube_sorting.common.vision.observation.empty_slots import locate_empty_slots
+from tube_sorting.common.vision.observation.projection_export import export_projections
+from tube_sorting.common.vision.observation.red_occupancy import RedOccupancyOptions, detect_saved_image
+from tube_sorting.common.vision.observation.saved_pose import load_saved_observation_pose
 from ..recording.storage import atomic_json, json_value
-from ..transport.model import PiperModel
-from ..transport.service import Transport
+from tube_sorting.common.kinematics.model import PiperModel
+from tube_sorting.common.motion.service import Transport
 from .config import Config
 from .types import RobotSnapshot, finite_vector, slot_indices
 
@@ -120,9 +120,9 @@ def target_from_slot(slot_xyz, settings):
 
 def project_center_marker(config, settings, observation, output, *, target_slot=None):
     """Project both planes from the central marker in a saved stationary wrist frame."""
-    from ..calibration.marker import detect_marker_corners, rack_marker
-    from ..calibration.rack_pose import UnresolvedPlacementPose, solve_placement_poses
-    from .grasp_observation_test import load_pair, verify_observation
+    from tube_sorting.common.calibration.camera.marker import detect_marker_corners, rack_marker
+    from tube_sorting.common.calibration.camera.rack_pose import UnresolvedPlacementPose, solve_placement_poses
+    from tube_sorting.visual_servo.workflow.grasp_observation_test import load_pair, verify_observation
 
     frame, image, camera, image_path, camera_path = load_pair(config, observation / "frame.json")
     if "observation_position" in settings:
@@ -274,7 +274,7 @@ def perception(config, settings, observation, output, slot):
                   localization=file_reference(output / "localization" / "box2_empty_slots.json"))
     atomic_json(output / "target_pose.json", target)
     if paired.exists():
-        from ..observation.target_projection import target_prior
+        from tube_sorting.common.vision.observation.target_projection import target_prior
         atomic_json(output / "target_prior.json", target_prior(
             output / "localization" / "box2_empty_slots.json"))
     return {"occupancy": summaries, "target": target, "pose_record": record,

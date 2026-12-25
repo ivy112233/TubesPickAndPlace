@@ -1,6 +1,6 @@
 """Use the recorded slot axis, without importing any visual servo module."""
 
-from ..workflow.types import finite_vector
+from tube_sorting.common.workflow.types import finite_vector
 
 
 class Placement:

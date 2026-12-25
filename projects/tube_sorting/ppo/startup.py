@@ -12,8 +12,8 @@ from .telemetry import StreamLog
 from . import dry as legacy
 from . import observation as obs
 from .station import binding
-from wrist_tube_sorter.hardware.piper_driver import _feedback_stamp, _message_values
-from wrist_tube_sorter.recording.central_pick import CONTACT_MIN_N
+from tube_sorting.common.hardware.piper_driver import _feedback_stamp, _message_values
+from tube_sorting.common.recording.central_pick import CONTACT_MIN_N
 
 
 def _tip(pose, profile):

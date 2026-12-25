@@ -6,12 +6,12 @@ import json
 from pathlib import Path
 import threading
 
-from ..calibration.records import file_reference
-from ..hardware.ownership import DeviceLease
-from ..recording.storage import atomic_json
-from .config import DEFAULT_ROOT
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.hardware.ownership import DeviceLease
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.config import DEFAULT_ROOT
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -23,7 +23,7 @@ def make_arguments(slot: str, path: Path, *, observe_only: bool = False,
                    align_only: bool = False, show: bool = True,
                    speed_percent: int | None = None) -> argparse.Namespace:
     """Map the V4 operator syntax to disabled-placement V1.6 arguments."""
-    from ..grasp.v16 import grasp_interpolated
+    from tube_sorting.common.vision.grasp.v16 import grasp_interpolated
 
     defaults = Path(grasp_interpolated.__file__).with_name("argument_defaults.json")
     values = json.loads(defaults.read_text())
@@ -44,9 +44,9 @@ def run(config, slot: str, output: Path, *, settings_path: Path = DEFAULT_SETTIN
         observe_only: bool = False, align_only: bool = False, show: bool = True,
         speed_percent: int | None = None) -> dict:
     """Own one device lease; freeze legacy inputs and preserve hold-only exits."""
-    from ..grasp.v16 import grasp_interpolated as legacy
-    from ..grasp.v16.configuration import load_config
-    from ..grasp.v16.execution_hooks import ExecutionHooks, installed_execution_hooks
+    from tube_sorting.common.vision.grasp.v16 import grasp_interpolated as legacy
+    from tube_sorting.common.vision.grasp.v16.configuration import load_config
+    from tube_sorting.common.vision.grasp.v16.execution_hooks import ExecutionHooks, installed_execution_hooks
 
     if observe_only and align_only:
         raise ValueError("Observation and alignment modes are mutually exclusive")

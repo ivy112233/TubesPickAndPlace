@@ -6,16 +6,16 @@ import time
 
 import numpy as np
 
-from ..calibration.records import file_reference
-from ..calibration.transforms import from_pose, pose_distance, transform_points
-from ..recording.storage import atomic_json, json_value
-from ..transport.service import Transport
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance, transform_points
+from tube_sorting.common.recording.storage import atomic_json, json_value
+from tube_sorting.common.motion.service import Transport
 from .placement_teaching import XYTeaching
-from .slot_approach_common import plan_approach
-from .servo_settings import validate_demo
-from .types import finite_vector
+from tube_sorting.common.workflow.slot_approach_common import plan_approach
+from tube_sorting.common.workflow.servo_settings import validate_demo
+from tube_sorting.common.workflow.types import finite_vector
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 

@@ -5,13 +5,13 @@ import json
 import cv2
 import numpy as np
 
-from ..calibration.records import checked_reference, file_reference
-from ..calibration.transforms import rigid
-from ..recording.storage import atomic_json, json_value
-from .central_heights import ALIGN_Z_M, XY_ALIGN_Z_M
-from .central_auto import check_vertical_z
-from .loaded_alignment import _rims, _view
-from .types import finite_vector
+from tube_sorting.common.calibration.camera.records import checked_reference, file_reference
+from tube_sorting.common.calibration.camera.transforms import rigid
+from tube_sorting.common.recording.storage import atomic_json, json_value
+from tube_sorting.common.workflow.central_heights import ALIGN_Z_M, XY_ALIGN_Z_M
+from tube_sorting.common.workflow.central_auto import check_vertical_z
+from tube_sorting.common.workflow.loaded_alignment import _rims, _view
+from tube_sorting.common.workflow.types import finite_vector
 
 # Reflections move inside the shaft. Fit the two outer transitions together.
 # Same mount on 20261215, stable E4 transfer 200956. The reference is an

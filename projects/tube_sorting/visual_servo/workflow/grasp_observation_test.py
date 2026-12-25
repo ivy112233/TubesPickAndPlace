@@ -10,22 +10,22 @@ from zoneinfo import ZoneInfo
 import cv2
 import numpy as np
 
-from ..calibration.handeye import validate_calibration
-from ..calibration.rack_pose import save_pose_estimate, solve_single_rack_pose
-from ..calibration.records import camera_signature, checked_reference, file_reference, stationary_pair
-from ..calibration.transforms import from_pose, pose_distance, rigid, transform_points
-from ..hardware.handeye_capture import read_feedback
-from ..observation.geometry import RackGeometry
-from ..observation.inputs import normalize_camera
-from ..observation.service import ArucoLocator
-from ..observation.source_reprojection import project_source
-from ..observation.target_projection import FRAMES
-from ..recording.storage import atomic_json
-from .config import Config
-from .slot_approach_common import camera_contract, plan_approach, replay_start, target_from_slot
-from .types import finite_vector, slot_indices
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.rack_pose import save_pose_estimate, solve_single_rack_pose
+from tube_sorting.common.calibration.camera.records import camera_signature, checked_reference, file_reference, stationary_pair
+from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance, rigid, transform_points
+from tube_sorting.common.hardware.handeye_capture import read_feedback
+from tube_sorting.common.vision.observation.geometry import RackGeometry
+from tube_sorting.common.vision.observation.inputs import normalize_camera
+from tube_sorting.common.vision.observation.service import ArucoLocator
+from tube_sorting.common.vision.observation.source_reprojection import project_source
+from tube_sorting.common.vision.observation.target_projection import FRAMES
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.common.workflow.slot_approach_common import camera_contract, plan_approach, replay_start, target_from_slot
+from tube_sorting.common.workflow.types import finite_vector, slot_indices
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -39,8 +39,8 @@ def capture_observation_pose(
     config: Config, destination: Path, *, timeout_s: float = 8., observation_index: int = 1,
 ) -> dict:
     """Save current stationary feedback without enabling or commanding hardware."""
-    from ..hardware.ownership import DeviceLease
-    from ..hardware.piper_driver import PiperHardware
+    from tube_sorting.common.hardware.ownership import DeviceLease
+    from tube_sorting.common.hardware.piper_driver import PiperHardware
 
     if type(observation_index) is not int or observation_index not in (1, 2):
         raise ValueError("Observation index must be 1 or 2")
@@ -96,7 +96,7 @@ def capture_observation_pose(
                 validate_observation_pose(config, record, observation_index=observation_index)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 # Exclusive creation: never silently replace a taught observation.
-                from ..recording.storage import dumps
+                from tube_sorting.common.recording.storage import dumps
                 with destination.open("x") as stream:
                     stream.write(dumps(record) + "\n")
                 return record
@@ -220,7 +220,7 @@ def localize_tube_top(
     calibration = json.loads(calibration_path.read_text())
     flange_camera = validate_calibration(calibration, camera_contract(config, camera), require_same_target=False)
     if central:
-        from ..calibration.marker import detect_marker_corners, rack_marker
+        from tube_sorting.common.calibration.camera.marker import detect_marker_corners, rack_marker
         marker, _ = rack_marker(rack.data, 4)
         roi = settings["center_marker_roi"]
         if roi is None:
@@ -237,7 +237,7 @@ def localize_tube_top(
     pose_path = output / ("central_id4_pnp.json" if central else "left_id4_pnp.json")
     save_pose_estimate(pose_path, pose, image_path, camera_path, geometry_path)
     if central and settings.get("refine_rack"):
-        from ..calibration.rack_pose import refine_center_pose
+        from tube_sorting.common.calibration.camera.rack_pose import refine_center_pose
         pose = refine_center_pose(image, camera, geometry, pose)
         report = pose["refinement"]
         atomic_json(output / "refinement.json", report)
@@ -312,7 +312,7 @@ def run(
 ) -> dict:
     """Move to the saved observation, approach, then save actual-pose projection."""
     from contextlib import nullcontext
-    from ..recording.storage import json_value
+    from tube_sorting.common.recording.storage import json_value
 
     slot_indices(slot)
     output = Path(output).resolve()
@@ -340,7 +340,7 @@ def run(
         report["handeye"] = file_reference(calibration_path)
         if replay_frames is None:
             if devices_factory is None:
-                from ..hardware.grasp_only import GraspDevices
+                from tube_sorting.common.hardware.grasp_only import GraspDevices
                 devices_factory = GraspDevices
             devices = devices_factory(config, settings)
             report["hardware_operated"] = True
@@ -377,7 +377,7 @@ def run(
                 latest = devices.verify_pose(current.tcp_pose, settings["gripper_width_m"])
                 if np.max(np.abs(latest.joint_rad - current.joint_rad)) > config["arm"]["joint_tolerance_rad"]:
                     raise ValueError("Arm moved after coarse path planning")
-                from ..transport.service import Transport
+                from tube_sorting.common.motion.service import Transport
                 transport = Transport(devices.arm, config)
                 for segment in plan["segments"]:
                     devices.check()

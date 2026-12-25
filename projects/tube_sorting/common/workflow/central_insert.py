@@ -10,14 +10,14 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..calibration.records import checked_reference, file_reference
+from tube_sorting.common.calibration.camera.records import checked_reference, file_reference
 from ..recording.central_pick import (CONTACT_INTERVAL_S, CONTACT_MIN_N, CONTACT_SAMPLES,
                                       CentralPickEvidence)
 from ..recording.motor_telemetry import InsertionTelemetry
 from ..recording.storage import atomic_json
-from ..transport.kinematics import rotation_error_rad, vertical_pose, vertical_tilt_rad
-from ..transport.model import PiperModel
-from ..transport.service import Transport
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad, vertical_pose, vertical_tilt_rad
+from tube_sorting.common.kinematics.model import PiperModel
+from tube_sorting.common.motion.service import Transport
 from .central_auto import (OPEN_WIDTH_M, RELEASE_WIDTH_M, RELEASE_Z_M, VERTICAL_Z_TOL_M,
                            check_station, check_width, insertion_speeds)
 from .central_heights import ALIGN_Z_M, BASE_RISE_MM, GRIP_Z_MM, SERVO_Z_M
@@ -151,7 +151,7 @@ def load_upright(config, root: Path, *, automatic: dict | None = None) -> tuple[
             raise ValueError("持管视觉对中未通过，不插管")
         checked_reference(review["measurement"], root)
         if automatic.get("tube_slot"):
-            from .tube_slot import restore_target
+            from tube_sorting.visual_servo.workflow.tube_slot import restore_target
             xy = restore_target(record, root, dest, automatic, ALIGN_XY_TOL_M)
             dest["physical_tcp_xyz_m"][:2] = xy.tolist()
     pick = json.loads(source.read_text())["settings"]

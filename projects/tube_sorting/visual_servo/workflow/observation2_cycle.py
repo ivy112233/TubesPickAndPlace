@@ -8,25 +8,25 @@ from typing import Any, Callable
 
 import numpy as np
 
-from ..calibration.records import file_reference
-from ..grasp.approach import plan_approach as plan_grasp_approach
-from ..grasp.observation2_reseed import MouthReseedRecovery, ReseedOnlyControl, projected_hint
-from ..grasp.inner_rim import InnerRimCenter as RimCenter
-from ..grasp.rim_stream import RimStream, prediction_center
-from ..observation.source_reprojection import project_source
-from ..recording.storage import atomic_json, json_value
-from ..recording.placement import record_placement, recording_options, placement_phase
-from ..transport.service import Transport
-from . import slot_approach_common as destination
-from .errors import ExecutionCancelled, TaskError, failure_dict
-from .config import Config
-from .cycle_settings import load_settings
-from .barcode_scan import ScanInbox, scan_and_register, scan_options
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.vision.grasp.approach import plan_approach as plan_grasp_approach
+from tube_sorting.common.vision.grasp.observation2_reseed import MouthReseedRecovery, ReseedOnlyControl, projected_hint
+from tube_sorting.common.vision.grasp.inner_rim import InnerRimCenter as RimCenter
+from tube_sorting.common.vision.grasp.rim_stream import RimStream, prediction_center
+from tube_sorting.common.vision.observation.source_reprojection import project_source
+from tube_sorting.common.recording.storage import atomic_json, json_value
+from tube_sorting.common.recording.placement import record_placement, recording_options, placement_phase
+from tube_sorting.common.motion.service import Transport
+from tube_sorting.common.workflow import slot_approach_common as destination
+from tube_sorting.common.workflow.errors import ExecutionCancelled, TaskError, failure_dict
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.common.workflow.cycle_settings import load_settings
+from tube_sorting.common.workflow.barcode_scan import ScanInbox, scan_and_register, scan_options
 from .grasp_observation_test import load_pair, localize_tube_top, validate_observation_pose, verify_observation
 from .grasp_only import GraspEvidence, align, plan_pick
-from .types import finite_vector, slot_indices
+from tube_sorting.common.workflow.types import finite_vector, slot_indices
 
-from wrist_tube_sorter.terminal_logging import get_logger, log_phase
+from tube_sorting.common.terminal_logging import get_logger, log_phase
 
 logger = get_logger(__name__)
 
@@ -50,7 +50,7 @@ def move_to_observation(config: Config, settings: dict, devices: Any, saved: dic
 
 def plan_destination_approach(config: Config, current, target) -> dict:
     """One empty-jaw MoveJ from observation 1 directly to the coarse endpoint."""
-    from ..transport.model import PiperModel
+    from tube_sorting.common.kinematics.model import PiperModel
     planner = Transport(PiperModel(config), config)
     goal = finite_vector(target["target_flange_pose_m_rad"], 6, "destination coarse endpoint")
     poses, joints = planner.ik.path(current.tcp_pose, goal, current.joint_rad)
@@ -68,7 +68,7 @@ def plan_destination_approach(config: Config, current, target) -> dict:
 def prepare_destination(config: Config, settings: dict, devices: Any, slot: str, output: Path, *,
                         random_source: str | None = None) -> dict:
     """Save box-2 visual alignment without invoking the manual loading demonstration."""
-    from ..hardware.slot_approach import SlotApproachDevices
+    from tube_sorting.common.hardware.slot_approach import SlotApproachDevices
     from .placement_demo import save_aligned_pose
     from .placement_servo import load_reference, run_servo
 
@@ -166,10 +166,10 @@ def plan_loaded_transfer(transport, current, goal, above_z):
 def finish_transfer(config: Config, settings: dict, devices: Any, saved: dict, output: Path, *,
                     seated=None, insertion_operator=None) -> dict:
     """Place at the prepared XY/RPY and return to global observation for fresh occupancy."""
-    from ..observation.red_occupancy import detect_saved_image
+    from tube_sorting.common.vision.observation.red_occupancy import detect_saved_image
 
     transport = Transport(devices.arm, config)
-    from ..transport.kinematics import vertical_pose
+    from tube_sorting.common.kinematics.kinematics import vertical_pose
     if seated is None:
         goal = vertical_pose(saved["flange_pose_m_rad"])
         if settings["cycle"]["placement_flange_z_m"] is not None:
@@ -208,7 +208,7 @@ def finish_transfer(config: Config, settings: dict, devices: Any, saved: dict, o
     ps["speed_percent"] = settings["speed_percent"]
     devices.settings = ps
     try:
-        from ..pressing.placement_press import run_post_place
+        from tube_sorting.common.pressing.placement_press import run_post_place
         review = {}
         if insertion_operator is not None:
             from .insertion_cycle import review_wrist
@@ -264,7 +264,7 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
         raise ValueError("tracking_method must be lk or tapir")
     hover = hover_destination is not None
     if hover:
-        from .central_hover import (MIN_TRANSFER_Z_M, hover_after_lift, plan_hover,
+        from tube_sorting.common.workflow.central_hover import (MIN_TRANSFER_Z_M, hover_after_lift, plan_hover,
                                     plan_loaded_lift, transfer_height_m)
         if (grasp_only or "central_grasp" not in config.values or tracking_method != "lk"
                 or not settings.get("refine_rack") or hover_destination["hover_z_m"] != MIN_TRANSFER_Z_M
@@ -343,7 +343,7 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
         if scanning and barcode_inbox is None:
             raise TaskError("operator", "barcode_receiver_required",
                             "完整流程已启用扫码，请使用 scripts/run_cycle_gui.py --legacy 接收扫码枪编号")
-        from ..transport.eaik_servo import preflight as eaik_preflight
+        from tube_sorting.common.kinematics.eaik_servo import preflight as eaik_preflight
         report["xy_servo"] = eaik_preflight()
         logger.debug(f"[descent-speeds] grasp={settings['grasp']['descent_speed_percent']}%; "
               f"placement={settings['cycle']['placement_descent_speed_percent']}%; "
@@ -354,7 +354,7 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
         report["observation_1"] = config["survey_seed"]
         atomic_json(output / "observation_2.json", saved)
         if "central_grasp" in config.values:
-            from .central_heights import grasp_observation_target
+            from tube_sorting.common.workflow.central_heights import grasp_observation_target
             saved = grasp_observation_target(config, saved, saved_path)
             report["observation_2_target"] = saved
         calibration = json.loads(config.path(settings["handeye_path"]).read_text())
@@ -363,12 +363,12 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
         tracker = None
         if not placement_only and not projected_capture_only and not observe_only and tracking_method == "tapir":
             if tracker_factory is None:
-                from ..grasp.service import TapirTracker
+                from tube_sorting.common.vision.grasp.service import TapirTracker
                 tracker_factory = TapirTracker
                 log_phase(logger, 0)
             tracker = tracker_factory(config)  # CUDA/model preflight before camera or arm allocation.
         if devices_factory is None:
-            from ..hardware.grasp_only import GraspDevices
+            from tube_sorting.common.hardware.grasp_only import GraspDevices
             devices_factory = GraspDevices
         devices = devices_factory(config, settings)
         report["hardware_operated"] = True
@@ -414,12 +414,12 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
             target, prior, _ = localize_tube_top(config, settings, observation["frame"], slot, output / "source")
             rack_batch = hover and (hover_destination.get("automatic") or {}).get("rack_batch")
             if rack_batch:
-                from .central_batch import check_live_rack
+                from tube_sorting.common.workflow.central_batch import check_live_rack
                 check_live_rack(hover_destination["automatic"], prior, hover_destination)
                 report["rack_batch"] = rack_batch
             report["coarse_target"] = json_value(target)
             if observe_only:
-                from ..observation.projection_export import export_projections
+                from tube_sorting.common.vision.observation.projection_export import export_projections
                 _, _, _, image_path, camera_path = load_pair(config, observation["frame"])
                 export_projections(config, image_path, camera_path, output / "projection",
                                    rack_pose_path=Path(prior["pose"]["path"]), label_slots=False)
@@ -441,7 +441,7 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
             devices.verify_pose(current.tcp_pose, settings["gripper_width_m"])
             phase("tracking_seed_capture")
             if tracking_method == "lk" and not projected_capture_only:
-                from ..grasp.periodic_lk_session import PeriodicLKSession
+                from tube_sorting.common.vision.grasp.periodic_lk_session import PeriodicLKSession
                 stream = PeriodicLKSession(devices, settings, output, evidence)
             seed_path = devices.capture_projection_pair(output / "tracking_seed")
             projection, frame, _ = project_source(config, settings, prior, seed_path, output / "seed_projection")
@@ -449,7 +449,7 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
                 raise TaskError("recognition", "observation2_target_not_visible",
                                 "Target projection must be visible at observation 2")
             _, _, camera, _, _ = load_pair(config, seed_path)
-            from ..calibration.records import camera_signature
+            from tube_sorting.common.calibration.camera.records import camera_signature
             if camera_signature(camera) != settings["grasp_reference"]["camera_signature"]:
                 raise ValueError("Actual camera differs from grasp center/reference calibration")
             geometry = json.loads(config.path(config["observation"]["rack_geometry_path"]).read_text())
@@ -573,7 +573,7 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
                 pick_log = None
                 close_force = settings["gripper_force_n"]
                 if hold_pick and "central_grasp" in config.values:
-                    from ..recording.central_pick import CentralPickEvidence
+                    from tube_sorting.common.recording.central_pick import CentralPickEvidence
 
                     grip_z = settings["grip_flange_z_m"]
                     descent = float(before.tcp_pose[2]) - grip_z
@@ -596,13 +596,13 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
                     precheck = plan_hover(transport, pick["lift_target"], pick["lift"]["joint_path"][-1],
                                           hover_destination)
                     if rack_batch:
-                        from .central_batch import check_press_branch
+                        from tube_sorting.common.workflow.central_batch import check_press_branch
                         check_press_branch(transport, precheck, hover_destination)
                     atomic_json(output / "hover_precheck.json", precheck)
                 atomic_json(output / "pick_plan.json", pick)
                 verified = devices.verify_pose(before.tcp_pose, settings["grasp"]["align_width_m"])
                 if "central_grasp" in config.values:
-                    from .central_pick_guard import check_pick_slot
+                    from tube_sorting.common.workflow.central_pick_guard import check_pick_slot
 
                     check_pick_slot(report, slot, prior, geometry, verified.tcp_pose, pick["descent_target"],
                                     config["arm"]["motion_position_tolerance_m"],
@@ -616,7 +616,7 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
                 phase("grip_and_lift")
                 grip = None
                 if pick_log and "grip_min_width_m" in settings:
-                    from .central_grip import ForceGrip
+                    from tube_sorting.common.workflow.central_grip import ForceGrip
                     grip = ForceGrip(pick_log, settings, (hover_destination or {}).get("automatic"), report)
                 report["grasp_command_started"] = True
                 atomic_json(output / "run_report.json", report)
@@ -627,7 +627,7 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
                 elif pick_log:
                     pick_log.checkpoint("after_close", pick["descent_target"])
                 if rack_batch:
-                    from .central_lift import LiftMonitor
+                    from tube_sorting.common.workflow.central_lift import LiftMonitor
                     monitor = LiftMonitor(pick_log, hover_destination["automatic"], report, grip)
                     monitor.execute(transport, pick["lift"], settings["grasp"]["lift_speed_percent"])
                 else:
@@ -736,7 +736,7 @@ def run(config: Config, settings: dict, slot: str, output: Path, *, from_observa
             logger.error("资源清理失败：%s", report["cleanup"])
         if report.get("barcode_record"):
             try:
-                from ..inventory.barcodes import BarcodeStore
+                from tube_sorting.common.inventory.barcodes import BarcodeStore
                 record = report["barcode_record"]
                 report["barcode_record"] = BarcodeStore(config, "physical").finish(
                     record["barcode"], record["attempt_path"], report)

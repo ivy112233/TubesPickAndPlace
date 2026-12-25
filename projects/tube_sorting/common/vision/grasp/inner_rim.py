@@ -10,8 +10,8 @@ from .fragment_inner_rim import (
     POOLED_HYPOTHESES, fit_inner_fragments,
 )
 from .rim import validate_options
-from ..workflow.errors import TaskError
-from ..workflow.types import Frame, TubeCenter, finite_vector
+from tube_sorting.common.workflow.errors import TaskError
+from tube_sorting.common.workflow.types import Frame, TubeCenter, finite_vector
 
 
 METHOD = "inner_rim_guided_v3"

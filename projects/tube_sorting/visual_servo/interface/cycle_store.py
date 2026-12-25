@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 
-from ..recording.storage import atomic_json, json_value, locked_json
-from ..workflow.types import slot_indices
+from tube_sorting.common.recording.storage import atomic_json, json_value, locked_json
+from tube_sorting.common.workflow.types import slot_indices
 
 SPEED_DEFAULTS_REVISION = "2026-10-23-movel10-servo20"
 

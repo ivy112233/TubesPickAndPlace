@@ -215,7 +215,7 @@ class HandeyeApplication:
 
 
 def launch_handeye(config, directory, *, target_config=None):
-    from ..hardware.handeye_live import LiveHandeyeCapture
+    from tube_sorting.common.hardware.handeye_live import LiveHandeyeCapture
 
     root = tk.Tk()
     controller = LiveHandeyeCapture(config, directory, target_config=target_config)

@@ -7,9 +7,9 @@ import uuid
 
 import numpy as np
 
-from ..recording.storage import locked_json, json_value
-from ..workflow.errors import TaskError
-from ..workflow.types import slot_indices
+from tube_sorting.common.recording.storage import locked_json, json_value
+from tube_sorting.common.workflow.errors import TaskError
+from tube_sorting.common.workflow.types import slot_indices
 
 
 class SlotStore:

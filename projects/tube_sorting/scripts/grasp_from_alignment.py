@@ -7,12 +7,12 @@ from pathlib import Path
 import signal
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from wrist_tube_sorter.recording.paths import output_directory
-from wrist_tube_sorter.workflow.config import Config
-from wrist_tube_sorter.workflow.grasp_from_alignment import load_alignment, run
-from wrist_tube_sorter.workflow.observation2_cycle import load_settings
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.visual_servo.workflow.grasp_from_alignment import load_alignment, run
+from tube_sorting.visual_servo.workflow.observation2_cycle import load_settings
 
 
 def main() -> int:

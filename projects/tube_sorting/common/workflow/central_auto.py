@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from ..calibration.records import checked_reference, file_reference
+from tube_sorting.common.calibration.camera.records import checked_reference, file_reference
 from ..recording.central_pick import CONTACT_MIN_N, CONTACT_SAMPLES, WIDTH_BAND_M, assess_pick
 from .central_heights import ALIGN_Z_M, GRASP_VIEW_X_SHIFT_MM, MIN_TRANSFER_Z_M, XY_ALIGN_Z_M
 from .types import finite_vector
@@ -38,8 +38,8 @@ def insertion_speeds(options: dict) -> dict:
 def load_profile(config, root: Path, slot: str, reference: Path) -> dict:
     """Read only geometry and grip conditions. Never resume or replay a motion."""
     from dataclasses import replace
-    from ..transport.model import PiperModel
-    from ..transport.service import Transport
+    from tube_sorting.common.kinematics.model import PiperModel
+    from tube_sorting.common.motion.service import Transport
     from .central_insert import _plan, load_upright
     from .central_upright import load_hover
 
@@ -120,8 +120,8 @@ def hover_profile(config, pick_path: Path, dest: dict, hover, slot: str, referen
 def preflight_press(config, root: Path) -> None:
     """Test reachability on the reference branch without opening any devices."""
     from dataclasses import replace
-    from ..transport.model import PiperModel
-    from ..transport.service import Transport
+    from tube_sorting.common.kinematics.model import PiperModel
+    from tube_sorting.common.motion.service import Transport
     from .central_insert import _plan, _press_context, load_upright
 
     ctx, _, saved = load_upright(config, root)

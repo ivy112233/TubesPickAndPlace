@@ -1,1 +1,0 @@
-../../../common/workflow/barcode_scan.py

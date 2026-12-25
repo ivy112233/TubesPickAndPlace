@@ -6,8 +6,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..calibration.records import camera_signature, checked_reference, file_reference
-from ..calibration.transforms import rigid
+from tube_sorting.common.calibration.camera.records import camera_signature, checked_reference, file_reference
+from tube_sorting.common.calibration.camera.transforms import rigid
 from ..recording.storage import atomic_json
 from .types import finite_vector
 

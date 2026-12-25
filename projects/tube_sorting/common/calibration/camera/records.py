@@ -10,8 +10,9 @@ import numpy as np
 
 from .targets import recompute_observation, sample_observation
 from .transforms import from_pose, pose_distance, rigid
-from ..observation.inputs import normalize_camera
-from ..recording.storage import fingerprint
+from tube_sorting.common.vision.observation.inputs import normalize_camera
+from tube_sorting.common.recording.storage import fingerprint
+from tube_sorting.common.workflow.config import DEFAULT_ROOT
 
 BASE_FRAME = "piper_base"
 END_FRAME = "piper_flange"
@@ -24,7 +25,15 @@ def file_reference(path):
 
 
 def checked_reference(reference, directory):
-    path = (Path(directory) / reference["path"]).resolve()
+    path = Path(reference["path"])
+    # Frozen calibration records predate the move to projects/tube_sorting.
+    # Relocate only this project's former paths, then verify the original hash.
+    if path.is_absolute():
+        for parent in path.parents:
+            if parent.name == "V4" and parent.parent.name == "TubesPickAndPlace":
+                path = DEFAULT_ROOT / path.relative_to(parent)
+                break
+    path = (Path(directory) / path).resolve()
     if sha256(path.read_bytes()).hexdigest() != reference["sha256"]:
         raise ValueError(f"Input hash mismatch: {path}")
     return path

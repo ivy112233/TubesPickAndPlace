@@ -7,16 +7,16 @@ import time
 import cv2
 import numpy as np
 
-from ..calibration.records import camera_signature, checked_reference, file_reference
-from ..calibration.transforms import from_pose, pose_distance, rigid
-from ..observation.target_boundary import detect_target_boundary
-from ..recording.storage import atomic_json, json_value
-from ..transport.eaik_servo import EaikServoIK
+from tube_sorting.common.calibration.camera.records import camera_signature, checked_reference, file_reference
+from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance, rigid
+from tube_sorting.common.vision.observation.target_boundary import detect_target_boundary
+from tube_sorting.common.recording.storage import atomic_json, json_value
+from tube_sorting.common.kinematics.eaik_servo import EaikServoIK
 from .placement_teaching import XYTeaching
 from .servo_control import PDController, ResponseManager
-from .servo_settings import validate_options
+from tube_sorting.common.workflow.servo_settings import validate_options
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -89,8 +89,8 @@ def load_reference(config, settings):
     if width_changed and not options.get("reuse_reference_at_changed_width", False):
         raise ValueError("Servo opening differs from teaching; repeat teaching or explicitly configure reference transfer")
     # Validate the original teaching provenance without deriving search geometry.
-    from ..observation.target_projection import target_prior
-    from ..calibration.records import stationary_pair
+    from tube_sorting.common.vision.observation.target_projection import target_prior
+    from tube_sorting.common.calibration.camera.records import stationary_pair
     teaching = record["teaching"]
     frame_path = checked_reference(teaching["aligned_frame"], path.parent)
     frame = json.loads(frame_path.read_text())
@@ -168,7 +168,7 @@ def _coarse_step(row: dict, desired: np.ndarray, pd: np.ndarray, options: dict) 
 
 def _rolling_pair(history, fresh, options):
     """Attach only a continuous stopped prefix to the newly acquired image pair."""
-    from ..calibration.records import stationary_pair
+    from tube_sorting.common.calibration.camera.records import stationary_pair
 
     image, samples, _, _ = fresh
     window = options["capture_window_s"]
@@ -251,7 +251,7 @@ class ServoMotion:
                                     T_base_camera=(measured @ rigid(self.prior["T_flange_camera"])).tolist()))
 
     def _capture_pair(self, window_s):
-        from ..hardware.handeye_capture import acquire_settled_pair
+        from tube_sorting.common.hardware.handeye_capture import acquire_settled_pair
 
         opts = self.settings["servo"]
         driver = self.devices.arm.driver
@@ -290,8 +290,8 @@ class ServoMotion:
 
     def capture_view(self, directory, *, window_s=None):
         """Pair one stationary frame with feedback for teaching or feedback control."""
-        from ..observation.capture import color_intrinsics
-        from ..observation.target_projection import project_target, save_current_pair
+        from tube_sorting.common.vision.observation.capture import color_intrinsics
+        from tube_sorting.common.vision.observation.target_projection import project_target, save_current_pair
         self.lock.checked_snapshot()
         frame, feedback, measured, quality = self._capture_pair(window_s)
         actual = self.lock.checked_snapshot()
@@ -305,7 +305,7 @@ class ServoMotion:
             raise ValueError("Servo target left the image")
         row_offset = self.settings.get("boundary", {}).get("lower_anchor_row_offset", 0.)
         if self.settings.get("central_placement"):
-            from ..observation.close_rack import refine_target_view
+            from tube_sorting.common.vision.observation.close_rack import refine_target_view
             projection, _ = refine_target_view(directory)
             result = detect_target_boundary(directory / "refined", directory / "boundary",
                                             row_offset=row_offset)

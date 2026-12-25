@@ -3,10 +3,10 @@
 from contextlib import nullcontext
 
 from .service import SlotStore, SlotTeaching
-from ..recording.service import TaskRecorder
-from ..transport.service import Transport
-from ..workflow.errors import ExecutionCancelled
-from ..workflow.types import TaskContext, TeachingRequest
+from tube_sorting.common.recording.service import TaskRecorder
+from tube_sorting.common.motion.service import Transport
+from tube_sorting.common.workflow.errors import ExecutionCancelled
+from tube_sorting.common.workflow.types import TaskContext, TeachingRequest
 
 
 class TeachingSession:
@@ -27,7 +27,7 @@ class TeachingSession:
         self.context.phase = "TEACH_INITIALIZE"
         try:
             if self.backend == "physical":
-                from ..hardware.ownership import DeviceLease
+                from tube_sorting.common.hardware.ownership import DeviceLease
                 self.lease = DeviceLease(self.config)
             if self.hardware_factory is None:
                 from ..interface.runtime import teaching_hardware
@@ -37,7 +37,7 @@ class TeachingSession:
             if self.camera_factory is not None:
                 self.cameras = self.camera_factory(self.config, self.receive_frame)
             elif self.backend == "physical":
-                from ..hardware.cameras import CameraHub
+                from tube_sorting.common.hardware.cameras import CameraHub
                 self.cameras = CameraHub(self.config, self.receive_frame)
             if self.cameras is not None:
                 self.cameras.start()

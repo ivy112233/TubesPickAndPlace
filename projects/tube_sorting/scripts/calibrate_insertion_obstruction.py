@@ -9,10 +9,10 @@ import sys
 from zoneinfo import ZoneInfo
 
 V4 = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(V4 / "src"))
+sys.path.insert(0, str(V4.parent))
 
-from wrist_tube_sorter.recording.insertion_calibration import calibrate
-from wrist_tube_sorter.recording.storage import atomic_json
+from tube_sorting.common.recording.insertion_calibration import calibrate
+from tube_sorting.common.recording.storage import atomic_json
 
 
 def main(argv=None):

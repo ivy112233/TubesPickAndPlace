@@ -8,14 +8,14 @@ import time
 
 import numpy as np
 
-from wrist_tube_sorter.hardware.can_binding import connect_bound, tube_transport
+from tube_sorting.common.hardware.can_binding import connect_bound, tube_transport
 
-from ..transport.kinematics import rotation_error_rad
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad
 
-from ..transport.kinematics import numerical_jacobian_condition
+from tube_sorting.common.kinematics.kinematics import numerical_jacobian_condition
 from ..workflow.errors import GripPause
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -1248,7 +1248,7 @@ class PiperHardware:
             raise ValueError("TCP target must contain six finite values")
         before = self.snapshot().tcp_pose
         if keep_vertical:
-            from ..transport.kinematics import vertical_tilt_rad
+            from tube_sorting.common.kinematics.kinematics import vertical_tilt_rad
             if max(vertical_tilt_rad(before), vertical_tilt_rad(target)) > orientation_tolerance_rad:
                 raise RuntimeError("Vertical descent requires upright start and target; no command sent")
         commanded = float(np.linalg.norm(target[:3] - before[:3]))
@@ -1472,7 +1472,7 @@ class PiperHardware:
         if target.shape != (6,) or not np.isfinite(target).all():
             raise ValueError("TCP target must contain six finite values")
         flange = self.robot.get_tcp2flange_pose(target.tolist())
-        from ..transport.eaik_servo import EaikIK
+        from tube_sorting.common.kinematics.eaik_servo import EaikIK
         if getattr(self, "_cartesian_ik", None) is None:
             from ..workflow.config import Config
             config = getattr(self, "motion_config", None) or Config.load()

@@ -1,1 +1,0 @@
-../../../visual_servo/workflow/central_placement.py

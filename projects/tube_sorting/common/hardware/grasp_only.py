@@ -8,11 +8,11 @@ from .live_camera import LiveCamera
 from .placement_feedback import PlacementFeedbackGuard
 from .slot_approach import SlotApproachDevices
 from .tracking_feedback import TrackingFeedback
-from ..transport.kinematics import rotation_error_rad
-from ..transport.service import Transport
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad
+from tube_sorting.common.motion.service import Transport
 from ..workflow.types import Frame
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -160,8 +160,8 @@ class GraspDevices(SlotApproachDevices):
     def capture_projection_pair(self, output):
         """Read actual settled flange/RGB after arrival; no marker detection."""
         from .handeye_capture import acquire_settled_pair
-        from ..observation.capture import color_intrinsics
-        from ..observation.target_projection import save_current_pair
+        from tube_sorting.common.vision.observation.capture import color_intrinsics
+        from tube_sorting.common.vision.observation.target_projection import save_current_pair
         image, feedback, transform, quality = acquire_settled_pair(
             self.arm.driver.robot, self.camera,
             timeout_s=self.settings["servo"]["capture_timeout_s"], check=self.check)

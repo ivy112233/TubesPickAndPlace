@@ -7,9 +7,9 @@ import time
 
 import numpy as np
 
-from ..recording.storage import atomic_json, json_value
-from ..recording.insertion_labels import DETECTOR_SEATING, OPERATOR_SEATING, detector_accepts_endpoint
-from ..transport.kinematics import vertical_pose
+from tube_sorting.common.recording.storage import atomic_json, json_value
+from tube_sorting.common.recording.insertion_labels import DETECTOR_SEATING, OPERATOR_SEATING, detector_accepts_endpoint
+from tube_sorting.common.kinematics.kinematics import vertical_pose
 from . import insertion_teaching as flow
 
 

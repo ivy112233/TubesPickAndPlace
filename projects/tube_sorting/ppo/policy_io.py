@@ -13,8 +13,8 @@ from . import grid_adapter as ga
 from .grid_adapter import PAIR, H, TIP, SURVEY, DOWN, require, wrap, inputs
 from .calibration.tool_pose import yaw_for
 from .control import GRIP, CARRY, SERVO_Z_M, ALIGN_Z_M, RELEASE_Z_M, CELL_PITCH_M
-from wrist_tube_sorter.workflow.central_auto import OPEN_WIDTH_M, RELEASE_WIDTH_M
-from wrist_tube_sorter.workflow.central_insert import LIFT_COMMAND_M
+from tube_sorting.common.workflow.central_auto import OPEN_WIDTH_M, RELEASE_WIDTH_M
+from tube_sorting.common.workflow.central_insert import LIFT_COMMAND_M
 
 # Grid02 uses the simulated pinch centre in mm, relative XYZ RPY in mrad,
 # and width in mm. Both V4 release and grip use different physical tooling.

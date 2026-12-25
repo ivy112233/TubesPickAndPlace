@@ -6,7 +6,7 @@ import numpy as np
 
 from .slot_boundary import BoundaryOptions, _detect_lower, _prepare_patch
 from .slot_detection import PreprocessingOptions, processed_signal
-from ..workflow.types import ROW_LABELS, slot_indices
+from tube_sorting.common.workflow.types import ROW_LABELS, slot_indices
 
 
 def endpoint(gx, gy, valid, line, side, anchor, width, options, *,

@@ -16,7 +16,7 @@ from .motor_telemetry import (MOTOR_FIELDS, GRIPPER_MOTOR_FIELDS,
                               MOTOR_TELEMETRY_CONTRACT, unavailable_gripper_motor,
                               GRIPPER_STATUS_FIELDS, gripper_status_fields)
 from .storage import atomic_json, dumps, json_value
-from ..transport.kinematics import rotation_error_rad
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad
 from ..terminal_logging import get_logger
 
 logger = get_logger(__name__)

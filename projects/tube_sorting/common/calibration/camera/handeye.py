@@ -10,7 +10,7 @@ from scipy.spatial.transform import Rotation
 from .records import BASE_FRAME, CAMERA_FRAME, END_FRAME, load_session
 from .targets import sample_observation
 from .transforms import mean_transform, pose_distance, rigid
-from ..recording.storage import atomic_json
+from tube_sorting.common.recording.storage import atomic_json
 
 METHODS = {"park": cv2.CALIB_HAND_EYE_PARK, "tsai": cv2.CALIB_HAND_EYE_TSAI,
            "horaud": cv2.CALIB_HAND_EYE_HORAUD}

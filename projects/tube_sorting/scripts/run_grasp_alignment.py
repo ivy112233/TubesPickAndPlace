@@ -7,13 +7,13 @@ from pathlib import Path
 import signal
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from wrist_tube_sorter.interface.grasp_cli import speed_percent
-from wrist_tube_sorter.recording.paths import output_directory
-from wrist_tube_sorter.workflow.config import Config, DEFAULT_ROOT
-from wrist_tube_sorter.workflow.observation2_cycle import load_settings, run
-from wrist_tube_sorter.workflow.types import slot_indices
+from tube_sorting.visual_servo.interface.grasp_cli import speed_percent
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.common.workflow.config import Config, DEFAULT_ROOT
+from tube_sorting.visual_servo.workflow.observation2_cycle import load_settings, run
+from tube_sorting.common.workflow.types import slot_indices
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         kwargs = dict(from_observation_2=True, align_only=True, tracking_method="lk")
         if settings["grasp"]["live_preview"] and not args.no_preview:
-            from wrist_tube_sorter.interface.grasp_preview import run_with_preview
+            from tube_sorting.visual_servo.interface.grasp_preview import run_with_preview
             result = run_with_preview(run, config, settings, slot, output, **kwargs)
         else:
             result = run(config, settings, slot, output, **kwargs)

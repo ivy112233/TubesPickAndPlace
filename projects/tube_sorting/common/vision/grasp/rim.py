@@ -4,8 +4,8 @@ import cv2
 import numpy as np
 
 from .rim_detection import detect_identity_bounded_ransac_ellipse
-from ..workflow.errors import TaskError
-from ..workflow.types import TubeCenter, finite_vector
+from tube_sorting.common.workflow.errors import TaskError
+from tube_sorting.common.workflow.types import TubeCenter, finite_vector
 
 
 def validate_options(options):

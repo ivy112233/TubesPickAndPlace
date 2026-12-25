@@ -48,10 +48,10 @@ def main():
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.output is None:
-        source = Path(__file__).resolve().parents[1] / "src"
-        if (source / "wrist_tube_sorter/recording/paths.py").is_file():
+        source = Path(__file__).resolve().parents[2]
+        if (source / "tube_sorting/common/recording/paths.py").is_file():
             sys.path.insert(0, str(source))
-            from wrist_tube_sorter.recording.paths import output_directory
+            from tube_sorting.common.recording.paths import output_directory
             args.output = output_directory("tests", "slot_steps")
         else:
             from datetime import datetime

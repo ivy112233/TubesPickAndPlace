@@ -7,11 +7,11 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..calibration.records import camera_signature, checked_reference, file_reference
-from ..calibration.transforms import from_pose, inverse, rigid
-from ..observation.slot_boundary import BoundaryOptions
-from ..observation.slot_local_sides import _intersection
-from ..observation.target_boundary import saved_inputs, slot_plane_homography
+from tube_sorting.common.calibration.camera.records import camera_signature, checked_reference, file_reference
+from tube_sorting.common.calibration.camera.transforms import from_pose, inverse, rigid
+from tube_sorting.common.vision.observation.slot_boundary import BoundaryOptions
+from tube_sorting.common.vision.observation.slot_local_sides import _intersection
+from tube_sorting.common.vision.observation.target_boundary import saved_inputs, slot_plane_homography
 
 
 CROP_SIZE_WH_PX = (192, 256)

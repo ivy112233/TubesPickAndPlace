@@ -13,7 +13,7 @@ import pytest
 from . import deploy, slots
 from .test_live import bench
 from .test_startup import ag7_stop, virtual_station
-from wrist_tube_sorter.interface import gui
+from tube_sorting.visual_servo.interface import gui
 from . import gui as ppo_gui
 
 
@@ -210,7 +210,7 @@ def test_missing_press_never_reports_completion(tmp_path):
 
 
 def test_inventory_covers_restricted_slots_and_never_uses_offline_data(tmp_path):
-    from wrist_tube_sorter.rack_canvas import rack_geometry
+    from tube_sorting.common.rack_canvas import rack_geometry
 
     try:
         root = tk.Tk()

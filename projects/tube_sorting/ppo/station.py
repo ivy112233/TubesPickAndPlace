@@ -10,15 +10,15 @@ import time
 import cv2
 import numpy as np
 
-from wrist_tube_sorter.calibration.transforms import from_pose
-from wrist_tube_sorter.hardware import can_binding
-from wrist_tube_sorter.hardware.live_camera import LiveCamera
-from wrist_tube_sorter.hardware.ownership import DeviceLease
-from wrist_tube_sorter.hardware.slot_approach import shared_wrist
-from wrist_tube_sorter.workflow import central_auto, central_heights
-from wrist_tube_sorter.workflow import slot_approach_common as slot_approach
-from wrist_tube_sorter.workflow.central_settings import grasp_settings
-from wrist_tube_sorter.workflow.config import Config
+from tube_sorting.common.calibration.camera.transforms import from_pose
+from tube_sorting.common.hardware import can_binding
+from tube_sorting.common.hardware.live_camera import LiveCamera
+from tube_sorting.common.hardware.ownership import DeviceLease
+from tube_sorting.common.hardware.slot_approach import shared_wrist
+from tube_sorting.common.workflow import central_auto, central_heights
+from tube_sorting.common.workflow import slot_approach_common as slot_approach
+from tube_sorting.common.workflow.central_settings import grasp_settings
+from tube_sorting.common.workflow.config import Config
 
 from .camera_check import camera, intrinsics
 from .control import LOCAL_SPEED, TRANSFER_SPEED, TIP, speed

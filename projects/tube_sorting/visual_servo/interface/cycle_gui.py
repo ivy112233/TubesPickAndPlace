@@ -12,11 +12,11 @@ import cv2
 from PIL import Image, ImageTk
 
 from .cycle_controller import CycleController, INSERTION_ACTIONS, STAGES, normalize_slot
-from ..rack_canvas import ROWS, RackCanvas, rack_geometry, slot_at
+from tube_sorting.common.rack_canvas import ROWS, RackCanvas, rack_geometry, slot_at
 from .cycle_store import SPEED_DEFAULTS_REVISION
-from ..inventory.barcodes import BarcodeStore
-from ..workflow.config import Config
-from ..terminal_logging import plain_text
+from tube_sorting.common.inventory.barcodes import BarcodeStore
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.common.terminal_logging import plain_text
 
 
 LOG_COLORS = {"DEBUG": "#60a5fa", "INFO": "#4ade80", "WARNING": "#facc15",

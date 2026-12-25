@@ -10,12 +10,12 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_central_hover
 import run_central_upright
-from wrist_tube_sorter.recording.paths import output_directory
-from wrist_tube_sorter.recording.storage import json_value
-from wrist_tube_sorter.workflow import central_insert, central_upright
-from wrist_tube_sorter.workflow.central_auto import load_profile
-from wrist_tube_sorter.workflow.config import Config
-from wrist_tube_sorter.workflow.errors import TaskError
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.common.recording.storage import json_value
+from tube_sorting.common.workflow import central_insert, central_upright
+from tube_sorting.common.workflow.central_auto import load_profile
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.common.workflow.errors import TaskError
 
 
 def main(argv=None, *, episode_dir: Path | None = None, on_stage=None) -> int:
@@ -64,18 +64,18 @@ def main(argv=None, *, episode_dir: Path | None = None, on_stage=None) -> int:
         options = {}
         if args.auto:
             args.from_grasp = [slot.upper() for slot in args.from_grasp]
-            from wrist_tube_sorter.workflow.types import slot_indices
+            from tube_sorting.common.workflow.types import slot_indices
             for slot in args.from_grasp:
                 slot_indices(slot)
             config = Config.load()
             if args.rack_batch:
-                from wrist_tube_sorter.workflow.central_batch import rack_profile, preflight_rack
+                from tube_sorting.common.workflow.central_batch import rack_profile, preflight_rack
                 profile = rack_profile(config, args.clearance_run, *args.from_grasp, args.reference)
                 print(f"抓取初始开度 {profile['grip_width_m'] * 1000:g} mm，"
                       f"历史悬停参考指令 {profile['reference_grip_width_m'] * 1000:g} mm。")
                 if args.tube_slot:
-                    from wrist_tube_sorter.calibration.records import file_reference
-                    from wrist_tube_sorter.workflow.tube_slot import CAMERA
+                    from tube_sorting.common.calibration.camera.records import file_reference
+                    from tube_sorting.visual_servo.workflow.tube_slot import CAMERA
                     if (not profile.get("loaded_servo") or profile["rack_batch"]["camera_signature"] != CAMERA
                             or json.loads(args.reference.read_text())["camera_signature"] != CAMERA):
                         raise ValueError("管槽联合对准相机或示教不匹配")
@@ -96,7 +96,7 @@ def main(argv=None, *, episode_dir: Path | None = None, on_stage=None) -> int:
                 print(f"持管高位 XY 修正上限 {profile['loaded_hover_limit_m'] * 1000:g} mm，"
                       "超过原 1 mm 或配置上限时追加两帧复测。")
             if args.press:
-                from wrist_tube_sorter.workflow.central_auto import preflight_press
+                from tube_sorting.common.workflow.central_auto import preflight_press
                 if not args.rack_batch:
                     preflight_press(config, args.clearance_run)
                 profile["press"] = True
@@ -106,7 +106,7 @@ def main(argv=None, *, episode_dir: Path | None = None, on_stage=None) -> int:
                   "连续 MoveL 插管至法兰 Z=243 mm，松爪开度 12 mm，无法检测触底或独立支撑。")
             if not args.execute:
                 print("仅预检净空基准、法兰松爪高度和参考路径，不连接设备。")
-                from wrist_tube_sorter.workflow.central_auto import check_grasp
+                from tube_sorting.common.workflow.central_auto import check_grasp
                 args.center_marker_roi = None
                 _, settings, _ = run_central_hover.grasp_settings(args)
                 check_grasp(profile, settings)

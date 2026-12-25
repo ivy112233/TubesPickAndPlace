@@ -167,7 +167,7 @@ class EventLog:
 
 
 def descent_goal(start, distance_mm):
-    from ..transport.kinematics import vertical_pose, vertical_tilt_rad
+    from tube_sorting.common.kinematics.kinematics import vertical_pose, vertical_tilt_rad
     pose = np.array(start, float)
     if (pose.shape != (6,) or not np.isfinite(pose).all()
             or not np.isfinite(distance_mm) or not 0 < distance_mm <= 50):
@@ -180,7 +180,7 @@ def descent_goal(start, distance_mm):
 
 
 def check_motion_bounds(pose, anchor, goal, config, width, grip_width):
-    from ..calibration.transforms import from_pose, pose_distance
+    from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance
     tolerance = config["arm"]["motion_position_tolerance_m"]
     if np.linalg.norm(pose[:2]-anchor[:2]) > tolerance:
         raise RuntimeError("实验中XY偏离竖直路径")
@@ -245,7 +245,7 @@ def _feedback_snapshot(extra, pose, joints):
 def run_experiment(arm, guard, config, args, anchor, output, motor_sample, report):
     """Record the selected MoveJ or GUI placement executor with operator stop."""
     from ..hardware.slot_approach import hold_current_joints
-    from ..transport.service import Transport
+    from tube_sorting.common.motion.service import Transport
     anchor = np.array(anchor, float)
     goal = anchor.copy()
     segment, transport = None, None
@@ -253,7 +253,7 @@ def run_experiment(arm, guard, config, args, anchor, output, motor_sample, repor
     movej_control = getattr(args, "vertical_movej_control", None)
     motion_arm, latest_feedback = arm, [None]
     if movej_control is not None:
-        from ..transport.insertion_movej import METHOD2_CONTROL
+        from tube_sorting.common.motion.insertion_movej import METHOD2_CONTROL
         if movej_options is None or movej_control != METHOD2_CONTROL:
             raise ValueError("Unknown loaded MoveJ collection control profile")
         extra, pose, joints = feedback_sample(arm.driver.robot, arm.driver.gripper, {})
@@ -264,7 +264,7 @@ def run_experiment(arm, guard, config, args, anchor, output, motor_sample, repor
                                      snapshot=lambda: latest_feedback[0])
     if args.record_mode == "descent":
         if getattr(args, "target_z_m", None) is not None:
-            from ..transport.kinematics import vertical_pose
+            from tube_sorting.common.kinematics.kinematics import vertical_pose
             goal = vertical_pose(anchor)
             goal[2] = float(args.target_z_m)
             if not np.isfinite(goal[2]) or not 0 < anchor[2]-goal[2] <= .050:
@@ -272,10 +272,10 @@ def run_experiment(arm, guard, config, args, anchor, output, motor_sample, repor
         else:
             goal = descent_goal(anchor, args.descent_mm)
         if movej_options is not None:
-            from ..transport.insertion_movej import prepare
+            from tube_sorting.common.motion.insertion_movej import prepare
             goal[3:] = anchor[3:]
             if movej_control is not None:
-                from ..transport.insertion_movej import response_target_indices
+                from tube_sorting.common.motion.insertion_movej import response_target_indices
                 segment = prepare(motion_arm, config, anchor, goal, movej_options,
                                   maximum_speed_mm_s=5., time_profile=movej_control["time_profile"])
                 segment.update(response_step_mm=movej_control["response_step_mm"],
@@ -436,7 +436,7 @@ def run_experiment(arm, guard, config, args, anchor, output, motor_sample, repor
                             for key in ("j3_window_ready", "j3_fast_slow_ready")):
                         raise RuntimeError("试插前力矩特征未完成预热，禁止下降")
                     if movej_options is not None:
-                        from ..transport.insertion_movej import InsertionMoveJ
+                        from tube_sorting.common.motion.insertion_movej import InsertionMoveJ
                         if movej_control is not None:
                             motion = InsertionMoveJ(motion_arm, config, segment, args.descent_speed_percent,
                                                    config["arm"]["joint_timeout_s"], response_driven=True)

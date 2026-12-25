@@ -6,8 +6,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..recording.storage import atomic_json
-from ..workflow.types import Frame
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.types import Frame
 
 
 def replay_task(task, *, model=None, output=None):
@@ -30,7 +30,7 @@ def replay_task(task, *, model=None, output=None):
             truncated_frames = True
     estimator = None
     if model:
-        from ..grasp.center import LearnedCenter
+        from tube_sorting.common.vision.grasp.center import LearnedCenter
         estimator = LearnedCenter(model)
     report = {"task_id": summary["task_id"], "execution_status": summary["execution_status"],
               "physical_outcome": summary["physical_outcome"], "event_count": len(events),

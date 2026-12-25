@@ -9,10 +9,10 @@ import threading
 import numpy as np
 
 from .periodic_lk_stream import MAX_OUTPUT_AGE_S, STARTUP_MAX_AGE_S, STARTUP_REQUIRED_FRAMES, LiveLKStream
-from ..recording.continuous_rgb import ContinuousRGBRecorder
-from ..recording.storage import atomic_json
-from ..workflow.errors import TaskError
-from ..workflow.types import TubeCenter
+from tube_sorting.common.recording.continuous_rgb import ContinuousRGBRecorder
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.errors import TaskError
+from tube_sorting.common.workflow.types import TubeCenter
 
 
 class PeriodicLKSession:

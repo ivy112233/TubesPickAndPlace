@@ -8,9 +8,9 @@ import numpy as np
 from .policy_io import (GRIP, OPEN_WIDTH_M, RELEASE_WIDTH_M, TIP, Reading, Registration,
                         ga, require, tool_xyz)
 from .slots import locations
-from wrist_tube_sorter.transport.kinematics import vertical_pose
-from wrist_tube_sorter.workflow import central_auto, central_insert as insert
-from wrist_tube_sorter.workflow.types import RobotSnapshot
+from tube_sorting.common.kinematics.kinematics import vertical_pose
+from tube_sorting.common.workflow import central_auto, central_insert as insert
+from tube_sorting.common.workflow.types import RobotSnapshot
 
 
 def check_plans(cfg, survey, reg: Registration, profile: dict, release: Reading, out=None) -> dict:

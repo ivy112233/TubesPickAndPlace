@@ -8,8 +8,8 @@ import numpy as np
 
 from common.trajectory import descent_distance, s_curve_distance
 
-from .eaik_servo import EaikIK
-from .kinematics import rotation_error_rad, vertical_tilt_rad
+from tube_sorting.common.kinematics.eaik_servo import EaikIK
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad, vertical_tilt_rad
 from ..workflow.types import finite_vector
 
 

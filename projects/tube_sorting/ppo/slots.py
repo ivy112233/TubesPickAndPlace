@@ -9,8 +9,8 @@ import numpy as np
 from .policy_io import PAIR, ga, require
 from .policy import order
 from .vision import rgb, wrist
-from wrist_tube_sorter.calibration.records import checked_reference
-from wrist_tube_sorter.workflow import central_batch
+from tube_sorting.common.calibration.camera.records import checked_reference
+from tube_sorting.common.workflow import central_batch
 
 
 def select(source: str, dest: str) -> tuple[str, str]:

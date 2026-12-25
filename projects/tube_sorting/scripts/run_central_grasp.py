@@ -9,16 +9,16 @@ import sys
 
 import cv2
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from wrist_tube_sorter.workflow.central_settings import central_config
-from wrist_tube_sorter.workflow.config import Config as Config  # Public for existing CLI integrations.
-from wrist_tube_sorter.interface.pixel_calibration import load_center
-from wrist_tube_sorter.recording.paths import output_directory
-from wrist_tube_sorter.workflow import grasp_teaching, observation2_cycle
-from wrist_tube_sorter.workflow.central_heights import GRASP_VIEW_X_SHIFT_MM, GRIP_Z_MM, SERVO_Z_M
-from wrist_tube_sorter.workflow.grasp_reference import CENTER_LATEST
-from wrist_tube_sorter.workflow.types import slot_indices
+from tube_sorting.common.workflow.central_settings import central_config
+from tube_sorting.common.workflow.config import Config as Config  # Public for existing CLI integrations.
+from tube_sorting.visual_servo.interface.pixel_calibration import load_center
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.visual_servo.workflow import grasp_teaching, observation2_cycle
+from tube_sorting.common.workflow.central_heights import GRASP_VIEW_X_SHIFT_MM, GRIP_Z_MM, SERVO_Z_M
+from tube_sorting.common.workflow.grasp_reference import CENTER_LATEST
+from tube_sorting.common.workflow.types import slot_indices
 
 
 def select_roi(image):
@@ -79,7 +79,7 @@ def main(argv=None) -> int:
             settings["teaching"]["observation_2_path"] = options["observation_2_path"]
             settings.pop("rack_pose")
             settings["center_marker_roi"] = options["roi"]
-            from wrist_tube_sorter.workflow.grasp_only import validate_settings
+            from tube_sorting.visual_servo.workflow.grasp_only import validate_settings
             validate_settings(settings)
             center, path = load_center(config.path(CENTER_LATEST))
         else:
@@ -117,7 +117,7 @@ def main(argv=None) -> int:
             if args.observe_only or args.no_preview:
                 result = observation2_cycle.run(config, settings, args.slot, output, **kwargs)
             else:
-                from wrist_tube_sorter.interface.grasp_preview import run_with_preview
+                from tube_sorting.visual_servo.interface.grasp_preview import run_with_preview
                 result = run_with_preview(observation2_cycle.run, config, settings, args.slot, output, **kwargs)
     finally:
         signal.signal(signal.SIGTERM, previous)

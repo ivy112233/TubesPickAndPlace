@@ -10,8 +10,8 @@ import numpy as np
 
 from .periodic_lk import FlowOnlyLK, compact
 from .inner_rim import InnerRimCenter
-from ..workflow.errors import ExecutionCancelled, TaskError
-from ..workflow.types import Frame
+from tube_sorting.common.workflow.errors import ExecutionCancelled, TaskError
+from tube_sorting.common.workflow.types import Frame
 
 
 STARTUP_MAX_AGE_S = .050

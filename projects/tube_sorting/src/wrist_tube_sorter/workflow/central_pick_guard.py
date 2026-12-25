@@ -1,1 +1,0 @@
-../../../common/workflow/central_pick_guard.py

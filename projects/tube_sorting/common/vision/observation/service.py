@@ -9,7 +9,7 @@ import numpy as np
 
 from .geometry import RackGeometry
 from ..grasp.center import roi_size_from_pitch
-from ..workflow.errors import TaskError
+from tube_sorting.common.workflow.errors import TaskError
 
 
 class ArucoLocator:

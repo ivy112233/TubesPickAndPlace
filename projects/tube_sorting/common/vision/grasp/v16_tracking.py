@@ -11,7 +11,7 @@ import numpy as np
 import yaml
 
 from .jaw_switch import JawSwitch
-from ..workflow.errors import TaskError
+from tube_sorting.common.workflow.errors import TaskError
 
 
 class TrackingJawWidth(JawSwitch):

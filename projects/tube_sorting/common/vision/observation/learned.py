@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 
 from ..grasp.center import decode_heatmaps
-from ..workflow.errors import TaskError
+from tube_sorting.common.workflow.errors import TaskError
 
 
 class LearnedRackLocator:

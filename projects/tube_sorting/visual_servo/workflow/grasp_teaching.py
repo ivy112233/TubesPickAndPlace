@@ -7,23 +7,23 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from ..calibration.handeye import validate_calibration
-from ..calibration.records import camera_signature, file_reference
-from ..calibration.transforms import from_pose, pose_distance
-from ..grasp.approach import plan_approach
-from ..grasp.observation2_reseed import projected_hint
-from ..grasp.inner_rim import InnerRimCenter as RimCenter
-from ..observation.capture import color_intrinsics
-from ..recording.paths import output_directory
-from ..recording.storage import atomic_json
-from .errors import ExecutionCancelled
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.records import camera_signature, file_reference
+from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance
+from tube_sorting.common.vision.grasp.approach import plan_approach
+from tube_sorting.common.vision.grasp.observation2_reseed import projected_hint
+from tube_sorting.common.vision.grasp.inner_rim import InnerRimCenter as RimCenter
+from tube_sorting.common.vision.observation.capture import color_intrinsics
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.errors import ExecutionCancelled
 from .grasp_observation_test import localize_tube_top, validate_observation_pose
-from .grasp_reference import VERTICAL_RPY, grasp_context, save_grasp_reference
+from tube_sorting.common.workflow.grasp_reference import VERTICAL_RPY, grasp_context, save_grasp_reference
 from .placement_teaching import FeedbackXYTeaching
-from .slot_approach_common import camera_contract
-from .types import Frame, slot_indices
+from tube_sorting.common.workflow.slot_approach_common import camera_contract
+from tube_sorting.common.workflow.types import Frame, slot_indices
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -35,7 +35,7 @@ def load_settings(config, path: Path | None = None) -> dict:
     if options.get("schema_version") != 1:
         raise ValueError("Expected grasp teaching schema 1")
     settings = load_grasp(config, config.path(options["grasp_settings_path"]))
-    from ..grasp.inner_rim import METHOD
+    from tube_sorting.common.vision.grasp.inner_rim import METHOD
     settings["mouth_detector_method"] = METHOD
     context = grasp_context(config)
     width = context["gripper_width_m"]
@@ -68,8 +68,8 @@ class GraspTeaching(FeedbackXYTeaching):
 
     def freeze_pair(self):
         self._stalled_step = None
-        from ..hardware.handeye_capture import acquire_settled_pair
-        from ..observation.target_projection import save_current_pair
+        from tube_sorting.common.hardware.handeye_capture import acquire_settled_pair
+        from tube_sorting.common.vision.observation.target_projection import save_current_pair
         self.checked_snapshot()
         sample, feedback, measured, quality = acquire_settled_pair(
             self.devices.arm.driver.robot, self.devices.camera, timeout_s=10.,
@@ -121,7 +121,7 @@ def run_teaching(config, settings: dict, slot: str, center: dict, center_path: P
     if not .0001 <= step_m <= .005 or not step_m <= max_offset_m <= .05:
         raise ValueError("Invalid XY teaching step or envelope")
     saved_path = config.path(settings["teaching"]["observation_2_path"])
-    from .central_heights import grasp_observation_target
+    from tube_sorting.common.workflow.central_heights import grasp_observation_target
     saved = validate_observation_pose(config, json.loads(saved_path.read_text()), observation_index=2)
     saved = grasp_observation_target(config, saved, saved_path)
     calibration = json.loads(config.path(settings["handeye_path"]).read_text())
@@ -139,7 +139,7 @@ def run_teaching(config, settings: dict, slot: str, center: dict, center_path: P
     try:
         atomic_json(output / "run_report.json", report)
         if devices_factory is None:
-            from ..hardware.grasp_only import GraspDevices
+            from tube_sorting.common.hardware.grasp_only import GraspDevices
             devices_factory = GraspDevices
         devices = devices_factory(config, settings)
         devices.open(calibration)

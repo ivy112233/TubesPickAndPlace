@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from .slot_points import rack_bounds, read_points, slot_key
-from ..recording.storage import atomic_json
+from tube_sorting.common.recording.storage import atomic_json
 
 
 @dataclass(frozen=True)

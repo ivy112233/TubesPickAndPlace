@@ -9,13 +9,13 @@ import time
 import cv2
 import numpy as np
 
-from ..calibration.marker import rack_marker
-from ..calibration.targets import detect_target, draw_target_axes, load_target
-from ..calibration.records import (
+from tube_sorting.common.calibration.camera.marker import rack_marker
+from tube_sorting.common.calibration.camera.targets import detect_target, draw_target_axes, load_target
+from tube_sorting.common.calibration.camera.records import (
     BASE_FRAME, CAMERA_FRAME, END_FRAME, file_reference, stationary_pair,
 )
-from ..calibration.transforms import from_pose, pose_distance
-from ..observation.capture import color_intrinsics
+from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance
+from tube_sorting.common.vision.observation.capture import color_intrinsics
 from ..recording.storage import atomic_json
 
 
@@ -195,7 +195,7 @@ def write_sample(config, output, image, feedback, transform, quality, intrinsics
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
     }
     if joint:
-        from ..calibration.rack_pose import draw_rack_axes
+        from tube_sorting.common.calibration.camera.rack_pose import draw_rack_axes
         sample["geometry"] = file_reference(config.path(config["observation"]["rack_geometry_path"]))
         overlay = draw_rack_axes(image.color, intrinsics, observation)
     else:
@@ -223,7 +223,7 @@ def capture_rack_observation(config, output, *, marker_id=4):
 
 def capture_joint_rack_observation(config, output, *, required_ids=(4, 3)):
     """Read one stationary joint-rack pair without enabling or moving the arm."""
-    from ..calibration.rack_pose import detect_rack_pose, rack_model
+    from tube_sorting.common.calibration.camera.rack_pose import detect_rack_pose, rack_model
 
     if Path(output).exists():
         raise FileExistsError(f"Use a new observation directory: {output}")
@@ -236,7 +236,7 @@ def capture_joint_rack_observation(config, output, *, required_ids=(4, 3)):
         try:
             pose = detect_rack_pose(image.color, intrinsics, geometry, required_ids)
         except ValueError:
-            from ..observation.target_projection import save_current_pair
+            from tube_sorting.common.vision.observation.target_projection import save_current_pair
             save_current_pair(config, output, image, feedback, transform, quality, intrinsics)
             raise
         return write_sample(config, output, image, feedback, transform, quality, intrinsics, pose)

@@ -7,7 +7,7 @@ import numpy as np
 
 from ..workflow.errors import ExecutionCancelled
 from ..workflow.types import RobotSnapshot, finite_vector
-from ..transport.eaik_servo import EaikIK
+from tube_sorting.common.kinematics.eaik_servo import EaikIK
 from ..workflow.errors import TaskError
 
 

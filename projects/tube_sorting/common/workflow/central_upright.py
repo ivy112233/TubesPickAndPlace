@@ -9,13 +9,13 @@ import termios
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..calibration.records import checked_reference, file_reference
-from ..observation.close_rack import refine_target_view
+from tube_sorting.common.calibration.camera.records import checked_reference, file_reference
+from tube_sorting.common.vision.observation.close_rack import refine_target_view
 from ..recording.central_pick import CentralPickEvidence
 from ..recording.storage import atomic_json, json_value
-from ..transport.kinematics import rotation_error_rad, vertical_pose, vertical_tilt_rad
-from ..transport.model import PiperModel
-from ..transport.service import Transport
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad, vertical_pose, vertical_tilt_rad
+from tube_sorting.common.kinematics.model import PiperModel
+from tube_sorting.common.motion.service import Transport
 from .central_auto import TRANSFER_Y_TOL_M, check_station, check_vertical_z, check_width
 from .central_heights import ALIGN_Z_M, BASE_RISE_MM, MIN_TRANSFER_Z_M, XY_ALIGN_Z_M
 from .central_hover import _hover_goal, _linear_plan, plan_descent, plan_vertical_drop, transfer_height_m
@@ -252,7 +252,7 @@ def _verify_corner(devices, plan: dict) -> tuple[RobotSnapshot, dict]:
 
 
 def _align_tube(devices, transport, destination, live, output, evidence, report, profile, move):
-    from . import tube_slot
+    from tube_sorting.visual_servo.workflow import tube_slot
     from .loaded_alignment import measure_loaded
 
     root = checked_reference(destination["aligned_pose"], output).parent
@@ -421,7 +421,7 @@ def execute_upright(devices, transport, destination, saved, output, evidence, re
         report["loaded_verification"] = measure_loaded(
             root, view, destination["prior"], destination["tcp_offset_flange_m"], ALIGN_XY_TOL_M, verify=True)
         if tube_previous is not None:
-            from . import tube_slot
+            from tube_sorting.visual_servo.workflow import tube_slot
             report["phase"] = "verify_tube_slot"
             frames = []
             review = report["loaded_verification"]

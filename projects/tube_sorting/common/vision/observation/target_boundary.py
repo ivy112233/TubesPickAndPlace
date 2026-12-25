@@ -7,8 +7,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..calibration.records import checked_reference, file_reference
-from ..recording.storage import atomic_json
+from tube_sorting.common.calibration.camera.records import checked_reference, file_reference
+from tube_sorting.common.recording.storage import atomic_json
 from .slot_boundary import BoundaryOptions
 from .slot_global_sides import draw_global_sides, extract_global_side_intersections
 from .slot_endpoint_sides import extract_endpoint_side, method2_side

@@ -7,7 +7,7 @@
 关闭占用相机的 RealSense Viewer、ROS 相机节点和其他控制程序。先按原工位流程接好并激活当次机械臂的 CAN。脚本根据 [USB 序列号配置](../projects/tube_sorting/config/can_adapters.yaml) 识别接口，要求 1 Mbit/s、UP、ERROR-ACTIVE，不修改总线。可用以下命令只读检查接口。
 
 ```bash
-.venv/bin/python projects/tube_sorting/src/wrist_tube_sorter/hardware/can_binding.py
+.venv/bin/python projects/tube_sorting/common/hardware/can_binding.py
 ```
 
 2026-12-16 两台适配器接入时的实测映射如下。接口名可能随插拔变化，运行时会打印当次控制与录制共用的接口。序列号识别 USB 适配器，若调换过 CAN 线，请沿线核对机械臂。

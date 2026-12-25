@@ -13,7 +13,7 @@ from .policy_io import (Action, BASE_MM, CLOSED_BAND, GRIP,
                         H, OPEN_BAND, Policy, RELEASE_WIDTH_M, RELEASE_Z_M, Registration, SERVO_Z_M,
                         ga, require, tool_xyz)
 from .motion import Gates, Motion, TOL, TRANSFER_MIN, XY_TOL, upright
-from wrist_tube_sorter.workflow.central_insert import _release_z_ok, LIFT_CLEARANCE_M, LIFT_COMMAND_M
+from tube_sorting.common.workflow.central_insert import _release_z_ok, LIFT_CLEARANCE_M, LIFT_COMMAND_M
 
 MAX_FINE = 6
 

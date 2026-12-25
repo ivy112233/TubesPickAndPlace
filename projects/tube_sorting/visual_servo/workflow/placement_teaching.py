@@ -7,18 +7,18 @@ import time
 
 import numpy as np
 
-from ..calibration.handeye import validate_calibration
-from ..calibration.rack_pose import rack_model
-from ..calibration.records import camera_signature, file_reference
-from ..calibration.transforms import from_pose, pose_distance
-from ..recording.paths import output_directory
-from ..recording.storage import atomic_json, json_value
-from ..transport.service import Transport
-from .slot_approach_common import camera_contract, perception, plan_approach
-from .types import slot_indices
-from .errors import ExecutionCancelled
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.rack_pose import rack_model
+from tube_sorting.common.calibration.camera.records import camera_signature, file_reference
+from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.common.recording.storage import atomic_json, json_value
+from tube_sorting.common.motion.service import Transport
+from tube_sorting.common.workflow.slot_approach_common import camera_contract, perception, plan_approach
+from tube_sorting.common.workflow.types import slot_indices
+from tube_sorting.common.workflow.errors import ExecutionCancelled
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -147,9 +147,9 @@ class XYTeaching:
 
     def freeze_pair(self):
         """Acquire a stationary paired frame before the operator selects a pixel."""
-        from ..hardware.handeye_capture import acquire_pair
-        from ..observation.capture import color_intrinsics
-        from ..observation.target_projection import save_current_pair
+        from tube_sorting.common.hardware.handeye_capture import acquire_pair
+        from tube_sorting.common.vision.observation.capture import color_intrinsics
+        from tube_sorting.common.vision.observation.target_projection import save_current_pair
         self.checked_snapshot()
         sample, feedback, measured, quality = acquire_pair(self.devices.arm.driver.robot, self.devices.camera)
         self.checked_snapshot()
@@ -245,7 +245,7 @@ class AssemblyTeaching(XYTeaching):
         return super().move(axis, sign)
 
     def settled_snapshot(self):
-        from ..hardware.handeye_capture import acquire_settled_pair
+        from tube_sorting.common.hardware.handeye_capture import acquire_settled_pair
         self.checked_snapshot()
         _, _, measured, _ = acquire_settled_pair(
             self.devices.arm.driver.robot, self.devices.camera,
@@ -296,9 +296,9 @@ class AssemblyTeaching(XYTeaching):
         return self.freeze_pair()
 
     def freeze_pair(self):
-        from ..hardware.handeye_capture import acquire_settled_pair
-        from ..observation.capture import color_intrinsics
-        from ..observation.target_projection import save_current_pair
+        from tube_sorting.common.hardware.handeye_capture import acquire_settled_pair
+        from tube_sorting.common.vision.observation.capture import color_intrinsics
+        from tube_sorting.common.vision.observation.target_projection import save_current_pair
         if self.stage != "capture":
             raise ValueError("Open then descend before clicking a teaching feature")
         self.checked_snapshot()
@@ -352,12 +352,12 @@ def run_teaching(config, settings, slot, center, center_path, *, output=None,
         geometry = json.loads(config.path(config["observation"]["rack_geometry_path"]).read_text())
         rack_model(geometry, [4, 3])
         if devices_factory is None:
-            from ..hardware.slot_approach import SlotApproachDevices
+            from tube_sorting.common.hardware.slot_approach import SlotApproachDevices
             devices_factory = SlotApproachDevices
         devices = devices_factory(config, settings)
         devices.open(calibration)
         # Verify the manual center against the actual stream before moving.
-        from ..observation.capture import color_intrinsics
+        from tube_sorting.common.vision.observation.capture import color_intrinsics
         frame = devices.camera.capture()
         camera = color_intrinsics(devices.camera, frame, config["camera"])
         if camera_signature(camera) != center["camera_signature"]:

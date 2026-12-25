@@ -85,7 +85,7 @@ desired_target_feature_uv          = [u_a, v_a]
 
 ## 文件位置与版本
 
-- 入口脚本：`scripts/calibration/`；中心标定/图像保存：`interface/pixel_calibration.py`；独立示教：`interface/placement_teaching.py`、`workflow/placement_teaching.py`（均位于 `src/wrist_tube_sorter/`）。
+- 入口脚本：`scripts/calibration/`；中心标定/图像保存：`interface/pixel_calibration.py`；独立示教：`interface/placement_teaching.py`、`workflow/placement_teaching.py`（界面与示教模块位于 `visual_servo/`）。
 - 标定输入：`data/calibration/image_servo/gripper_center/<时间>_gripper_center.json`、`placement_parallax/<时间>_box2_F3_placement_parallax.json`。
 - 最近保存版本指针：`data/calibration/image_servo/gripper_center_latest.json`、`placement_parallax_latest.json`。只有点击保存才更新，历史版本保留。
 - 每次保存的证据：`output/runs/calibration/<北京时间>_<标定类型>/`，含 `wrist_original.png`、`overlay.png`、`camera_intrinsics.json`、`calibration.json`。

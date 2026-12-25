@@ -1,8 +1,8 @@
 """Central rack only. Fixed table, robot base raised relative to the old teaching."""
 import numpy as np
 
-from ..transport.model import PiperModel
-from ..transport.service import Transport, linear_samples
+from tube_sorting.common.kinematics.model import PiperModel
+from tube_sorting.common.motion.service import Transport, linear_samples
 
 BASE_RISE_MM = 13
 # Candidate views for an arm base moved 75 mm towards the rack (+X).

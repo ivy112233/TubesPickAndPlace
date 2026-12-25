@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from wrist_tube_sorter.recording.central_pick import CONTACT_MIN_N
-from wrist_tube_sorter.workflow import central_auto
+from tube_sorting.common.recording.central_pick import CONTACT_MIN_N
+from tube_sorting.common.workflow import central_auto
 
 from .policy import require
 

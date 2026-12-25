@@ -4,9 +4,9 @@ import time
 
 import numpy as np
 
-from .model import PiperModel
+from tube_sorting.common.kinematics.model import PiperModel
 from .service import Transport
-from .kinematics import rotation_error_rad
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad
 from ..recording.storage import atomic_json, json_value
 from ..workflow.errors import failure_dict
 from ..workflow.types import RobotSnapshot, slot_indices

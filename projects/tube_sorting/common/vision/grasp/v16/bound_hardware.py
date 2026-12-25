@@ -1,6 +1,6 @@
 """Bind the original V1.6 driver to the workstation's tube arm."""
 
-from ...hardware.can_binding import connect_bound, tube_transport
+from tube_sorting.common.hardware.can_binding import connect_bound, tube_transport
 from .piper_hardware import PiperHardware as OriginalPiperHardware
 
 

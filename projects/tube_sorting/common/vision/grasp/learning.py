@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from .center import roi_bounds
-from ..recording.storage import atomic_json
+from tube_sorting.common.recording.storage import atomic_json
 
 
 SCHEMA = "piper-v4-keypoint-dataset-v1"

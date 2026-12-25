@@ -12,9 +12,9 @@ from .policy_io import (CARRY, DOWN, GRIP, RELEASE_Z_M,
                         wrap)
 from .spline import PERIOD, RATE_HZ, SUBSTEPS, Spline
 from .control import LOCAL_SPEED, TRANSFER_SPEED
-from wrist_tube_sorter.workflow.central_heights import MIN_TRANSFER_Z_M
-from wrist_tube_sorter.workflow.central_auto import VERTICAL_Z_TOL_M as TOL
-from wrist_tube_sorter.workflow.central_insert import ARRIVAL_M, LIFT_COMMAND_M
+from tube_sorting.common.workflow.central_heights import MIN_TRANSFER_Z_M
+from tube_sorting.common.workflow.central_auto import VERTICAL_Z_TOL_M as TOL
+from tube_sorting.common.workflow.central_insert import ARRIVAL_M, LIFT_COMMAND_M
 
 # The last real 10% MoveJ plateau advanced about .20 rad/s. Keep command slew
 # below that rate and independently cap the Cartesian speed of the flange.

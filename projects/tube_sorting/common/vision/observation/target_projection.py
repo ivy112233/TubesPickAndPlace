@@ -7,17 +7,17 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..calibration.handeye import validate_calibration
-from ..calibration.rack_pose import (
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.rack_pose import (
     load_observation, load_pose_estimate, observation_rack_transform, validate_slot_projection_pose,
 )
-from ..calibration.records import (
+from tube_sorting.common.calibration.camera.records import (
     BASE_FRAME, CAMERA_FRAME, END_FRAME, camera_signature, checked_reference,
     file_reference, stationary_pair,
 )
-from ..calibration.transforms import inverse, rigid, transform_points
-from ..recording.storage import atomic_json
-from ..workflow.types import finite_vector, slot_indices
+from tube_sorting.common.calibration.camera.transforms import inverse, rigid, transform_points
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.types import finite_vector, slot_indices
 from .empty_slots import empty_candidates
 from .geometry import RackGeometry
 from .inputs import normalize_camera
@@ -128,8 +128,8 @@ def save_current_pair(config, output, image, feedback, transform, quality, camer
 
 def capture_current_frame(config, output):
     """Connect read-only CAN and D435, capture in place, then release both."""
-    from ..calibration.marker import rack_marker
-    from ..hardware.handeye_capture import acquire_pair, handeye_devices
+    from tube_sorting.common.calibration.camera.marker import rack_marker
+    from tube_sorting.common.hardware.handeye_capture import acquire_pair, handeye_devices
     from .capture import color_intrinsics
 
     if Path(output).exists():

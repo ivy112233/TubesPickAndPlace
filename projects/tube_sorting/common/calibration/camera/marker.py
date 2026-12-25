@@ -4,8 +4,8 @@ import cv2
 import numpy as np
 
 from .transforms import inverse, pose_distance, rigid, transform_points
-from ..observation.inputs import normalize_camera
-from ..observation.service import ArucoLocator
+from tube_sorting.common.vision.observation.inputs import normalize_camera
+from tube_sorting.common.vision.observation.service import ArucoLocator
 
 
 def square_points(side_length_m):

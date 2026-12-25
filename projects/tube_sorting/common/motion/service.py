@@ -5,8 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .kinematics import solve_inverse_kinematics, numerical_jacobian_condition, rotation_error_rad
-from .eaik_servo import EaikIK
+from tube_sorting.common.kinematics.kinematics import solve_inverse_kinematics, numerical_jacobian_condition, rotation_error_rad
+from tube_sorting.common.kinematics.eaik_servo import EaikIK
 from ..recording.storage import fingerprint, locked_json, json_value
 from ..workflow.errors import TaskError
 from ..workflow.types import finite_vector, slot_indices
@@ -231,7 +231,7 @@ class Transport:
         if progress_callback is not None:
             options["progress_callback"] = progress_callback
         if segment.get("keep_vertical"):
-            from .kinematics import vertical_pose
+            from tube_sorting.common.kinematics.kinematics import vertical_pose
             target = vertical_pose(target)
         linear = segment.get("motion") == "movel"
         result = self.hardware.move_tcp(target, speed_percent, linear=linear,

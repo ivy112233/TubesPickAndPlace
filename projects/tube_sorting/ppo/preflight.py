@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from wrist_tube_sorter.workflow import central_batch
-from wrist_tube_sorter.workflow.config import Config
+from tube_sorting.common.workflow import central_batch
+from tube_sorting.common.workflow.config import Config
 
 from .policy import require
 

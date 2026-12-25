@@ -10,10 +10,10 @@ import time
 from zoneinfo import ZoneInfo
 
 V4 = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(V4 / "src"))
+sys.path.insert(0, str(V4.parent))
 sys.path.insert(0, str(V4.parents[1] / "pyAgxArm"))
 
-from wrist_tube_sorter.recording.torque_experiment import FeedbackNotReady, gripper_state
+from tube_sorting.common.recording.torque_experiment import FeedbackNotReady, gripper_state
 
 
 def wait_for_initial_feedback(gripper, report: dict, timeout=3.) -> dict:
@@ -116,9 +116,9 @@ def main() -> int:
     args = parser.parse_args()
     if not args.verify_only and not sys.stdin.isatty():
         parser.error("标定需要交互终端确认空爪实际零位")
-    from wrist_tube_sorter.hardware.ownership import DeviceLease
-    from wrist_tube_sorter.hardware.piper import PiperAdapter
-    from wrist_tube_sorter.workflow.config import Config
+    from tube_sorting.common.hardware.ownership import DeviceLease
+    from tube_sorting.common.hardware.piper import PiperAdapter
+    from tube_sorting.common.workflow.config import Config
     config = Config.load()
     lease = DeviceLease(config)
     arm = None

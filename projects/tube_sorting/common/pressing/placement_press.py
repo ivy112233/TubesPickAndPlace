@@ -7,10 +7,10 @@ import numpy as np
 
 from ..recording.storage import atomic_json
 from ..recording.placement import placement_phase
-from ..transport.service import Transport
+from tube_sorting.common.motion.service import Transport
 from ..workflow.types import finite_vector
 
-from wrist_tube_sorter.terminal_logging import get_logger, log_phase
+from tube_sorting.common.terminal_logging import get_logger, log_phase
 
 logger = get_logger(__name__)
 

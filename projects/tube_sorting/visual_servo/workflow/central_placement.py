@@ -6,11 +6,11 @@ from time import time_ns
 
 import numpy as np
 
-from ..calibration.rack_pose import load_observation
-from ..calibration.records import checked_reference, file_reference
-from ..calibration.transforms import from_pose, pose_distance
-from ..recording.storage import atomic_json
-from .central_heights import pixel_context_matches
+from tube_sorting.common.calibration.camera.rack_pose import load_observation
+from tube_sorting.common.calibration.camera.records import checked_reference, file_reference
+from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.central_heights import pixel_context_matches
 from .placement_servo import ServoMotion
 from .placement_teaching import FeedbackXYTeaching
 
@@ -184,7 +184,7 @@ def load_central_reference(config, settings: dict) -> dict:
                 config.path(config["observation"]["rack_geometry_path"]))["sha256"]
             or record["handeye"]["sha256"] != file_reference(config.path(settings["handeye_path"]))["sha256"]):
         raise ValueError("示教图像、目标槽或标定与当前放置条件不一致")
-    from ..calibration.pixel_reference import pixel
+    from tube_sorting.common.calibration.camera.pixel_reference import pixel
     desired = pixel(record["desired_uv"], frame["camera_data"])
     if not np.allclose(desired, boundary["midpoint_uv"], rtol=0., atol=1e-7):
         raise ValueError("示教参考点与保存的下边界中点不一致")

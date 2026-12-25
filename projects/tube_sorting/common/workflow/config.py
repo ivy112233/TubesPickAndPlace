@@ -8,7 +8,7 @@ import math
 
 import yaml
 
-DEFAULT_ROOT = Path(__file__).parents[3].resolve()
+DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def merge(base, overlay):

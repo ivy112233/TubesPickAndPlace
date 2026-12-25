@@ -7,10 +7,10 @@ import cv2
 import numpy as np
 from scipy.spatial import cKDTree
 
-from ..calibration.records import camera_signature, checked_reference, file_reference
-from ..calibration.transforms import rigid, transform_points
-from ..recording.storage import atomic_json
-from ..workflow.types import ROW_LABELS
+from tube_sorting.common.calibration.camera.records import camera_signature, checked_reference, file_reference
+from tube_sorting.common.calibration.camera.transforms import rigid, transform_points
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.types import ROW_LABELS
 from .geometry import RackGeometry
 from .empty_slots import empty_candidates
 from .rack_refinement import _features, _fit, _model, _project, _rms, _valid_pose

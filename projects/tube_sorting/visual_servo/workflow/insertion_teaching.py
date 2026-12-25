@@ -12,18 +12,18 @@ from types import SimpleNamespace
 import numpy as np
 import yaml
 
-from ..calibration.records import file_reference
-from ..recording.obstruction_monitor import config_from_args
-from ..recording.placement import PlacementRecorder
-from ..recording.storage import atomic_json, dumps, json_value
-from ..recording.torque_experiment import motor_sample, run_experiment
-from ..transport.insertion_movej import METHOD2_CONTROL, method2_options
-from ..transport.kinematics import vertical_pose
-from ..transport.service import Transport
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.recording.obstruction_monitor import config_from_args
+from tube_sorting.common.recording.placement import PlacementRecorder
+from tube_sorting.common.recording.storage import atomic_json, dumps, json_value
+from tube_sorting.common.recording.torque_experiment import motor_sample, run_experiment
+from tube_sorting.common.motion.insertion_movej import METHOD2_CONTROL, method2_options
+from tube_sorting.common.kinematics.kinematics import vertical_pose
+from tube_sorting.common.motion.service import Transport
 from . import torque_collection as collection
-from . import slot_approach_common as destination
-from .types import slot_indices
-from .errors import ExecutionCancelled
+from tube_sorting.common.workflow import slot_approach_common as destination
+from tube_sorting.common.workflow.types import slot_indices
+from tube_sorting.common.workflow.errors import ExecutionCancelled
 
 
 def interrupted(error):
@@ -68,7 +68,7 @@ def load_settings(config, path):
     options.setdefault("placement_servo_speed_percent", 20)
     options.setdefault("initial_xy_noise", {"enabled": False, "min_radius_mm": 3., "max_radius_mm": 4., "seed": None})
     options.setdefault("batch", {"enabled": False, "rounds": 5})
-    from ..transport.insertion_movej import DEFAULTS, validate
+    from tube_sorting.common.motion.insertion_movej import DEFAULTS, validate
     options.setdefault("vertical_movej", DEFAULTS.copy())
     options["vertical_movej"] = validate(options["vertical_movej"])
     batch = options["batch"]
@@ -154,8 +154,8 @@ def noisy_initial_target(center, options):
 def preflight(config, settings, options):
     """Check accepted hand-eye and current placement reference without hardware."""
     from .placement_servo import load_reference
-    from ..transport.eaik_servo import preflight as ik_preflight
-    from ..recording.insertion_signal_test import SETTINGS as SIGNAL_SETTINGS
+    from tube_sorting.common.kinematics.eaik_servo import preflight as ik_preflight
+    from tube_sorting.common.recording.insertion_signal_test import SETTINGS as SIGNAL_SETTINGS
     progress_timeout = float(config["arm"]["place_approach_timeout_s"])
     if not np.isfinite(progress_timeout) or progress_timeout <= 0:
         raise ValueError("arm.place_approach_timeout_s必须为正的有限秒数")
@@ -165,7 +165,7 @@ def preflight(config, settings, options):
         raise ValueError("Accepted hand-eye calibration is required")
     reference = load_reference(config, settings)
     if options.get("obstruction_calibration"):
-        from ..recording.insertion_calibration import load_profile
+        from tube_sorting.common.recording.insertion_calibration import load_profile
         load_profile(options["obstruction_calibration"], obstruction_protocol(config, options))
     if reference["camera_signature"] != calibration["camera_signature"]:
         raise ValueError("Placement reference and hand-eye camera signatures differ")
@@ -190,7 +190,7 @@ def prepare_target(config, settings, devices, slot, output):
 
 def load_alignment(config, settings, slot, path):
     """Reuse only a matching, visually aligned flange record; never an insertion label."""
-    from ..transport.kinematics import rotation_error_rad
+    from tube_sorting.common.kinematics.kinematics import rotation_error_rad
     saved = json.loads(Path(path).read_text())
     if (saved.get("kind") != "visually_aligned_pose" or saved.get("servo_status") != "aligned"
             or saved.get("slot") != slot.upper() or saved.get("box_id") != 2
@@ -597,7 +597,7 @@ def descend(devices, config, options, actual, output, report, *, stop_on_obstruc
     args.vertical_movej_control = control
     args.obstruction_protocol = obstruction_protocol(config, options)
     if options.get("obstruction_calibration"):
-        from ..recording.insertion_calibration import load_profile
+        from tube_sorting.common.recording.insertion_calibration import load_profile
         args.frozen_obstruction_thresholds = load_profile(
             options["obstruction_calibration"], args.obstruction_protocol)
         args.obstruction_calibration_source = file_reference(Path(options["obstruction_calibration"]))
@@ -833,7 +833,7 @@ def run(config, settings, options, slot, output, *, tube_note="", devices_factor
 
         try:
             if devices_factory is None:
-                from ..hardware.insertion_teaching import InsertionDevices
+                from tube_sorting.common.hardware.insertion_teaching import InsertionDevices
                 devices_factory = InsertionDevices
             devices = devices_factory(config, settings)
             report["hardware_operated"] = True
@@ -841,7 +841,7 @@ def run(config, settings, options, slot, output, *, tube_note="", devices_factor
             devices.open(calibration)
             with devices.monitor(), ExitStack() as capture:
                 if not options.get("torque_collection"):
-                    from ..recording.insertion_capture import record_group
+                    from tube_sorting.common.recording.insertion_capture import record_group
                     recorder = capture.enter_context(record_group(
                         config, settings, devices, output / "raw_capture", calibration,
                         source_slot=None, target_slot=slot, hz=options["telemetry_hz"],
@@ -849,7 +849,7 @@ def run(config, settings, options, slot, output, *, tube_note="", devices_factor
                     if recorder is not None:
                         report.update(raw_recording="raw_capture", group_id=recorder.manifest["group_id"],
                                       session_id=recorder.manifest["session_id"])
-                from ..hardware.feedback_diagnostics import capture
+                from tube_sorting.common.hardware.feedback_diagnostics import capture
                 atomic_json(output / "feedback_start.json", capture(devices))
                 reuse_options = {"aligned_record": reused} if reused is not None else {}
                 collect(config, settings, options, devices, slot, output, report, emit, **reuse_options)
@@ -858,7 +858,7 @@ def run(config, settings, options, slot, output, *, tube_note="", devices_factor
                           error=f"{type(error).__name__}: {error}")
             if devices is not None:
                 try:
-                    from ..hardware.feedback_diagnostics import capture
+                    from tube_sorting.common.hardware.feedback_diagnostics import capture
                     report["feedback_diagnostics"] = (
                         getattr(getattr(devices, "guard", None), "failure_diagnostics", None)
                         or capture(devices))
@@ -884,7 +884,7 @@ def run(config, settings, options, slot, output, *, tube_note="", devices_factor
     diagnostic = bool(options.get("torque_collection"))
     export_key, export_dir = ("slot_image_export", "slot_images") if diagnostic else ("dataset_export", "training")
     try:
-        from ..recording.insertion_dataset import export_session
+        from tube_sorting.common.recording.insertion_dataset import export_session
         report[export_key] = export_session(output, output / export_dir)
     except Exception as error:
         report[export_key] = {"status": "failed", "error": f"{type(error).__name__}: {error}"}

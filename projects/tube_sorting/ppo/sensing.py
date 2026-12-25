@@ -15,11 +15,11 @@ from .policy_io import (DOWN, wrap, CELL_PITCH_M, PAIR, RELEASE_WIDTH_M, RELEASE
 from .slots import locations
 from .grid_adapter import A, read, wrist
 from .pick_plan import shaft, validate_profile, verify_recording
-from wrist_tube_sorter.calibration.transforms import from_pose, inverse, rigid
-from wrist_tube_sorter.grasp.inner_rim import InnerRimCenter
-from wrist_tube_sorter.workflow import central_auto, central_batch, loaded_alignment
-from wrist_tube_sorter.workflow.central_insert import LIFT_CLEARANCE_M, _release_z_ok
-from wrist_tube_sorter.workflow.types import Frame
+from tube_sorting.common.calibration.camera.transforms import from_pose, inverse, rigid
+from tube_sorting.common.vision.grasp.inner_rim import InnerRimCenter
+from tube_sorting.common.workflow import central_auto, central_batch, loaded_alignment
+from tube_sorting.common.workflow.central_insert import LIFT_CLEARANCE_M, _release_z_ok
+from tube_sorting.common.workflow.types import Frame
 
 
 # Measured V4 AG4/BE4 data, frozen before commissioning. An unrelated capture

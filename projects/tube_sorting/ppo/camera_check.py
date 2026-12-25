@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 
-from wrist_tube_sorter.hardware.realsense_driver import WristCamera
-from wrist_tube_sorter.observation.capture import color_intrinsics
+from tube_sorting.common.hardware.realsense_driver import WristCamera
+from tube_sorting.common.vision.observation.capture import color_intrinsics
 
 from .policy import require
 from .vision import SERIAL, check_camera

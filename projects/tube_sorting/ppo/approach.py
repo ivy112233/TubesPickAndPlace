@@ -15,8 +15,8 @@ from .policy_io import CELL_PITCH_M, PAIR, Registration, ga, require, wrap
 from .spline import POLICY_HZ, RATE_HZ
 from .replay import A, frames, table
 from .calibration.close import rim_contours
-from wrist_tube_sorter.calibration.transforms import from_pose, inverse
-from wrist_tube_sorter.workflow.loaded_alignment import RIM_INLIER_M
+from tube_sorting.common.calibration.camera.transforms import from_pose, inverse
+from tube_sorting.common.workflow.loaded_alignment import RIM_INLIER_M
 
 # obs_ppo_v1/wrist_update.py. All distances outside the actor are in metres.
 ALPHA = .28

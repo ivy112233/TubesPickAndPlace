@@ -5,15 +5,15 @@ from pathlib import Path
 
 import numpy as np
 
-from ..calibration.records import file_reference
-from ..recording.storage import atomic_json
-from ..transport.kinematics import rotation_error_rad
-from ..transport.service import Transport
-from .errors import ExecutionCancelled, failure_dict
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad
+from tube_sorting.common.motion.service import Transport
+from tube_sorting.common.workflow.errors import ExecutionCancelled, failure_dict
 from .grasp_only import plan_pick
-from .types import finite_vector, slot_indices
+from tube_sorting.common.workflow.types import finite_vector, slot_indices
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -85,7 +85,7 @@ def run(config, settings: dict, alignment: dict, output: Path, *,
         report["handeye"] = file_reference(config.path(settings["handeye_path"]))
         phase("connect_and_hold_current_pose")
         if devices_factory is None:
-            from ..hardware.grasp_only import GraspDevices
+            from tube_sorting.common.hardware.grasp_only import GraspDevices
             devices_factory = GraspDevices
         devices = devices_factory(config, settings)
         devices.open(calibration)

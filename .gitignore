@@ -36,9 +36,6 @@ datasets/
 /projects/tube_sorting/scripts/review_*.py
 /projects/tube_sorting/scripts/capture_tracking_exposure.py
 /projects/tube_sorting/visual_servo/diagnostics/
-# Compatibility links to the same local-only diagnostic modules.
-/projects/tube_sorting/src/wrist_tube_sorter/diagnostics
-/projects/tube_sorting/src/wrist_tube_sorter/workflow/adjustment_test.py
 /projects/tube_sorting/common/recording/vertical_comparison.py
 /projects/tube_sorting/visual_servo/workflow/adjustment_test.py
 

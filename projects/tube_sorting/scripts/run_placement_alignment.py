@@ -7,13 +7,13 @@ from pathlib import Path
 import signal
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from wrist_tube_sorter.interface.grasp_cli import speed_percent
-from wrist_tube_sorter.recording.paths import output_directory
-from wrist_tube_sorter.workflow.config import Config, DEFAULT_ROOT
-from wrist_tube_sorter.workflow.observation2_cycle import load_settings, run as run_cycle
-from wrist_tube_sorter.workflow.types import slot_indices
+from tube_sorting.visual_servo.interface.grasp_cli import speed_percent
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.common.workflow.config import Config, DEFAULT_ROOT
+from tube_sorting.visual_servo.workflow.observation2_cycle import load_settings, run as run_cycle
+from tube_sorting.common.workflow.types import slot_indices
 
 
 def run(config, settings, slot, output, *, devices_factory=None,
@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     settings["cycle"]["speed_percent"] = args.speed_percent
     if args.servo_speed_percent is not None:
         settings["placement_servo_speed_percent"] = args.servo_speed_percent
-    from wrist_tube_sorter.workflow.slot_approach_common import load_settings as load_placement_settings
+    from tube_sorting.common.workflow.slot_approach_common import load_settings as load_placement_settings
     placement = load_placement_settings(config.path(settings["cycle"]["placement_settings_path"]))
     output = args.output or output_directory(
         "runs", "diagnostics", root=config.root, label=f"box2_{slot}_placement_alignment")
@@ -68,8 +68,8 @@ def main(argv: list[str] | None = None) -> int:
     previous = signal.signal(signal.SIGTERM, interrupted)
     try:
         if placement["servo"].get("live_preview", False) and not args.no_preview:
-            from wrist_tube_sorter.interface.servo_preview import run_with_preview
-            from wrist_tube_sorter.hardware.grasp_only import GraspDevices
+            from tube_sorting.visual_servo.interface.servo_preview import run_with_preview
+            from tube_sorting.common.hardware.grasp_only import GraspDevices
             result = run_with_preview(run, config, settings, slot, output,
                                       devices_class=GraspDevices)
         else:

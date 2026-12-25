@@ -10,41 +10,41 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 import yaml
 
-from ..calibration.handeye import validate_calibration
-from ..calibration.records import (
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.records import (
     BASE_FRAME, CAMERA_FRAME, END_FRAME, camera_signature, checked_reference,
     file_reference,
 )
-from ..calibration.rack_pose import (
+from tube_sorting.common.calibration.camera.rack_pose import (
     detect_rack_pose, load_observation, rack_model, save_pose_estimate,
 )
-from ..calibration.transforms import from_pose, rigid, transform_points
-from ..observation.empty_slots import locate_empty_slots
-from ..observation.target_boundary import detect_target_boundary
-from ..observation.projection_export import export_projections
-from ..observation.red_occupancy import RedOccupancyOptions, detect_saved_image
-from ..observation.saved_pose import load_saved_observation_pose
-from ..recording.storage import atomic_json, json_value
-from ..transport.model import PiperModel
-from ..transport.service import Transport
-from .config import Config
-from .types import RobotSnapshot, finite_vector, slot_indices
-from .errors import ExecutionCancelled
+from tube_sorting.common.calibration.camera.transforms import from_pose, rigid, transform_points
+from tube_sorting.common.vision.observation.empty_slots import locate_empty_slots
+from tube_sorting.common.vision.observation.target_boundary import detect_target_boundary
+from tube_sorting.common.vision.observation.projection_export import export_projections
+from tube_sorting.common.vision.observation.red_occupancy import RedOccupancyOptions, detect_saved_image
+from tube_sorting.common.vision.observation.saved_pose import load_saved_observation_pose
+from tube_sorting.common.recording.storage import atomic_json, json_value
+from tube_sorting.common.kinematics.model import PiperModel
+from tube_sorting.common.motion.service import Transport
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.common.workflow.types import RobotSnapshot, finite_vector, slot_indices
+from tube_sorting.common.workflow.errors import ExecutionCancelled
 
 
-from .slot_approach_common import (
+from tube_sorting.common.workflow.slot_approach_common import (
     load_settings, camera_contract, target_from_slot, project_center_marker, project_observation,
     perception, plan_approach, replay_start,
 )
 
-from wrist_tube_sorter.terminal_logging import get_logger, log_phase
+from tube_sorting.common.terminal_logging import get_logger, log_phase
 
 logger = get_logger(__name__)
 
 
 def _replay_close_projection(observation, prior, settings, output):
     """Pair the archived arrival with its original survey, not a previous fit."""
-    from ..observation.target_projection import project_target
+    from tube_sorting.common.vision.observation.target_projection import project_target
 
     source = observation.parent
     saved = json.loads((source / "run_report.json").read_text())
@@ -68,7 +68,7 @@ def run(config, settings, slot, output, *, replay_observation=None, devices_fact
     """Approach then mark one target; every exit releases IO without disabling."""
     if coarse_only and (observe_only or replay_observation is not None):
         raise ValueError("Coarse projection requires a live target approach, not observation-only or replay")
-    from .central_heights import ALIGN_Z_M
+    from tube_sorting.common.workflow.central_heights import ALIGN_Z_M
     central = settings.get("central_placement", False)
     if replay_close_view and (not central or replay_observation is None):
         raise ValueError("Close-view replay requires a central placement observation")
@@ -115,7 +115,7 @@ def run(config, settings, slot, output, *, replay_observation=None, devices_fact
         report["config_fingerprint"] = config.fingerprint
         atomic_json(output / "run_report.json", report)
         if replay_observation is None and not observe_only and not coarse_only and settings.get("servo", {}).get("enabled", False):
-            from ..transport.eaik_servo import preflight as eaik_preflight
+            from tube_sorting.common.kinematics.eaik_servo import preflight as eaik_preflight
             report["xy_servo"] = eaik_preflight()
             from .placement_servo import load_reference
             if central:
@@ -133,7 +133,7 @@ def run(config, settings, slot, output, *, replay_observation=None, devices_fact
                       f"本次开度 {settings['gripper_width_m'] * 1000:g} mm；对称开合下中心不变尚待实物核对")
         if replay_observation is None:
             if devices_factory is None:
-                from ..hardware.slot_approach import SlotApproachDevices
+                from tube_sorting.common.hardware.slot_approach import SlotApproachDevices
                 devices_factory = SlotApproachDevices
             devices = devices_factory(config, settings)
             report["hardware_operated"] = True
@@ -186,7 +186,7 @@ def run(config, settings, slot, output, *, replay_observation=None, devices_fact
             logger.debug("[2–4/7] 试管架定位、占用识别及目标基座坐标")
             processed = perception(config, settings, observation, output, slot)
             if settings.get("auto_source"):
-                from .central_auto import check_occupancy
+                from tube_sorting.common.workflow.central_auto import check_occupancy
                 check_occupancy(output, settings["auto_source"], slot)
             if central:
                 report["refinement"] = processed["refinement"]
@@ -247,7 +247,7 @@ def run(config, settings, slot, output, *, replay_observation=None, devices_fact
                 if servo_reference is None or central:
                     detector_input = output
                     if central:
-                        from ..observation.close_rack import refine_target_view
+                        from tube_sorting.common.vision.observation.close_rack import refine_target_view
                         report["phase"] = "refine_close_rack"
                         report["coarse_target_projection"] = report["target_projection"]
                         report["target_projection"], report["close_refinement"] = refine_target_view(output / "target_view")

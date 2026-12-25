@@ -13,8 +13,8 @@ from types import SimpleNamespace
 
 import cv2
 
-from wrist_tube_sorter.hardware.live_camera import LiveCamera
-from wrist_tube_sorter.hardware.realsense_driver import WristCamera
+from tube_sorting.common.hardware.live_camera import LiveCamera
+from tube_sorting.common.hardware.realsense_driver import WristCamera
 
 FEEDBACK_IDS = range(0x2A1, 0x2A9)
 

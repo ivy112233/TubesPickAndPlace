@@ -15,10 +15,10 @@ from .approach import Approach
 from .sensing import Alignment, aperture, check_mouth, detect_mouth, lift_evidence, lift_sample
 from .execute import held
 from .vision import save_rgb
-from wrist_tube_sorter.hardware.piper_driver import _feedback_stamp, _message_values
-from wrist_tube_sorter.recording.central_pick import CentralPickEvidence, CONTACT_INTERVAL_S
-from wrist_tube_sorter.workflow import central_auto, central_insert
-from wrist_tube_sorter.workflow.central_grip import ForceGrip
+from tube_sorting.common.hardware.piper_driver import _feedback_stamp, _message_values
+from tube_sorting.common.recording.central_pick import CentralPickEvidence, CONTACT_INTERVAL_S
+from tube_sorting.common.workflow import central_auto, central_insert
+from tube_sorting.common.workflow.central_grip import ForceGrip
 
 MAX_GAP = 2 / POLICY_HZ  # stop if two policy intervals elapse in an active stream
 

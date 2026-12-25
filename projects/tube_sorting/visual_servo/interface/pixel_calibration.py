@@ -9,13 +9,13 @@ import signal
 import cv2
 import numpy as np
 
-from ..calibration.pixel_reference import load_center, pixel, validate_context
-from ..calibration.records import camera_signature, file_reference
-from ..observation.capture import color_intrinsics
-from ..recording.paths import output_directory
-from ..recording.storage import atomic_json
-from ..workflow.config import Config
-from ..workflow.slot_approach_common import load_settings
+from tube_sorting.common.calibration.camera.pixel_reference import load_center, pixel, validate_context
+from tube_sorting.common.calibration.camera.records import camera_signature, file_reference
+from tube_sorting.common.vision.observation.capture import color_intrinsics
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.common.workflow.slot_approach_common import load_settings
 
 
 def calibration_record(kind, camera, selected, context, *, center=None, feature="lower_boundary_midpoint",
@@ -274,8 +274,8 @@ def main(kind, argv=None):
                 "data/calibration/image_servo/gripper_center_latest.json"))
         except (OSError, ValueError, KeyError) as error:
             parser.error(f"夹爪中心标定不可用：{error}；请先运行 record_gripper_center.py，或用 --center 指定有效版本")
-    from ..hardware.ownership import DeviceLease
-    from ..hardware.realsense_driver import WristCamera
+    from tube_sorting.common.hardware.ownership import DeviceLease
+    from tube_sorting.common.hardware.realsense_driver import WristCamera
 
     lease = DeviceLease(config)
     driver = window = None

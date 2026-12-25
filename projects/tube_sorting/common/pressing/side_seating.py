@@ -7,9 +7,9 @@ import time
 import cv2
 import numpy as np
 
-from ..calibration.transforms import rigid
-from ..transport.kinematics import _rotation_matrix
-from ..transport.service import Transport
+from tube_sorting.common.calibration.camera.transforms import rigid
+from tube_sorting.common.kinematics.kinematics import _rotation_matrix
+from tube_sorting.common.motion.service import Transport
 from ..recording.storage import atomic_json
 from ..workflow.types import slot_indices
 
@@ -87,7 +87,7 @@ def measure_height(color, depth, camera, profile, slot):
 
 def capture_review(config, profile, slot, output, *, camera_factory=None, check=lambda: None, on_image=lambda image: None):
     from ..hardware.realsense_driver import WristCamera
-    from ..observation.capture import color_intrinsics
+    from tube_sorting.common.vision.observation.capture import color_intrinsics
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     c = config["side_camera"]

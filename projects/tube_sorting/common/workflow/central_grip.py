@@ -6,7 +6,7 @@ import time
 
 from ..recording.central_pick import (BASELINE_SAMPLES, CONTACT_INTERVAL_S, CONTACT_MIN_N,
                                       CONTACT_SAMPLES, EFFORT_BAND_N, WIDTH_BAND_M)
-from ..transport.kinematics import rotation_error_rad
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad
 from . import v63_jaw
 from .central_auto import OPEN_WIDTH_M, check_width
 from .central_lift import GAIN_M_PER_N, MAX_STEP_M, MAX_TRIM_M, NARROW_M

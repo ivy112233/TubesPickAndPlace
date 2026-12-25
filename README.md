@@ -11,4 +11,4 @@
 
 单管分拣的视觉伺服与 PPO 启动、模型自检和权重更新见 [tube_sorting 操作指南](projects/tube_sorting/START_HERE.md)。工作站入口见 [START_HERE.txt](START_HERE.txt)。
 
-旧路径 `V4/` 通过符号链接指向 `projects/tube_sorting/`，供标定和历史运行记录中的路径使用。
+单管分拣的代码和配置统一放在 `projects/tube_sorting/`。`scripts/python.sh V4` 中的 `V4` 是环境选择参数。

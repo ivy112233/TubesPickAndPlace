@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from ..recording.storage import atomic_json, json_value
+from tube_sorting.common.recording.storage import atomic_json, json_value
 from . import insertion_teaching as flow
 
 
@@ -15,7 +15,7 @@ def configure(options: dict, condition: str, trials: int = 10, speed_percent: in
     options["batch"]["enabled"] = False
     options["initial_xy_noise"]["enabled"] = False
     options["descent_speed_percent"] = speed_percent
-    from ..transport.insertion_movej import METHOD2_CONTROL, method2_options
+    from tube_sorting.common.motion.insertion_movej import METHOD2_CONTROL, method2_options
     options["vertical_movej"] = method2_options(options["vertical_movej"])
     options["torque_collection"] = {"condition": condition, "trials": trials,
                                    "total_trials": trials * (2 if condition == "both" else 1),

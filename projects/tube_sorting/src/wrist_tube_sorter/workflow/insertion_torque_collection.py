@@ -1,1 +1,0 @@
-../../../visual_servo/workflow/insertion_torque_collection.py

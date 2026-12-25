@@ -61,7 +61,7 @@ def test_dual_can_binding_and_reconnect(monkeypatch, a, b):
 
 
 def test_borrowed_wrist_survives_stages(monkeypatch):
-    from wrist_tube_sorter.hardware import piper, slot_approach
+    from tube_sorting.common.hardware import piper, slot_approach
     cfg = cli.Config.load()
     lease = SimpleNamespace(stream=SimpleNamespace(closed=False))
     camera = SimpleNamespace(serial=cfg["camera"]["serial"], capture=lambda: None)

@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 
 from .inputs import normalize_camera
-from ..recording.storage import atomic_json
+from tube_sorting.common.recording.storage import atomic_json
 
 
 def color_intrinsics(driver, sample, settings):
@@ -29,8 +29,8 @@ def color_intrinsics(driver, sample, settings):
 
 def capture_observation(config, output):
     """Open only the wrist camera; never construct or enable a robot."""
-    from ..hardware.ownership import DeviceLease
-    from ..hardware.realsense_driver import WristCamera
+    from tube_sorting.common.hardware.ownership import DeviceLease
+    from tube_sorting.common.hardware.realsense_driver import WristCamera
 
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)

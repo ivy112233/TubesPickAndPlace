@@ -14,14 +14,36 @@ learning = ["torch>=2.5", "onnx", "onnxruntime"]
 test = ["pytest"]
 
 [project.scripts]
-piper-v4 = "wrist_tube_sorter.interface.cli:main"
-piper-v4-gui = "wrist_tube_sorter.interface.gui:main"
+piper-v4 = "tube_sorting.visual_servo.interface.cli:main"
+piper-v4-gui = "tube_sorting.visual_servo.interface.gui:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+package-dir = {tube_sorting = "."}
+packages = [
+    "tube_sorting.common",
+    "tube_sorting.common.calibration",
+    "tube_sorting.common.calibration.camera",
+    "tube_sorting.common.hardware",
+    "tube_sorting.common.inventory",
+    "tube_sorting.common.kinematics",
+    "tube_sorting.common.motion",
+    "tube_sorting.common.pressing",
+    "tube_sorting.common.recording",
+    "tube_sorting.common.vision",
+    "tube_sorting.common.vision.grasp",
+    "tube_sorting.common.vision.grasp.v16",
+    "tube_sorting.common.vision.observation",
+    "tube_sorting.common.workflow",
+    "tube_sorting.visual_servo",
+    "tube_sorting.visual_servo.interface",
+    "tube_sorting.visual_servo.placement",
+    "tube_sorting.visual_servo.recovery",
+    "tube_sorting.visual_servo.slot_teaching",
+    "tube_sorting.visual_servo.workflow",
+]
 
 [tool.setuptools.package-data]
-"wrist_tube_sorter.grasp.v16" = ["*.json", "README.md"]
+"tube_sorting.common.vision.grasp.v16" = ["*.json", "README.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["test"]

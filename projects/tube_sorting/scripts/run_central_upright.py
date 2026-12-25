@@ -7,12 +7,12 @@ from pathlib import Path
 import signal
 import sys
 
-from wrist_tube_sorter.recording.paths import output_directory
-from wrist_tube_sorter.recording.storage import json_value
-from wrist_tube_sorter.workflow.central_upright import run
-from wrist_tube_sorter.workflow.central_heights import ALIGN_Z_M, XY_ALIGN_Z_M
-from wrist_tube_sorter.workflow.config import Config
-from wrist_tube_sorter.workflow.errors import TaskError
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.common.recording.storage import json_value
+from tube_sorting.common.workflow.central_upright import run
+from tube_sorting.common.workflow.central_heights import ALIGN_Z_M, XY_ALIGN_Z_M
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.common.workflow.errors import TaskError
 
 
 def main(argv=None) -> int:

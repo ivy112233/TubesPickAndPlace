@@ -10,8 +10,8 @@ import numpy as np
 from .policy_io import ga, require
 from . import vision
 from .vision import rgb
-from wrist_tube_sorter.calibration.rack_pose import UnresolvedPlacementPose
-from wrist_tube_sorter.recording.storage import atomic_json
+from tube_sorting.common.calibration.camera.rack_pose import UnresolvedPlacementPose
+from tube_sorting.common.recording.storage import atomic_json
 
 
 def confirm_rim(side: np.ndarray, marks: rgb.Instruction, out: Path) -> rgb.Instruction:

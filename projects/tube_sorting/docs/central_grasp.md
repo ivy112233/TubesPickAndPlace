@@ -13,7 +13,7 @@
 
 承托面抬高 30 mm。中央码黑框 22.5 mm，码面和管口在架体系 Z=0，分格板在 −15 mm。中央码与左侧旧码都为 ID 4。程序只接受框选区域内一个完整的 ID 4。框选区域错误时仍可能选到左码，请核对投影。
 
-机械臂安装面垫高 13 mm，试管架、夹爪和腕部相机安装关系不变。中央码流程的绝对法兰高度由 [central_heights.py](../src/wrist_tube_sorter/workflow/central_heights.py) 统一换算。抓取伺服比单纯扣减 13 mm 的高度再提高 3 mm。H8 闭爪仍为 220 mm，名义下降 20 mm，实际下降距离按伺服结束时的法兰反馈计算。相机标定、力、开度和工具偏置保持原值。
+机械臂安装面垫高 13 mm，试管架、夹爪和腕部相机安装关系不变。中央码流程的绝对法兰高度由 [central_heights.py](../common/workflow/central_heights.py) 统一换算。抓取伺服比单纯扣减 13 mm 的高度再提高 3 mm。H8 闭爪仍为 220 mm，名义下降 20 mm，实际下降距离按伺服结束时的法兰反馈计算。相机标定、力、开度和工具偏置保持原值。
 
 | 法兰 Z（mm） | 改装前 | 改装后 |
 |---|---:|---:|
@@ -33,7 +33,7 @@
 从仓库根目录运行以下只读命令，检查当前接口、USB 位置、适配器序列号、状态和波特率。此命令不连接机械臂。
 
 ```bash
-./scripts/python.sh V4 -m wrist_tube_sorter.hardware.can_binding
+./scripts/python.sh V4 -m tube_sorting.common.hardware.can_binding
 ```
 
 | 用途 | USB 转 CAN 适配器序列号 | 2026-12-14 接口 | USB 位置 |
@@ -94,7 +94,7 @@ obs="output/runs/central_grasp/obs_$(date +%Y%m%d_%H%M%S)"
 ./scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --observe-only --output "$obs"
 ```
 
-检查 `V4/$obs/source/observation_projection/overlay.png` 中选定的码和目标，核对 `V4/$obs/projection/boxes_tube_top_z0mm_overlay.png` 中可见槽位的点是否对应实际管口。独立抓取与持管转运均忽略 `--observation-run` 中保存的旧 ROI，每次重新拍照。可同时传入 `--center-marker-roi X Y W H` 覆盖本次抓取区域。全局观察位 3 的区域独立设置。
+检查 `projects/tube_sorting/$obs/source/observation_projection/overlay.png` 中选定的码和目标，核对 `projects/tube_sorting/$obs/projection/boxes_tube_top_z0mm_overlay.png` 中可见槽位的点是否对应实际管口。独立抓取与持管转运均忽略 `--observation-run` 中保存的旧 ROI，每次重新拍照。可同时传入 `--center-marker-roi X Y W H` 覆盖本次抓取区域。全局观察位 3 的区域独立设置。
 
 独立抓取入口可在上面的观察命令中增加 `--refine-rack`。程序先用中央 ID 4 定位，再用当前图中的管口和分格板交点求解架体位姿。盒 1 缺少分布式特征或精定位未通过时，停止在观察阶段。检查 `source/refinement.json`、`source/central_id4_pnp.json` 和成功后生成的 `source/central_visual_pose.json`。后续 `--observation-run` 会沿用该模式，重新采图求解，精定位结果会参与目标基座坐标计算。未启用时保留原单码行为。全局观察位 3 的回放目录不能用作抓取观察位 2 的 `--observation-run`。投影改善不能代替实测闭爪高度。
 
@@ -130,7 +130,7 @@ read -rp '已核实的闭爪法兰绝对 Z（mm）: ' grip_z_mm
   --observation-run "$obs" --grip-z-mm "$grip_z_mm"
 ```
 
-程序根据实际对准法兰 Z 计算下降量。默认以 5.1 mm 初始开度和 0.3 N 力指令闭合，按力反馈动态调宽，最小指令 4.5 mm，垂直抬升 50 mm 后保持。不会返回全局观察位、扫码、入库、放置、按压或自动松爪。运行结果保存在 `V4/output/runs/central_grasp/`。动作完成不代表试管已被可靠夹持。
+程序根据实际对准法兰 Z 计算下降量。默认以 5.1 mm 初始开度和 0.3 N 力指令闭合，按力反馈动态调宽，最小指令 4.5 mm，垂直抬升 50 mm 后保持。不会返回全局观察位、扫码、入库、放置、按压或自动松爪。运行结果保存在 `projects/tube_sorting/output/runs/central_grasp/`。动作完成不代表试管已被可靠夹持。
 
 单管 `--grasp-only` 默认或显式 `--grip-force-n 0.3` 使用[抓管力控](central_auto.md#抓管力控)。反馈复核失败时停止，抬升后的最后指令保留。显式选择 `1.0` 或 `1.5` 使用旧定宽诊断，张爪和对准仍使用原配置。实际采用的闭爪指令记录在 `pick_plan.json` 的 `grip_force_n` 和 `run_report.json` 的 `settings.grip_force_n`。力指令与测得的力反馈分别记录。比较 H8 的两档力时保持 `--grip-z-mm 220`，使用不同的输出目录。
 

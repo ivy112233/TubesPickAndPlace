@@ -124,7 +124,7 @@ P5 到桌缘走三次 Bézier 曲线，以竖直切线落到 20261210_192231 示
 
 ## 配对采集与七点示教
 
-双臂工位下，`cycle` 的实机采集和示教都按 [CAN 绑定表](../../tube_sorting/config/can_adapters.yaml) 中的 `box_transfer` 序列号选择 B 臂，连接后再次检查。先用 `python3 ../tube_sorting/src/wrist_tube_sorter/hardware/can_binding.py` 查当前接口，再用 `./box-arm can 接口名` 激活搬盒臂。重插后接口名可能改变。实机采集使用 B 臂腕部 D435i 和全局 D455，录像仍使用 `wrist_d435_1` 和 `global_d455` 通道名，实际序列号写入 `episode.json`。
+双臂工位下，`cycle` 的实机采集和示教都按 [CAN 绑定表](../../tube_sorting/config/can_adapters.yaml) 中的 `box_transfer` 序列号选择 B 臂，连接后再次检查。先用 `python3 ../tube_sorting/common/hardware/can_binding.py` 查当前接口，再用 `./box-arm can 接口名` 激活搬盒臂。重插后接口名可能改变。实机采集使用 B 臂腕部 D435i 和全局 D455，录像仍使用 `wrist_d435_1` 和 `global_d455` 通道名，实际序列号写入 `episode.json`。
 
 例如，`./box-arm cycle --side right --seed 199938` 离线预检右侧盒座到白桌再返回 P5 的配对轨迹。该种子在当前示教下的松爪 TCP 为 (266.61, 290.54, 113.40) mm，推距为 83.02 mm。确认右侧盒座内有盒、空爪停稳、白桌目标区和整段路径净空后，在同一命令后加 `--execute`。停止窗口打开后会自动开始，配对流程结束时仍持盒。
 

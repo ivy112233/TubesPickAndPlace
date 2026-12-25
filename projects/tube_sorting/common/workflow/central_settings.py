@@ -3,7 +3,7 @@ import json
 
 import yaml
 
-from ..calibration.records import checked_reference
+from tube_sorting.common.calibration.camera.records import checked_reference
 from .central_heights import BASE_RISE_MM, GRASP_VIEW_X_SHIFT_MM, GRIP_Z_MM, SERVO_Z_M
 from .central_hover import loaded_transfer_speed_percent, transfer_height_m
 from .config import Config, DEFAULT_ROOT
@@ -52,7 +52,7 @@ def central_config(args):
             # Explicit fixed-width diagnostics only. Never selected by the transfer CLI.
             options["grip_force_n"] = args.grip_force_n
         else:
-            from wrist_tube_sorter.workflow.central_grip import force_settings
+            from tube_sorting.common.workflow.central_grip import force_settings
             options.update(force_settings(options))
         if args.grip_width_mm is not None:
             options["grip_width_m"] = round(args.grip_width_mm / 1000, 6)

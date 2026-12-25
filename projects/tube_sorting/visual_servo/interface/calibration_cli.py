@@ -43,28 +43,28 @@ def run_command(args, config):
         launch_handeye(config, args.session, target_config=args.target_config)
         return 0
     if args.command == "handeye-capture":
-        from ..hardware.handeye_capture import capture_handeye
+        from tube_sorting.common.hardware.handeye_capture import capture_handeye
         result = capture_handeye(config, args.output, target_config=args.target_config)
     elif args.command == "capture-rack-observation":
-        from ..hardware.handeye_capture import capture_joint_rack_observation, capture_rack_observation
+        from tube_sorting.common.hardware.handeye_capture import capture_joint_rack_observation, capture_rack_observation
         result = (capture_joint_rack_observation(config, args.output) if args.joint
                   else capture_rack_observation(config, args.output, marker_id=args.marker_id))
     elif args.command == "handeye-solve":
-        from ..calibration.handeye import solve_session
+        from tube_sorting.common.calibration.camera.handeye import solve_session
         result = solve_session(args.session, args.output, method=args.method)
         result = {key: result[key] for key in ("accepted", "method", "excitation", "residuals")}
         result["output"] = str(args.output)
     elif args.command == "handeye-check":
-        from ..calibration.handeye import check_session
-        from ..calibration.records import file_reference
-        from ..recording.storage import atomic_json
+        from tube_sorting.common.calibration.camera.handeye import check_session
+        from tube_sorting.common.calibration.camera.records import file_reference
+        from tube_sorting.common.recording.storage import atomic_json
         if args.output.exists():
             raise FileExistsError(f"Use a new validation output: {args.output}")
         result = check_session(json.loads(args.handeye.read_text()), args.session)
         result["handeye"] = file_reference(args.handeye)
         atomic_json(args.output, result)
     elif args.command == "locate-empty-slots":
-        from ..observation.empty_slots import locate_empty_slots
+        from tube_sorting.common.vision.observation.empty_slots import locate_empty_slots
         result = locate_empty_slots(args.occupancy, args.output, observation=args.observation,
                                     handeye=args.handeye, slot=args.slot,
                                     saved_observation_pose=args.saved_observation_pose)

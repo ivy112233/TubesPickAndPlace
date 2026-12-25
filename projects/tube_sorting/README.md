@@ -11,7 +11,7 @@
 
 两个入口默认都不连接设备。Grid02 因缺少 A 臂参考，目前仅可做模型自检。下文的双观察位、扫码、连续纠偏和 Episode 属于视觉伺服流程。
 
-[common/](common/README.md) 提供两套方法共用的硬件、标定、视觉、运动学和工位参数。`src/wrist_tube_sorter/` 通过相对符号链接保留原 Python 导入路径。仓库共享的 `.venv` 和跨项目基础库 `projects/common/` 仍由启动脚本加载。
+[common/](common/README.md) 提供两套方法共用的硬件、标定、视觉、运动学和工位参数。Python 按实际目录导入 `tube_sorting.common` 和 `tube_sorting.visual_servo`。仓库共享的 `.venv` 和跨项目基础库 `projects/common/` 仍由启动脚本加载。
 
 ## 项目导航
 
@@ -665,7 +665,7 @@ TAPIR预加载线程常驻，后续视觉跟踪也在同一个GPU线程执行。
 
 与 V1.6 的区别：当前固定盒1抓取、盒2放置；只连接腕部D435，第二图窗显示最近一次检测的原测量帧；不使用V1.6预设的试管编号库存。灰色槽表示尚未确认，占用来自本次观察；红色有管、白色空槽。停止按钮或Esc请求取消并保持，不自动松爪或重试。运行中禁止再次启动和更换槽位。
 
-GUI实机结果保存在 `output/runs/episodes/<北京时间>_box1_<源槽>_to_box2_<目标槽>/attempts/attempt_001/`，包含放置位、抓取伺服记录、持管返回观察位1记录、放置复核及总报告。模拟结果在 `output/tests/episode_demo/`。GUI代码为 `src/wrist_tube_sorter/interface/cycle_gui.py`，任务桥接为同目录 `cycle_controller.py`。本次已完成离线流程和界面检查，未操作硬件。旧逐槽示教入口继续保留独立使用。
+GUI实机结果保存在 `output/runs/episodes/<北京时间>_box1_<源槽>_to_box2_<目标槽>/attempts/attempt_001/`，包含放置位、抓取伺服记录、持管返回观察位1记录、放置复核及总报告。模拟结果在 `output/tests/episode_demo/`。GUI代码为 `visual_servo/interface/cycle_gui.py`，任务桥接为同目录 `cycle_controller.py`。本次已完成离线流程和界面检查，未操作硬件。旧逐槽示教入口继续保留独立使用。
 
 ## 3. 实机输入准备
 

@@ -11,8 +11,8 @@ from scipy.spatial import cKDTree
 from .policy_io import PAIR, ga, require
 from .slots import locations
 from .vision import detect_marker_corners, rack_marker
-from wrist_tube_sorter.calibration.transforms import inverse, rigid
-from wrist_tube_sorter.observation import rack_refinement as rf
+from tube_sorting.common.calibration.camera.transforms import inverse, rigid
+from tube_sorting.common.vision.observation import rack_refinement as rf
 
 
 @dataclass(frozen=True)

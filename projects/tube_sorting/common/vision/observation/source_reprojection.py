@@ -6,12 +6,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..calibration.handeye import validate_calibration
-from ..calibration.records import camera_signature, checked_reference, file_reference, stationary_pair
-from ..calibration.transforms import inverse, rigid, transform_points
-from ..recording.storage import atomic_json
-from ..workflow.slot_approach_common import camera_contract
-from ..workflow.types import Frame
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.records import camera_signature, checked_reference, file_reference, stationary_pair
+from tube_sorting.common.calibration.camera.transforms import inverse, rigid, transform_points
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.slot_approach_common import camera_contract
+from tube_sorting.common.workflow.types import Frame
 from .geometry import RackGeometry
 from .inputs import normalize_camera
 from .target_projection import FRAMES

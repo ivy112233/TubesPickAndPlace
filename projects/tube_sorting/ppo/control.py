@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from wrist_tube_sorter.workflow.central_auto import RELEASE_Z_M
-from wrist_tube_sorter.workflow.central_heights import ALIGN_Z_M, GRIP_Z_MM, SERVO_Z_M
+from tube_sorting.common.workflow.central_auto import RELEASE_Z_M
+from tube_sorting.common.workflow.central_heights import ALIGN_Z_M, GRIP_Z_MM, SERVO_Z_M
 from .policy import require
 
 GRIP = GRIP_Z_MM / 1000

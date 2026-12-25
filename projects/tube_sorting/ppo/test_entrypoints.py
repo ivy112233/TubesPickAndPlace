@@ -4,8 +4,8 @@ import subprocess
 
 import pytest
 
-from wrist_tube_sorter import source_files
-from wrist_tube_sorter.workflow.config import Config, DEFAULT_ROOT
+from tube_sorting.common.source_tree import source_files
+from tube_sorting.common.workflow.config import Config, DEFAULT_ROOT
 
 
 def test_gui_profile_includes_both_saved_observations():
@@ -29,7 +29,28 @@ def test_gui_routing_from_any_directory(tmp_path, script, flags, expected):
 def test_station_fingerprint_covers_both_source_trees():
     project = Path(__file__).resolve().parents[1]
     assert DEFAULT_ROOT == project
-    sources = [p.resolve(strict=True) for p in source_files()]
+    assert not (project.parents[1] / "V4").is_symlink()
+    assert not (project / "src/wrist_tube_sorter").exists()
+    for folder in ("common", "visual_servo", "ppo"):
+        assert not (project / folder).is_symlink()
+    sources = list(source_files())
+    assert all(p == p.resolve(strict=True) for p in sources)
     assert len(sources) == len(set(sources))
     for name in ("common", "visual_servo"):
         assert set((project / name).rglob("*.py")).issubset(sources)
+
+
+def test_historical_calibration_reference_still_checks_content(tmp_path, monkeypatch):
+    from hashlib import sha256
+    from tube_sorting.common.calibration.camera import records
+
+    monkeypatch.setattr(records, "DEFAULT_ROOT", tmp_path)
+    profile = tmp_path / "data/center.json"
+    profile.parent.mkdir()
+    profile.write_bytes(b"{}")
+    ref = {"path": "/old/TubesPickAndPlace/V4/data/center.json",
+           "sha256": sha256(profile.read_bytes()).hexdigest()}
+    assert records.checked_reference(ref, tmp_path) == profile
+    profile.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        records.checked_reference(ref, tmp_path)

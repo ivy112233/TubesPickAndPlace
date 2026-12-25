@@ -6,9 +6,9 @@ import math
 from pathlib import Path
 import threading
 
-from ..workflow.config import Config
-from ..workflow.types import TaskRequest
-from ..recording.storage import atomic_json
+from tube_sorting.common.workflow.config import Config
+from tube_sorting.common.workflow.types import TaskRequest
+from tube_sorting.common.recording.storage import atomic_json
 
 
 def simulation_config(config):
@@ -31,13 +31,13 @@ def simulation_config(config):
 
 def simulation_run(config, request, cancel=None, on_frame=None, on_phase=None):
     config = simulation_config(config)
-    from ..hardware.simulation import SimulatedHardware
-    from ..hardware.synthetic_camera import SyntheticCameras, SyntheticObservation
-    from ..grasp.center import SyntheticCenter
-    from ..grasp.service import SyntheticTracker
+    from tube_sorting.common.hardware.simulation import SimulatedHardware
+    from tube_sorting.common.hardware.synthetic_camera import SyntheticCameras, SyntheticObservation
+    from tube_sorting.common.vision.grasp.center import SyntheticCenter
+    from tube_sorting.common.vision.grasp.service import SyntheticTracker
     from ..slot_teaching.service import SlotStore
-    from ..transport.service import Transport
-    from ..transport.preparation import prepare_route
+    from tube_sorting.common.motion.service import Transport
+    from tube_sorting.common.motion.preparation import prepare_route
     from ..workflow.runner import TaskRunner
     hardware = SimulatedHardware(config, cancel)
     hardware.connect()
@@ -169,7 +169,7 @@ def main(argv=None):
     teach.add_argument("--backend", choices=["simulation", "physical"], default="simulation")
     args = parser.parse_args(argv)
     if args.command == "detect-occupancy":
-        from ..observation.red_occupancy import detect_saved_image
+        from tube_sorting.common.vision.observation.red_occupancy import detect_saved_image
         overrides = {name: getattr(args, name) for name in [
             "hue_low_max", "hue_high_min", "saturation_min", "value_min",
             "radius_pitch_fraction", "red_fraction_threshold", "offset_x_px", "offset_y_px",
@@ -180,15 +180,15 @@ def main(argv=None):
         ), ensure_ascii=False, indent=2))
         return 0
     if args.command == "rebuild-index":
-        from ..recording.service import rebuild_index
+        from tube_sorting.common.recording.service import rebuild_index
         rebuild_index(args.root)
         return 0
     if args.command == "recover-results":
-        from ..recording.service import recover_interrupted
+        from tube_sorting.common.recording.service import recover_interrupted
         print(json.dumps({"recovered": recover_interrupted(args.root)}))
         return 0
     if args.command == "label-result":
-        from ..recording.annotations import label_result
+        from tube_sorting.common.recording.annotations import label_result
         print(json.dumps(label_result(args.task, args.outcome, note=args.note,
                                      category=args.category, code=args.code), ensure_ascii=False))
         return 0
@@ -210,7 +210,7 @@ def main(argv=None):
         print(str(args.output.resolve()))
         return 0
     if args.command == "prepare-review-corpus":
-        from ..grasp.review_corpus import build_review_corpus
+        from tube_sorting.common.vision.grasp.review_corpus import build_review_corpus
         mapping = json.loads(args.split_map.read_text()) if args.split_map else None
         print(json.dumps(build_review_corpus(args.results, args.output, expected_serial=args.serial,
                                             per_attempt=args.per_attempt, max_per_session=args.max_per_session,
@@ -222,7 +222,7 @@ def main(argv=None):
     if calibration_result is not None:
         return calibration_result
     if args.command == "diagnose-reachability":
-        from ..transport.diagnostics import diagnose_source
+        from tube_sorting.common.motion.diagnostics import diagnose_source
         report = diagnose_source(config, args.source, args.output)
         print(json.dumps({k:v for k,v in report.items() if k != "segments"}, ensure_ascii=False))
         return 0 if report["result"] == "model_path_found" else 1
@@ -240,9 +240,9 @@ def main(argv=None):
         print(json.dumps({"result": str(path), "status": summary["execution_status"], "physical_outcome": summary["physical_outcome"]}, ensure_ascii=False))
         return 0 if summary["execution_status"] == "completed" else 1
     if args.command == "import-rack":
-        from ..observation.geometry import RackGeometry
-        from ..observation.inputs import normalize_camera, normalize_rack
-        from ..recording.storage import locked_json
+        from tube_sorting.common.vision.observation.geometry import RackGeometry
+        from tube_sorting.common.vision.observation.inputs import normalize_camera, normalize_rack
+        from tube_sorting.common.recording.storage import locked_json
         import hashlib
         data = normalize_rack(json.loads(args.file.read_text()), box_id=args.box)
         data["source_geometry"] = {
@@ -261,8 +261,8 @@ def main(argv=None):
         print(f"Imported rack {rack.rack_id} for box {rack.box_id}: {len(rack.slots)} slots")
         return 0
     if args.command == "import-tool":
-        from ..pressing.service import validate_profile
-        from ..recording.storage import locked_json
+        from tube_sorting.common.pressing.service import validate_profile
+        from tube_sorting.common.recording.storage import locked_json
         data = json.loads(args.file.read_text())
         validate_profile(data, config)
         with locked_json(config.path(config["pressing"]["tool_profile_path"]), {"schema_version": 4, "profiles": {}}) as store:
@@ -272,38 +272,38 @@ def main(argv=None):
     if args.command == "prepare-routes":
         from .runtime import teaching_hardware
         from ..slot_teaching.service import SlotStore
-        from ..pressing.service import load_profile
-        from ..transport.preparation import prepare_route
+        from tube_sorting.common.pressing.service import load_profile
+        from tube_sorting.common.motion.preparation import prepare_route
         if args.backend == "simulation":
             config = simulation_config(config)
         record = SlotStore(config.path(config["teaching"]["records_path"])).get(2, args.target, backend=args.backend)
         profile = load_profile(config)
         if args.backend == "physical":
-            from ..transport.model import PiperModel
+            from tube_sorting.common.kinematics.model import PiperModel
             hardware = PiperModel(config)
         else:
-            from ..hardware.simulation import SimulatedHardware
+            from tube_sorting.common.hardware.simulation import SimulatedHardware
             hardware = SimulatedHardware(config)
         # A pure FK model: no SDK object, CAN connect, enable or movement.
         route = prepare_route(hardware, config, record, profile)
         print(json.dumps({"route_id": route["route_id"], "segments": len(route["segments"])}, ensure_ascii=False))
         return 0
     if args.command == "capture-observation":
-        from ..observation.capture import capture_observation
+        from tube_sorting.common.vision.observation.capture import capture_observation
         print(json.dumps(capture_observation(config, args.output), ensure_ascii=False))
         return 0
     if args.command == "project-boxes":
-        from ..observation.projection_export import export_projections
+        from tube_sorting.common.vision.observation.projection_export import export_projections
         print(json.dumps(export_projections(
             config, args.image, args.camera, args.output, overwrite=args.overwrite,
         ), ensure_ascii=False, indent=2))
         return 0
     if args.command == "observe":
         import cv2
-        from ..observation.geometry import RackGeometry
-        from ..observation.inputs import normalize_camera
-        from ..observation.service import make_locator
-        from ..workflow.types import Frame
+        from tube_sorting.common.vision.observation.geometry import RackGeometry
+        from tube_sorting.common.vision.observation.inputs import normalize_camera
+        from tube_sorting.common.vision.observation.service import make_locator
+        from tube_sorting.common.workflow.types import Frame
         data = json.loads(config.path(config["observation"]["rack_geometry_path"]).read_text())
         rack = RackGeometry(data["racks"][str(args.box)])
         image = cv2.imread(str(args.image))
@@ -346,7 +346,7 @@ def main(argv=None):
         print(json.dumps(projected, ensure_ascii=False))
         return 0
     if args.command == "train-center":
-        from ..grasp.learning import train
+        from tube_sorting.common.vision.grasp.learning import train
         print(json.dumps(train(args.manifest, args.output, epochs=args.epochs, size=args.size, device=args.device)))
         return 0
     if args.command in {"gui", "teach-slot"}:

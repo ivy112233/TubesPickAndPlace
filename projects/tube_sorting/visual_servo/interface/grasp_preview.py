@@ -5,14 +5,14 @@ import time
 
 import cv2
 
-from ..grasp.rim import draw_measurement
+from tube_sorting.common.vision.grasp.rim import draw_measurement
 
 
 def run_with_preview(runner, config, settings, slot, output, **kwargs):
     """Run Tk on the main thread; window close requests cancellation and waits."""
     import tkinter as tk
     from PIL import Image, ImageTk
-    from ..hardware.grasp_only import GraspDevices
+    from tube_sorting.common.hardware.grasp_only import GraspDevices
 
     window = tk.Tk()
     window.title(f"V4 盒1 {slot} 抓取 — Q/Esc 停止")

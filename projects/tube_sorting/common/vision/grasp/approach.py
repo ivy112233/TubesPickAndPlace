@@ -2,11 +2,11 @@
 
 import numpy as np
 
-from ..recording.storage import json_value
-from ..transport.model import PiperModel
-from ..transport.service import Transport
-from ..workflow.types import finite_vector, slot_indices
-from ..workflow.errors import TaskError
+from tube_sorting.common.recording.storage import json_value
+from tube_sorting.common.kinematics.model import PiperModel
+from tube_sorting.common.motion.service import Transport
+from tube_sorting.common.workflow.types import finite_vector, slot_indices
+from tube_sorting.common.workflow.errors import TaskError
 
 
 def plan_approach(config, settings, current, target):

@@ -6,12 +6,12 @@ import json
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from wrist_tube_sorter.observation.target_projection import (
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tube_sorting.common.vision.observation.target_projection import (
     capture_current_frame, project_target, target_prior,
 )
-from wrist_tube_sorter.recording.storage import atomic_json
-from wrist_tube_sorter.workflow.config import Config
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.config import Config
 
 
 def main():

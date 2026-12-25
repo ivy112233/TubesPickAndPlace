@@ -9,15 +9,15 @@ import numpy as np
 
 from .geometry import RackGeometry
 from .saved_pose import load_saved_observation_pose
-from ..calibration.handeye import validate_calibration
-from ..calibration.marker import camera_rack, detect_marker, rack_marker
-from ..calibration.rack_pose import (
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.marker import camera_rack, detect_marker, rack_marker
+from tube_sorting.common.calibration.camera.rack_pose import (
     load_observation, load_pose_estimate, validate_slot_projection_pose,
 )
-from ..calibration.records import checked_reference, file_reference
-from ..calibration.transforms import rigid, transform_points
-from ..recording.storage import atomic_json
-from ..workflow.types import slot_indices
+from tube_sorting.common.calibration.camera.records import checked_reference, file_reference
+from tube_sorting.common.calibration.camera.transforms import rigid, transform_points
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.types import slot_indices
 
 
 def empty_candidates(occupancy, rack):

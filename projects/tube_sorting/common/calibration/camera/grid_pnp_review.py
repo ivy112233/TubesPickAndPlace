@@ -13,9 +13,9 @@ import numpy as np
 from .rack_pose import load_observation, rack_model
 from .records import camera_signature, checked_reference, file_reference, stationary_pair
 from .transforms import inverse, pose_distance, rigid, transform_points
-from ..observation.inputs import normalize_camera
-from ..observation.target_projection import target_prior
-from ..recording.storage import atomic_json
+from tube_sorting.common.vision.observation.inputs import normalize_camera
+from tube_sorting.common.vision.observation.target_projection import target_prior
+from tube_sorting.common.recording.storage import atomic_json
 
 ROOT = Path(__file__).resolve().parents[3]
 ROWS = 'ABCDEFGHJK'
@@ -331,6 +331,6 @@ def main():
     if args.headless:
         compare(run, annotations, output / 'comparison_001')
     else:
-        from ..interface.grid_pnp_review import launch
+        from tube_sorting.visual_servo.interface.grid_pnp_review import launch
         launch(run, annotations, output)
     return 0

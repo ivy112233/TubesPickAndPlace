@@ -10,24 +10,24 @@ import time
 import cv2
 import numpy as np
 
-from ..calibration.records import file_reference
-from ..grasp.rim import draw_measurement
-from ..grasp.inner_rim import InnerRimCenter as RimCenter
-from ..grasp.rim_stream import RimStream, prediction_center
-from ..grasp.approach import plan_approach
-from ..grasp.jaw_switch import JawSwitch
-from ..observation.grasp_source import perceive_source
-from ..observation.source_reprojection import project_source
-from ..recording.storage import atomic_json, dumps, json_value
-from ..transport.service import Transport
-from .errors import ExecutionCancelled, TaskError, failure_dict
-from .grasp_settings import load_settings, validate_settings
-from .slot_approach_common import replay_start
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.vision.grasp.rim import draw_measurement
+from tube_sorting.common.vision.grasp.inner_rim import InnerRimCenter as RimCenter
+from tube_sorting.common.vision.grasp.rim_stream import RimStream, prediction_center
+from tube_sorting.common.vision.grasp.approach import plan_approach
+from tube_sorting.common.vision.grasp.jaw_switch import JawSwitch
+from tube_sorting.common.vision.observation.grasp_source import perceive_source
+from tube_sorting.common.vision.observation.source_reprojection import project_source
+from tube_sorting.common.recording.storage import atomic_json, dumps, json_value
+from tube_sorting.common.motion.service import Transport
+from tube_sorting.common.workflow.errors import ExecutionCancelled, TaskError, failure_dict
+from tube_sorting.common.workflow.grasp_settings import load_settings, validate_settings
+from tube_sorting.common.workflow.slot_approach_common import replay_start
 from .grasp_servo import GraspServoMotion, central_near_step
 from .servo_control import PDController, ResponseManager
-from .types import finite_vector, slot_indices
+from tube_sorting.common.workflow.types import finite_vector, slot_indices
 
-from wrist_tube_sorter.terminal_logging import get_logger, log_phase
+from tube_sorting.common.terminal_logging import get_logger, log_phase
 
 logger = get_logger(__name__)
 
@@ -94,7 +94,7 @@ class GraspEvidence:
 
 def plan_pick(transport, snapshot, grasp):
     """Precheck vertical MoveL descent and clearance lift before gripping."""
-    from ..transport.kinematics import vertical_pose
+    from tube_sorting.common.kinematics.kinematics import vertical_pose
     down = vertical_pose(snapshot.tcp_pose)
     down[2] -= grasp["descent_m"]
     poses, joints = transport.ik.path(snapshot.tcp_pose, down, snapshot.joint_rad)
@@ -111,7 +111,7 @@ def plan_pick(transport, snapshot, grasp):
 
 def top_tracking_seed(config, frame, point, pitch):
     """Build the same 17-point query pattern for a paired top-projection image."""
-    from ..grasp.tapir_driver import build_tube_query_points
+    from tube_sorting.common.vision.grasp.tapir_driver import build_tube_query_points
     center = prediction_center(frame, point, pitch, seed_rack_z_m=.015)
     points = build_tube_query_points(center.center_px, center.radius_px, frame.color.shape,
                                     config["tracking"]["query_ring_points"])
@@ -369,7 +369,7 @@ def run(config, settings, slot, output, *, replay_observation=None, devices_fact
     try:
         phase("preflight")
         if replay_observation is None and not (observe_only or project_only or tracking_only):
-            from ..transport.eaik_servo import preflight as eaik_preflight
+            from tube_sorting.common.kinematics.eaik_servo import preflight as eaik_preflight
             report["xy_servo"] = eaik_preflight()
         if tracked_approach:
             options = settings["tracking_jaw_switch"]
@@ -390,11 +390,11 @@ def run(config, settings, slot, output, *, replay_observation=None, devices_fact
         if replay_observation is None:
             if not observe_only and not project_only:
                 if tracker_factory is None:
-                    from ..grasp.v16_tracking import V16Tracker
+                    from tube_sorting.common.vision.grasp.v16_tracking import V16Tracker
                     tracker_factory = V16Tracker
                 tracker = tracker_factory(config)
             if devices_factory is None:
-                from ..hardware.grasp_only import GraspDevices
+                from tube_sorting.common.hardware.grasp_only import GraspDevices
                 devices_factory = GraspDevices
             devices = devices_factory(config, settings)
             report["hardware_operated"] = True

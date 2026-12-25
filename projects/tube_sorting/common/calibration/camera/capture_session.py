@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from .records import file_reference, load_sample, sample_paths
 from .targets import sample_observation
-from ..recording.storage import atomic_json
+from tube_sorting.common.recording.storage import atomic_json
 
 
 class CaptureSession:

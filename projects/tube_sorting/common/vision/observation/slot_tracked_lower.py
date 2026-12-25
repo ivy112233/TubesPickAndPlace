@@ -6,7 +6,7 @@ import numpy as np
 
 from .slot_boundary import BoundaryOptions, _line, _map, _prepare_patch
 from .slot_detection import PreprocessingOptions, processed_signal
-from ..workflow.types import slot_indices
+from tube_sorting.common.workflow.types import slot_indices
 
 
 MAXIMUM_TRACKING_OFFSET_PX = 8

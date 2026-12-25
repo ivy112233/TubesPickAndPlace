@@ -4,7 +4,7 @@ from functools import lru_cache
 import hashlib
 from pathlib import Path
 
-from .. import source_files
+from tube_sorting.common.source_tree import source_files
 
 
 @lru_cache(maxsize=128)
@@ -28,7 +28,7 @@ def file_identity(path):
 
 
 def provenance(config):
-    source = Path(__file__).parents[1]
+    source = Path(__file__).resolve().parents[2]
     code = {str(p.relative_to(source)): file_identity(p)["sha256"]
             for p in sorted(source_files())}
     inputs = {}

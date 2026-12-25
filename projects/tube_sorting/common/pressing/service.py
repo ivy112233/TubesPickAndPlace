@@ -6,7 +6,7 @@ import time
 
 import numpy as np
 
-from ..transport.kinematics import _rotation_matrix
+from tube_sorting.common.kinematics.kinematics import _rotation_matrix
 from ..workflow.errors import TaskError
 from ..workflow.types import finite_vector
 

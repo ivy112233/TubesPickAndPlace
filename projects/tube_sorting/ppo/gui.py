@@ -17,8 +17,8 @@ from tkinter.scrolledtext import ScrolledText
 
 from PIL import Image, ImageTk
 
-from wrist_tube_sorter.rack_canvas import ROWS, RackCanvas
-from wrist_tube_sorter.workflow.config import Config, DEFAULT_ROOT
+from tube_sorting.common.rack_canvas import ROWS, RackCanvas
+from tube_sorting.common.workflow.config import Config, DEFAULT_ROOT
 
 MODES = {
     "check": "离线检查",
@@ -47,7 +47,7 @@ def available_slots(rack: str) -> set[str]:
 
 
 def start_process(project: Path, mode: str, pair: tuple[str, str]) -> subprocess.Popen:
-    pythonpath = os.pathsep.join(map(str, (project / "src", project.parent, project)))
+    pythonpath = os.pathsep.join(map(str, (project.parent, project)))
     if mode == "prepare":
         parent = str(os.getpid())
         return subprocess.Popen(

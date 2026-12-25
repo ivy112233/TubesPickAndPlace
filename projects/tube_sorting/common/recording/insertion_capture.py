@@ -4,9 +4,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
-from .. import __version__
-from ..calibration.records import BASE_FRAME, file_reference
-from ..observation.capture import color_intrinsics
+from tube_sorting.common.source_tree import __version__
+from tube_sorting.common.calibration.camera.records import BASE_FRAME, file_reference
+from tube_sorting.common.vision.observation.capture import color_intrinsics
 from .placement import PlacementRecorder
 
 

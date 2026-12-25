@@ -5,8 +5,8 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
 
-from ..grasp.learning import SCHEMA
-from ..recording.storage import atomic_json
+from tube_sorting.common.vision.grasp.learning import SCHEMA
+from tube_sorting.common.recording.storage import atomic_json
 
 
 def create_manifest(images, output, *, session_id, split, keypoints):
@@ -95,7 +95,7 @@ class Annotator:
             self.help.set("请逐点点击中心或明确标为不可见，不能直接把未标注图像保存为真值")
             return
         if self.data["keypoints"] == ["mouth_center"] and record["visible"][0]:
-            from ..grasp.center import roi_bounds
+            from tube_sorting.common.vision.grasp.center import roi_bounds
             width,height = self.data["image_size"]
             record["roi_xyxy"] = list(roi_bounds(record["points_px"][0], record.get("roi_size_px", 96), (height,width)))
         record["status"] = "reviewed"
@@ -117,7 +117,7 @@ def launch_annotation(path):
 def merge_manifests(paths, output):
     """Rebase image paths while preserving session identities and review flags."""
     import os
-    from ..grasp.learning import load_dataset, validate_dataset
+    from tube_sorting.common.vision.grasp.learning import load_dataset, validate_dataset
     output = Path(output).resolve()
     combined = None
     for path in map(lambda p:Path(p).resolve(), paths):

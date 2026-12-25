@@ -4,10 +4,10 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from ..calibration.records import file_reference
-from ..calibration.transforms import from_pose
-from ..grasp.jaw_switch import DEFAULTS as JAW_SWITCH_DEFAULTS, validate_switch_options
-from ..grasp.rim import validate_options
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.calibration.camera.transforms import from_pose
+from tube_sorting.common.vision.grasp.jaw_switch import DEFAULTS as JAW_SWITCH_DEFAULTS, validate_switch_options
+from tube_sorting.common.vision.grasp.rim import validate_options
 from .slot_approach_common import load_settings as load_observation_settings
 from .servo_settings import validate_control_options
 from .types import finite_vector

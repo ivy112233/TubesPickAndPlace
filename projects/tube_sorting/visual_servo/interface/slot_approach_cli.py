@@ -5,13 +5,13 @@ import json
 from pathlib import Path
 import signal
 
-from ..workflow.central_heights import ALIGN_Z_M, BASE_RISE_MM, SURVEY_X_SHIFT_MM, observation_target
-from ..workflow.config import Config, DEFAULT_ROOT
+from tube_sorting.common.workflow.central_heights import ALIGN_Z_M, BASE_RISE_MM, SURVEY_X_SHIFT_MM, observation_target
+from tube_sorting.common.workflow.config import Config, DEFAULT_ROOT
 from ..workflow.slot_approach import load_settings, run
-from ..workflow.types import slot_indices
-from ..recording.paths import output_directory
+from tube_sorting.common.workflow.types import slot_indices
+from tube_sorting.common.recording.paths import output_directory
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -197,7 +197,7 @@ def main(argv=None, *, auto_source: str | None = None):
                                  for box, opts in settings["occupancy"].items()}
         if args.observation_pose is not None:
             from ..workflow.grasp_observation_test import validate_observation_pose
-            from ..calibration.records import file_reference
+            from tube_sorting.common.calibration.camera.records import file_reference
             record = validate_observation_pose(config, json.loads(args.observation_pose.read_text()))
             config.values["survey_seed"] = {"joint_rad": record["joint_rad"],
                                             "tcp_pose": record["flange_pose_m_rad"],

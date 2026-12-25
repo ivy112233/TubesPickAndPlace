@@ -350,7 +350,7 @@ B的输入 → [X_C-X_B, Y_C-Y_B]
 
 ```bash
 ../scripts/python.sh V4 scripts/export_insertion_dataset.py \
-  /home/danny/TubesPickAndPlace/V4/output/insertion_teaching
+  /home/danny/TubesPickAndPlace/projects/tube_sorting/output/insertion_teaching
 ```
 
 也可传一个任务目录，或多个任务目录；`--output`指定尚不存在的新目录。

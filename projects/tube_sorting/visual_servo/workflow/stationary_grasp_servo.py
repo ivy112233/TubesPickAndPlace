@@ -4,9 +4,9 @@ import time
 import numpy as np
 
 from .grasp_servo import GraspServoMotion
-from .errors import TaskError
-from .types import Frame
-from ..grasp.inner_rim import InnerRimCenter
+from tube_sorting.common.workflow.errors import TaskError
+from tube_sorting.common.workflow.types import Frame
+from tube_sorting.common.vision.grasp.inner_rim import InnerRimCenter
 
 
 class StationaryServoMotion(GraspServoMotion):
@@ -23,9 +23,9 @@ class StationaryServoMotion(GraspServoMotion):
 
     def measure(self, *, after, captured_after, timeout_s):
         from scipy.spatial.transform import Rotation
-        from wrist_tube_sorter.hardware.handeye_capture import acquire_settled_pair
-        from wrist_tube_sorter.observation.capture import color_intrinsics
-        from wrist_tube_sorter.observation.target_projection import save_current_pair
+        from tube_sorting.common.hardware.handeye_capture import acquire_settled_pair
+        from tube_sorting.common.vision.observation.capture import color_intrinsics
+        from tube_sorting.common.vision.observation.target_projection import save_current_pair
 
         started = time.monotonic()
         sample, feedback, transform, quality = acquire_settled_pair(

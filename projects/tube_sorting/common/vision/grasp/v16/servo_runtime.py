@@ -20,7 +20,7 @@ import numpy as np
 
 from .mouth_rim import DETECTOR_VERSION
 
-from wrist_tube_sorter.terminal_logging import log_legacy_message as print
+from tube_sorting.common.terminal_logging import log_legacy_message as print
 
 class CachedResponseMismatch(RuntimeError):
     """A cached response failed its first measured correction."""

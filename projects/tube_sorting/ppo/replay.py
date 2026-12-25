@@ -8,7 +8,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from wrist_tube_sorter.calibration.transforms import from_pose
+from tube_sorting.common.calibration.camera.transforms import from_pose
 from .policy import ROOT, require, STEPS
 
 DATA = ROOT / "reference"

@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 from .transforms import pose_distance, rigid, transform_points
-from ..observation.inputs import normalize_camera
+from tube_sorting.common.vision.observation.inputs import normalize_camera
 
 
 def validate_target(target):

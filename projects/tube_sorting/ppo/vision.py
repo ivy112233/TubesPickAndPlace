@@ -9,12 +9,12 @@ import cv2
 import numpy as np
 from scipy.spatial import cKDTree
 
-from wrist_tube_sorter.calibration.marker import detect_marker_corners, rack_marker
-from wrist_tube_sorter.calibration.rack_pose import solve_placement_poses
-from wrist_tube_sorter.calibration.transforms import rigid
-from wrist_tube_sorter.observation.inputs import normalize_camera
-from wrist_tube_sorter.observation.rack_refinement import _project
-from wrist_tube_sorter.observation.red_occupancy import estimate_occupancy
+from tube_sorting.common.calibration.camera.marker import detect_marker_corners, rack_marker
+from tube_sorting.common.calibration.camera.rack_pose import solve_placement_poses
+from tube_sorting.common.calibration.camera.transforms import rigid
+from tube_sorting.common.vision.observation.inputs import normalize_camera
+from tube_sorting.common.vision.observation.rack_refinement import _project
+from tube_sorting.common.vision.observation.red_occupancy import estimate_occupancy
 
 from .policy import ROOT, digest, order, require, rgb
 from .calibration import wrist

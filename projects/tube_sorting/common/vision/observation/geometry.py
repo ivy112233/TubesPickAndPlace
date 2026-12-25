@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from ..workflow.types import ROW_LABELS, slot_indices
+from tube_sorting.common.workflow.types import ROW_LABELS, slot_indices
 
 
 def regular_slot_table(origin, row_vector, column_vector):

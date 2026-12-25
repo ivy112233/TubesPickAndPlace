@@ -4,7 +4,7 @@ import time
 
 import numpy as np
 
-from .servo_settings import validate_control_options
+from tube_sorting.common.workflow.servo_settings import validate_control_options
 
 
 class PDController:

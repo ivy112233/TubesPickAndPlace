@@ -9,11 +9,11 @@ from .grid_adapter import PAIR, require, save, read, digest
 from .control import GRIP, CARRY, SERVO_Z_M, LOCAL_SPEED
 from .replay import A, DATA, schedule, table, times, frames, pair_frames
 from .calibration import shaft
-from wrist_tube_sorter.grasp.inner_rim import InnerRimCenter
-from wrist_tube_sorter.workflow import central_auto
-from wrist_tube_sorter.workflow.types import Frame
-from wrist_tube_sorter.workflow.grasp_settings import validate_settings
-from wrist_tube_sorter.recording.central_pick import assess_pick
+from tube_sorting.common.vision.grasp.inner_rim import InnerRimCenter
+from tube_sorting.common.workflow import central_auto
+from tube_sorting.common.workflow.types import Frame
+from tube_sorting.common.workflow.grasp_settings import validate_settings
+from tube_sorting.common.recording.central_pick import assess_pick
 
 OPEN = central_auto.OPEN_WIDTH_M
 def validate_profile(opts):

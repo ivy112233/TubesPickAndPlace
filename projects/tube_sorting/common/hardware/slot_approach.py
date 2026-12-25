@@ -7,11 +7,11 @@ import time
 
 import numpy as np
 
-from ..calibration.handeye import validate_calibration
-from ..calibration.marker import detect_marker, rack_marker
-from ..calibration.transforms import from_pose, pose_distance, transform_points
-from ..observation.capture import color_intrinsics
-from ..transport.service import Transport
+from tube_sorting.common.calibration.camera.handeye import validate_calibration
+from tube_sorting.common.calibration.camera.marker import detect_marker, rack_marker
+from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance, transform_points
+from tube_sorting.common.vision.observation.capture import color_intrinsics
+from tube_sorting.common.motion.service import Transport
 from ..workflow.slot_approach_common import camera_contract
 from ..workflow.types import finite_vector
 from .handeye_capture import acquire_pair, acquire_settled_pair, write_sample
@@ -77,7 +77,7 @@ class SlotApproachDevices:
 
     def wait_for_enter(self, *, check):
         """Wait at observation with feedback/cancellation checks still active."""
-        from ..interface.operator_confirmation import wait_for_enter
+        from tube_sorting.visual_servo.interface.operator_confirmation import wait_for_enter
         return wait_for_enter(check, event=self.confirmation_event, notify=self.on_status)
 
     def open(self, calibration):
@@ -151,17 +151,17 @@ class SlotApproachDevices:
         image, feedback, transform, quality = acquire_pair(self.arm.driver.robot, self.camera)
         camera = color_intrinsics(self.camera, image, self.config["camera"])
         if "center_marker_roi" in self.settings:
-            from ..observation.target_projection import save_current_pair
+            from tube_sorting.common.vision.observation.target_projection import save_current_pair
             return save_current_pair(self.config, output, image, feedback, transform, quality, camera)
         geometry = json.loads(self.config.path(self.config["observation"]["rack_geometry_path"]).read_text())
         if self.settings.get("rack_pose") is not None:
-            from ..calibration.rack_pose import detect_rack_pose
+            from tube_sorting.common.calibration.camera.rack_pose import detect_rack_pose
             criteria = self.settings["rack_pose"]
             try:
                 observation = detect_rack_pose(image.color, camera, geometry, criteria["required_ids"],
                                                max_reprojection_px=criteria["max_reprojection_px"])
             except ValueError:
-                from ..observation.target_projection import save_current_pair
+                from tube_sorting.common.vision.observation.target_projection import save_current_pair
                 save_current_pair(self.config, output, image, feedback, transform, quality, camera)
                 raise
         else:
@@ -231,7 +231,7 @@ class SlotApproachDevices:
 
     def mark_target(self, prior, output):
         """Reuse the owned camera/CAN for a stationary target overlay, without motion."""
-        from ..observation.target_projection import project_target, save_current_pair
+        from tube_sorting.common.vision.observation.target_projection import project_target, save_current_pair
 
         image, feedback, measured, quality = self._capture_settled_pair()
         camera = color_intrinsics(self.camera, image, self.config["camera"])

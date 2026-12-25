@@ -15,7 +15,7 @@ from . import deploy, hardware, review
 from .policy_io import Reading, Registration, ga
 from .sensing import clearance
 from .replay import A, frames, pair_frames, schedule, table, times
-from wrist_tube_sorter.workflow.types import RobotSnapshot
+from tube_sorting.common.workflow.types import RobotSnapshot
 
 
 def message(data, delay=0.):

@@ -10,8 +10,8 @@ import pytest
 
 from . import deploy, rack_motion
 from .policy_io import PAIR, Registration, ga
-from wrist_tube_sorter.calibration.transforms import inverse
-from wrist_tube_sorter.observation.rack_refinement import _project
+from tube_sorting.common.calibration.camera.transforms import inverse
+from tube_sorting.common.vision.observation.rack_refinement import _project
 
 
 @pytest.fixture(scope="module")

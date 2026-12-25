@@ -13,11 +13,11 @@ from .policy import require, digest
 from .replay import require_reference, A, PAIR, DATA, table, pair_frames, frames, save, encode
 from .vision import read, Survey, CALIBRATION, wrist, HAND_EYE
 from .station import settings
-from wrist_tube_sorter.transport.model import PiperModel
-from wrist_tube_sorter.transport.service import Transport
-from wrist_tube_sorter.calibration.transforms import from_pose
-from wrist_tube_sorter.transport.kinematics import rotation_error_rad
-from wrist_tube_sorter.workflow.central_hover import _linear_plan
+from tube_sorting.common.kinematics.model import PiperModel
+from tube_sorting.common.motion.service import Transport
+from tube_sorting.common.calibration.camera.transforms import from_pose
+from tube_sorting.common.kinematics.kinematics import rotation_error_rad
+from tube_sorting.common.workflow.central_hover import _linear_plan
 from .grid_input import H, inputs
 
 from .weights import load
@@ -103,7 +103,7 @@ def check_rack_drift(delta: np.ndarray, limit_m: float, *, reference_only: bool 
     # Never modify measured centres, AG4 height, XY or either absolute test.
     checked = difference.copy()
     if reference_only:
-        from wrist_tube_sorter.observation.rack_refinement import REFERENCE_Z_ALLOWANCE_MM
+        from tube_sorting.common.vision.observation.rack_refinement import REFERENCE_Z_ALLOWANCE_MM
         if difference[2] * delta[1, 2] < 0:
             allowance_m = min(REFERENCE_Z_ALLOWANCE_MM * .001, abs(delta[1, 2]), abs(difference[2]))
             checked[2] -= np.copysign(allowance_m, difference[2])

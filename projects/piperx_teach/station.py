@@ -30,7 +30,7 @@ PROFILES = {
     ),
 }
 EXTERNAL = "324422300699"
-BINDING = ROOT.parent / "tube_sorting/src/wrist_tube_sorter/hardware/can_binding.py"
+BINDING = ROOT.parent / "tube_sorting/common/hardware/can_binding.py"
 
 
 def profile(arm: str) -> dict:

@@ -2,8 +2,8 @@
 
 import json
 
-from ..recording.service import TaskRecorder
-from ..workflow.errors import ExecutionCancelled
+from tube_sorting.common.recording.service import TaskRecorder
+from tube_sorting.common.workflow.errors import ExecutionCancelled
 
 
 def physical_run(config, request, cancel=None, on_frame=None, on_phase=None):
@@ -13,8 +13,8 @@ def physical_run(config, request, cancel=None, on_frame=None, on_phase=None):
     delegated = False
     try:
         from ..slot_teaching.service import SlotStore
-        from ..pressing.service import load_profile
-        from ..transport.service import RouteStore
+        from tube_sorting.common.pressing.service import load_profile
+        from tube_sorting.common.motion.service import RouteStore
         record = SlotStore(config.path(config["teaching"]["records_path"])).get(
             request.target_box, request.target_slot, record_id=request.record_id, backend="physical")
         profile = load_profile(config)
@@ -22,21 +22,21 @@ def physical_run(config, request, cancel=None, on_frame=None, on_phase=None):
             raise ValueError("Selected tool/rack profile does not match the selected slot record")
         RouteStore(config.path(config["transport"]["routes_path"])).get(
             record, profile, backend="physical", config_hash=config.route_fingerprint)
-        from ..grasp.center import LearnedCenter
-        from ..grasp.service import TapirTracker
-        from ..hardware.cameras import CameraHub
-        from ..observation.service import Observation
+        from tube_sorting.common.vision.grasp.center import LearnedCenter
+        from tube_sorting.common.vision.grasp.service import TapirTracker
+        from tube_sorting.common.hardware.cameras import CameraHub
+        from tube_sorting.common.vision.observation.service import Observation
         # Model/configuration errors are recorded before enabling hardware.
         center = LearnedCenter(config.path(config["grasp"]["center_model"]))
         tracker = TapirTracker(config)
         cameras = CameraHub(config)
         observer = Observation(config, cameras, center)
         if str(request.source_box) not in observer.racks:
-            from ..workflow.errors import TaskError
+            from tube_sorting.common.workflow.errors import TaskError
             raise TaskError("recognition", "rack_geometry_missing", "Import source rack geometry before connecting devices")
-        from ..hardware.ownership import DeviceLease
+        from tube_sorting.common.hardware.ownership import DeviceLease
         lease = DeviceLease(config)
-        from ..hardware.piper import PiperAdapter
+        from tube_sorting.common.hardware.piper import PiperAdapter
         hardware = PiperAdapter(config, cancel)
         hardware.connect()
         cameras.start()
@@ -72,9 +72,9 @@ def physical_run(config, request, cancel=None, on_frame=None, on_phase=None):
 
 def teaching_hardware(config, backend, cancel=None):
     if backend == "simulation":
-        from ..hardware.simulation import SimulatedHardware
+        from tube_sorting.common.hardware.simulation import SimulatedHardware
         return SimulatedHardware(config, cancel)
     if backend == "physical":
-        from ..hardware.piper import PiperAdapter
+        from tube_sorting.common.hardware.piper import PiperAdapter
         return PiperAdapter(config, cancel)
     raise ValueError("Unknown hardware backend")

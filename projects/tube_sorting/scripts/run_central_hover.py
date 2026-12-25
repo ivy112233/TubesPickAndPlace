@@ -7,19 +7,19 @@ from pathlib import Path
 import signal
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from wrist_tube_sorter.workflow.central_settings import central_config, grasp_settings as station_grasp_settings
-from wrist_tube_sorter.recording.paths import output_directory
-from wrist_tube_sorter.workflow import observation2_cycle
-from wrist_tube_sorter.workflow.central_hover import (
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tube_sorting.common.workflow.central_settings import central_config, grasp_settings as station_grasp_settings
+from tube_sorting.common.recording.paths import output_directory
+from tube_sorting.visual_servo.workflow import observation2_cycle
+from tube_sorting.common.workflow.central_hover import (
     HOVER_Z_MM, TRANSFER_TILT_DEG, prepare_destination,
 )
-from wrist_tube_sorter.workflow.central_heights import GRIP_Z_MM
-from wrist_tube_sorter.workflow.types import slot_indices
+from tube_sorting.common.workflow.central_heights import GRIP_Z_MM
+from tube_sorting.common.workflow.types import slot_indices
 
 
 def grasp_settings(args) -> tuple:
-    from wrist_tube_sorter.workflow.grasp_only import validate_settings
+    from tube_sorting.visual_servo.workflow.grasp_only import validate_settings
     return station_grasp_settings(args, central_config, observation2_cycle.load_settings, validate_settings)
 
 
@@ -54,7 +54,7 @@ def main(argv=None, *, automatic: dict | None = None) -> int:
         root = root.resolve()
         root.mkdir(parents=True, exist_ok=False)
         if automatic:
-            from wrist_tube_sorter.workflow.central_auto import check_grasp
+            from tube_sorting.common.workflow.central_auto import check_grasp
             check_grasp(automatic, settings)
             print(f"自动转运 {args.slot} → {args.destination}，空爪启动，输出 {root}")
         else:
@@ -68,10 +68,10 @@ def main(argv=None, *, automatic: dict | None = None) -> int:
                                    **({"automatic": True} if automatic else {}))
         dest.update(tilt_enabled=args.allow_tilt, tcp_offset_flange_m=settings["tcp_offset_flange_m"])
         if automatic:
-            from wrist_tube_sorter.workflow.central_auto import check_destination
+            from tube_sorting.common.workflow.central_auto import check_destination
             check_destination(automatic, dest)
             if "rack_batch" in automatic:
-                from wrist_tube_sorter.workflow.central_batch import check_previous_pair
+                from tube_sorting.common.workflow.central_batch import check_previous_pair
                 check_previous_pair(root / "destination", args.slot, args.destination)
             dest["automatic"] = automatic
         result = observation2_cycle.run(config, settings, args.slot, root / "pick",

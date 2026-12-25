@@ -14,7 +14,7 @@ from .kinematics import rotation_error_rad
 
 from .kinematics import numerical_jacobian_condition
 
-from wrist_tube_sorter.terminal_logging import log_legacy_message as print
+from tube_sorting.common.terminal_logging import log_legacy_message as print
 
 @dataclass(frozen=True)
 class PoseSnapshot:

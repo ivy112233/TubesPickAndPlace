@@ -22,7 +22,7 @@
 2. 通过下列命令核对 `role=box_transfer` 的接口。仅当对应接口未启用时，使用实际接口名激活它。当前 B 臂 USB-CAN 序列号为 `002B002F4648571020303731`。
 
 ```bash
-python3 ../tube_sorting/src/wrist_tube_sorter/hardware/can_binding.py
+python3 ../tube_sorting/common/hardware/can_binding.py
 ./box-arm can can0
 ```
 

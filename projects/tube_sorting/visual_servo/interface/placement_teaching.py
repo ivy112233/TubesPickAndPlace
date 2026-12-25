@@ -6,12 +6,12 @@ import json
 from pathlib import Path
 import signal
 
-from ..calibration.records import file_reference
-from ..calibration.transforms import from_pose, pose_distance
-from ..workflow.config import Config
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.calibration.camera.transforms import from_pose, pose_distance
+from tube_sorting.common.workflow.config import Config
 from ..workflow.placement_teaching import check_center_conditions, run_teaching
-from ..workflow.slot_approach_common import load_settings
-from ..workflow.types import slot_indices
+from tube_sorting.common.workflow.slot_approach_common import load_settings
+from tube_sorting.common.workflow.types import slot_indices
 from .pixel_calibration import CalibrationWindow, load_center, save_calibration
 
 

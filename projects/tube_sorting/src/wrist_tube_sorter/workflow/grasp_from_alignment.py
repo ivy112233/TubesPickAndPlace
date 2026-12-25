@@ -1,1 +1,0 @@
-../../../visual_servo/workflow/grasp_from_alignment.py

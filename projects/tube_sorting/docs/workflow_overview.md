@@ -67,7 +67,7 @@ flowchart TD
 
 独立抓取先加载空槽配置中的观察、双码定位和占用设置，再覆盖抓取高度、姿态和开度，同时关闭放置伺服与装配演示。连接设备前会检查配置格式、参数范围、手眼标定接受状态等条件。
 
-主要源码：[workflow/config.py](../src/wrist_tube_sorter/workflow/config.py)、[workflow/grasp_only.py](../src/wrist_tube_sorter/workflow/grasp_only.py)。
+主要源码：[workflow/config.py](../common/workflow/config.py)、[workflow/grasp_only.py](../visual_servo/workflow/grasp_only.py)。
 
 ### 3.2 设备所有权与相机采集
 
@@ -98,7 +98,7 @@ flowchart TD
 
 同时检查实际法兰反馈与 SDK 正运动学的一致性。原始图像、内参、反馈及质量信息一并保存。
 
-主要源码：[hardware/handeye_capture.py](../src/wrist_tube_sorter/hardware/handeye_capture.py)、[calibration/records.py](../src/wrist_tube_sorter/calibration/records.py)。
+主要源码：[hardware/handeye_capture.py](../common/hardware/handeye_capture.py)、[calibration/records.py](../common/calibration/camera/records.py)。
 
 ### 3.4 双码占用位姿与左码槽位位姿
 
@@ -113,7 +113,7 @@ flowchart TD
 
 程序检查正深度、朝向、重投影误差和候选解歧义。当前双码必须同时有效，每个码的重投影 RMS 不超过 1 px；左码解单独检查。两种结果不平均，也不自动增加像素补偿。
 
-主要源码：[calibration/rack_pose.py](../src/wrist_tube_sorter/calibration/rack_pose.py)、[workflow/slot_approach_common.py](../src/wrist_tube_sorter/workflow/slot_approach_common.py)。
+主要源码：[calibration/rack_pose.py](../common/calibration/camera/rack_pose.py)、[workflow/slot_approach_common.py](../common/workflow/slot_approach_common.py)。
 
 ### 3.5 两盒占用识别
 
@@ -128,7 +128,7 @@ flowchart TD
 
 当前盒 1 采样偏移为 `[5, 3]` 像素，盒 2 为 `[0, 0]`。偏移只调整颜色采样位置，不修改几何投影点。目标选择只接受没有复核标记的明确结果。
 
-主要源码：[observation/red_occupancy.py](../src/wrist_tube_sorter/observation/red_occupancy.py)。
+主要源码：[observation/red_occupancy.py](../common/vision/observation/red_occupancy.py)。
 
 ### 3.6 坐标变换与法兰、TCP 的区别
 
@@ -152,7 +152,7 @@ SDK 的 TCP 偏移保持为零，命令及运动学预检中的末端位姿实�
 
 ## 4. 盒 2 空槽对准流程
 
-主要编排：[workflow/slot_approach.py](../src/wrist_tube_sorter/workflow/slot_approach.py)。
+主要编排：[workflow/slot_approach.py](../visual_servo/workflow/slot_approach.py)。
 
 ### 4.1 默认阶段顺序
 
@@ -212,7 +212,7 @@ K1、K10 的外侧边拟合排除 K 行，避免下边界和侧边重复依赖�
 
 当前下边界搜索中心位于槽中心下方 `0.482` 个槽距，上下搜索半宽为 `0.45` 个槽距；侧边交点宽度上限为 90 个校正像素，中点横向偏离搜索中心不得超过半个槽距。
 
-主要源码：[target_boundary.py](../src/wrist_tube_sorter/observation/target_boundary.py)、[slot_global_sides.py](../src/wrist_tube_sorter/observation/slot_global_sides.py)、[slot_endpoint_sides.py](../src/wrist_tube_sorter/observation/slot_endpoint_sides.py)、[slot_tracked_lower.py](../src/wrist_tube_sorter/observation/slot_tracked_lower.py)。
+主要源码：[target_boundary.py](../common/vision/observation/target_boundary.py)、[slot_global_sides.py](../common/vision/observation/slot_global_sides.py)、[slot_endpoint_sides.py](../common/vision/observation/slot_endpoint_sides.py)、[slot_tracked_lower.py](../common/vision/observation/slot_tracked_lower.py)。
 
 ### 4.4 停稳采图的 PD 对准
 
@@ -252,7 +252,7 @@ control = Kp · e + Kd · Δe/Δt
 
 配置允许沿用不同开度的参考，并在报告中标记开度迁移未验证。旧文档中的其他像素值不代表此时实际加载的参考。
 
-主要源码：[workflow/placement_servo.py](../src/wrist_tube_sorter/workflow/placement_servo.py)。
+主要源码：[workflow/placement_servo.py](../visual_servo/workflow/placement_servo.py)。
 
 ### 4.5 保存姿态与人工装配后的返回
 
@@ -264,7 +264,7 @@ control = Kp · e + Kd · Δe/Δt
 
 到 200 mm 后保持并结束。此入口不继续下降、不释放试管、不按压，也不自动回零。
 
-主要源码：[workflow/placement_demo.py](../src/wrist_tube_sorter/workflow/placement_demo.py)。
+主要源码：[workflow/placement_demo.py](../visual_servo/workflow/placement_demo.py)。
 
 ### 4.6 其他运行模式
 
@@ -278,7 +278,7 @@ control = Kp · e + Kd · Δe/Δt
 
 ## 5. 盒 1 独立抓取流程
 
-主要编排：[workflow/grasp_only.py](../src/wrist_tube_sorter/workflow/grasp_only.py)。
+主要编排：[workflow/grasp_only.py](../visual_servo/workflow/grasp_only.py)。
 
 ### 5.1 默认阶段顺序
 
@@ -311,7 +311,7 @@ control = Kp · e + Kd · Δe/Δt
 
 接近规划先求法兰 225 mm 的高位逆解，再检查到 195 mm 的竖直路径。高位逆解优先使用靠近目标的源盒角点示教关节角及当前关节角作为初值。MoveJ 的名义关节插值用于限位检查，不等于已经认证的 SDK 实际轨迹。
 
-主要源码：[observation/grasp_source.py](../src/wrist_tube_sorter/observation/grasp_source.py)、[grasp/approach.py](../src/wrist_tube_sorter/grasp/approach.py)。
+主要源码：[observation/grasp_source.py](../common/vision/observation/grasp_source.py)、[grasp/approach.py](../common/vision/grasp/approach.py)。
 
 ### 5.3 TAPIR 多点跟踪
 
@@ -321,7 +321,7 @@ TAPIR 在管口中心与两圈环形位置自动建立通常为 17 个查询点�
 
 默认抓取中，TAPIR 只提供搜索先验和尺度，控制中心由当前帧椭圆检测产生；`--tracking-only` 模式才直接输出跟踪预测中心。
 
-主要源码：[grasp/tapir_driver.py](../src/wrist_tube_sorter/grasp/tapir_driver.py)、[grasp/rim_stream.py](../src/wrist_tube_sorter/grasp/rim_stream.py)。
+主要源码：[grasp/tapir_driver.py](../common/vision/grasp/tapir_driver.py)、[grasp/rim_stream.py](../common/vision/grasp/rim_stream.py)。
 
 ### 5.4 浅色管口 RANSAC 椭圆检测
 
@@ -339,7 +339,7 @@ TAPIR 在管口中心与两圈环形位置自动建立通常为 17 个查询点�
 
 默认模式检测失败时停止，不将 TAPIR 预测中心直接替代实际管口测量。
 
-主要源码：[grasp/rim.py](../src/wrist_tube_sorter/grasp/rim.py)、[grasp/rim_detection.py](../src/wrist_tube_sorter/grasp/rim_detection.py)。
+主要源码：[grasp/rim.py](../common/vision/grasp/rim.py)、[grasp/rim_detection.py](../common/vision/grasp/rim_detection.py)。
 
 ### 5.5 两阶段图像雅可比对准
 
@@ -404,7 +404,7 @@ J = [[-185.55, -5450.95],
 
 切档和返回期间暂停推理、保持相机采集。到达粗位置后，按指定最终开度设置夹爪，默认 40 mm，随后不再自动切档。该恢复不是整个抓取任务重试，也没有接入默认椭圆抓取模式。
 
-主要源码：[grasp/jaw_switch.py](../src/wrist_tube_sorter/grasp/jaw_switch.py)、[grasp/tracking_recovery.py](../src/wrist_tube_sorter/grasp/tracking_recovery.py)、[hardware/tracking_feedback.py](../src/wrist_tube_sorter/hardware/tracking_feedback.py)。
+主要源码：[grasp/jaw_switch.py](../common/vision/grasp/jaw_switch.py)、[grasp/tracking_recovery.py](../common/vision/grasp/tracking_recovery.py)、[hardware/tracking_feedback.py](../common/hardware/tracking_feedback.py)。
 
 ## 6. 运动规划与硬件执行
 
@@ -427,7 +427,7 @@ J = [[-185.55, -5450.95],
 
 报告中的 `collision_certified=False` 表示当前检查没有包含环境碰撞认证。MoveJ 名义关节采样也不能等同于 SDK 实际时间轨迹。
 
-主要源码：[transport/model.py](../src/wrist_tube_sorter/transport/model.py)、[transport/kinematics.py](../src/wrist_tube_sorter/transport/kinematics.py)、[transport/service.py](../src/wrist_tube_sorter/transport/service.py)。
+主要源码：[transport/model.py](../common/kinematics/model.py)、[transport/kinematics.py](../common/kinematics/kinematics.py)、[transport/service.py](../common/motion/service.py)。
 
 ### 6.3 反馈监控与取消
 
@@ -445,7 +445,7 @@ J = [[-185.55, -5450.95],
 
 自动接受门限为最大平移残差 5 mm、最大旋转残差 2°。运行时同时校验相机签名、机械臂配置、坐标系和接受状态；静态一致性残差不直接等于绝对定位精度。
 
-主要源码：[calibration/handeye.py](../src/wrist_tube_sorter/calibration/handeye.py)。
+主要源码：[calibration/handeye.py](../common/calibration/camera/handeye.py)。
 
 ### 7.2 夹爪中心标定
 
@@ -478,7 +478,7 @@ desired_target_feature_uv = gripper_center_uv + target_minus_gripper_offset_uv
 
 示教记录区分 210 mm 的物理对准阶段与 193 mm、30 mm 开度的图像采集阶段，保存对应反馈和来源哈希。高度、姿态或相机不一致时拒绝使用；开度迁移需要显式配置并留下未验证标记。
 
-主要源码：[workflow/placement_teaching.py](../src/wrist_tube_sorter/workflow/placement_teaching.py)、[interface/placement_teaching.py](../src/wrist_tube_sorter/interface/placement_teaching.py)、[scripts/calibration/README.md](../scripts/calibration/README.md)。
+主要源码：[workflow/placement_teaching.py](../visual_servo/workflow/placement_teaching.py)、[interface/placement_teaching.py](../visual_servo/interface/placement_teaching.py)、[scripts/calibration/README.md](../scripts/calibration/README.md)。
 
 ## 8. 基于槽位记录的完整任务框架
 
@@ -515,7 +515,7 @@ desired_target_feature_uv = gripper_center_uv + target_minus_gripper_offset_uv
 
 `grasp/learning.py` 提供人工复核数据校验、训练和 ONNX 导出，模型具有热图、轮廓及可见性输出，并检查训练、验证、测试数据隔离。这部分没有参与独立的传统椭圆检测入口。
 
-主要源码：[workflow/runner.py](../src/wrist_tube_sorter/workflow/runner.py)、[interface/runtime.py](../src/wrist_tube_sorter/interface/runtime.py)、[grasp/center.py](../src/wrist_tube_sorter/grasp/center.py)、[placement/service.py](../src/wrist_tube_sorter/placement/service.py)、[pressing/service.py](../src/wrist_tube_sorter/pressing/service.py)。
+主要源码：[workflow/runner.py](../visual_servo/workflow/runner.py)、[interface/runtime.py](../visual_servo/interface/runtime.py)、[grasp/center.py](../common/vision/grasp/center.py)、[placement/service.py](../visual_servo/placement/service.py)、[pressing/service.py](../common/pressing/service.py)。
 
 ## 9. 运行记录、异常处理与结果含义
 
@@ -555,7 +555,7 @@ desired_target_feature_uv = gripper_center_uv + target_minus_gripper_offset_uv
 
 边界输出仍保留 `slot_identity_verified=False`、`plane_verified=False`、`servo_ready=False` 等标记；当前放置伺服实际依据 `candidate` 和误差条件运行，没有把这些标记作为进入伺服的硬门限。这表示代码已把候选特征接入控制，但没有实现独立的槽位身份与物理平面验证。
 
-主要源码：[recording/service.py](../src/wrist_tube_sorter/recording/service.py)、[hardware/slot_approach.py](../src/wrist_tube_sorter/hardware/slot_approach.py)、[hardware/placement_feedback.py](../src/wrist_tube_sorter/hardware/placement_feedback.py)。
+主要源码：[recording/service.py](../common/recording/service.py)、[hardware/slot_approach.py](../common/hardware/slot_approach.py)、[hardware/placement_feedback.py](../common/hardware/placement_feedback.py)。
 
 ## 10. 测试入口与阅读顺序
 

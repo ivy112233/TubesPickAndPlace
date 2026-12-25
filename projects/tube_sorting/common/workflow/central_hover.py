@@ -9,10 +9,10 @@ import termios
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..calibration.records import checked_reference, file_reference
+from tube_sorting.common.calibration.camera.records import checked_reference, file_reference
 from ..recording.storage import atomic_json, json_value
-from ..transport.kinematics import vertical_pose, vertical_tilt_rad
-from ..transport.service import linear_samples
+from tube_sorting.common.kinematics.kinematics import vertical_pose, vertical_tilt_rad
+from tube_sorting.common.motion.service import linear_samples
 from .central_auto import (TRANSFER_Y_TOL_M, check_occupancy, check_station, check_vertical_z,
                            check_width, confirm_pick)
 from .central_heights import ALIGN_Z_M, BASE_RISE_MM, HOVER_Z_MM, MIN_TRANSFER_Z_M, XY_ALIGN_Z_M
@@ -248,7 +248,7 @@ def hover_after_lift(devices, transport, destination: dict, pick: dict, evidence
         projection = devices.mark_target(destination["prior"], view)
         if not automatic:
             return projection, None
-        from ..observation.close_rack import refine_target_view
+        from tube_sorting.common.vision.observation.close_rack import refine_target_view
         check_transfer(evidence.samples[-1]["flange_pose"], at_goal=True)
         check_station(evidence.samples, station, automatic)
         _, refinement = refine_target_view(view)
@@ -283,7 +283,7 @@ def hover_after_lift(devices, transport, destination: dict, pick: dict, evidence
 def prepare_destination(root: Path, source: str, target: str, reference: Path, hover_z_m: float,
                         base_forward_75mm: bool = False, *, automatic: bool = False) -> dict:
     """Obtain a new empty-jaw alignment and survey before the source pick."""
-    from ..interface.slot_approach_cli import main as align
+    from tube_sorting.visual_servo.interface.slot_approach_cli import main as align
 
     if not automatic and not sys.stdin.isatty():
         raise ValueError("悬停检查需要交互终端")

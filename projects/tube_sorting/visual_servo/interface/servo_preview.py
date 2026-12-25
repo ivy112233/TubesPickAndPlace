@@ -6,7 +6,7 @@ import time
 import cv2
 import numpy as np
 
-from ..workflow.errors import ExecutionCancelled
+from tube_sorting.common.workflow.errors import ExecutionCancelled
 
 
 class PreviewState:
@@ -64,7 +64,7 @@ def run_with_preview(runner, config, settings, slot, output, *, observe_only=Fal
                      coarse_only=False, devices_class=None):
     import tkinter as tk
     from PIL import Image, ImageTk
-    from ..hardware.slot_approach import SlotApproachDevices
+    from tube_sorting.common.hardware.slot_approach import SlotApproachDevices
 
     device_type = devices_class or SlotApproachDevices
 

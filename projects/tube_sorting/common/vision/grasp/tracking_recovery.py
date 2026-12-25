@@ -10,14 +10,14 @@ import time
 import cv2
 import numpy as np
 
-from ..workflow.types import Frame, TubeCenter
+from tube_sorting.common.workflow.types import Frame, TubeCenter
 from .contour_rim import contour_ellipse
 
-from ..recording.storage import atomic_json
-from ..calibration.records import file_reference
-from ..workflow.errors import TaskError
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.workflow.errors import TaskError
 
-from wrist_tube_sorter.terminal_logging import get_logger
+from tube_sorting.common.terminal_logging import get_logger
 
 logger = get_logger(__name__)
 

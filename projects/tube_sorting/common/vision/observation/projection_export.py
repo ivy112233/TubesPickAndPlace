@@ -11,8 +11,8 @@ import numpy as np
 from .geometry import RackGeometry
 from .inputs import normalize_camera
 from .service import make_locator
-from ..recording.storage import atomic_json
-from ..workflow.types import Frame
+from tube_sorting.common.recording.storage import atomic_json
+from tube_sorting.common.workflow.types import Frame
 
 
 def input_reference(path, output):
@@ -102,7 +102,7 @@ def export_projections(config, image_path, camera_path, output, *, overwrite=Fal
         raise FileExistsError("Projection outputs already exist; use --overwrite to regenerate")
     shared_pose = None
     if rack_pose_path is not None:
-        from ..calibration.rack_pose import load_pose_estimate
+        from tube_sorting.common.calibration.camera.rack_pose import load_pose_estimate
         shared_pose = load_pose_estimate(rack_pose_path, image=image_path, camera=camera_path,
                                          geometry=geometry_path)
     else:
@@ -119,7 +119,7 @@ def export_projections(config, image_path, camera_path, output, *, overwrite=Fal
                 projected = rack.project(obj, img, intrinsics=camera["matrix"],
                                          distortion=camera["distortion"], plane=plane)
             else:
-                from ..calibration.transforms import transform_points
+                from tube_sorting.common.calibration.camera.transforms import transform_points
                 transform = np.asarray(shared_pose["T_camera_rack"])
                 all_points = np.array(list(rack.slots.values()))
                 all_points[:, 2] = height_mm / 1000

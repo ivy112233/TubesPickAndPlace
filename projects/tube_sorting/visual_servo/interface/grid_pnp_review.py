@@ -7,8 +7,8 @@ from tkinter import messagebox, ttk
 import cv2
 from PIL import Image, ImageTk
 
-from ..calibration.grid_pnp_review import ROWS, compare, grid_point
-from ..recording.storage import atomic_json
+from tube_sorting.common.calibration.camera.grid_pnp_review import ROWS, compare, grid_point
+from tube_sorting.common.recording.storage import atomic_json
 
 
 def launch(run, annotations, output):

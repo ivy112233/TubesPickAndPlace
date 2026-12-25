@@ -32,7 +32,7 @@ def load_settings(config: Config, path: Path, *, insertion_teaching: bool = Fals
                   recovery_timeout_s=options["reseed"]["timeout_s"],
                   final_width_m=settings["gripper_width_m"])
     from .grasp_reference import grasp_context, load_grasp_reference
-    from ..grasp.inner_rim import METHOD
+    from tube_sorting.common.vision.grasp.inner_rim import METHOD
     settings["mouth_detector_method"] = METHOD
     settings["target_flange_z_m"] = grasp_context(config)["flange_z_m"]
     if central:

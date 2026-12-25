@@ -11,15 +11,15 @@ import time
 
 import numpy as np
 
-from ..calibration.records import file_reference
-from ..hardware.insertion_teaching import check_live_feedback
-from ..recording.insertion_capture import record_group
-from ..recording.storage import atomic_json, dumps, json_value
-from ..transport.kinematics import vertical_pose
+from tube_sorting.common.calibration.camera.records import file_reference
+from tube_sorting.common.hardware.insertion_teaching import check_live_feedback
+from tube_sorting.common.recording.insertion_capture import record_group
+from tube_sorting.common.recording.storage import atomic_json, dumps, json_value
+from tube_sorting.common.kinematics.kinematics import vertical_pose
 from . import insertion_teaching as teaching
-from .errors import ExecutionCancelled, TaskError
+from tube_sorting.common.workflow.errors import ExecutionCancelled, TaskError
 from .insertion_batch import collect_batch
-from .types import ROW_LABELS, slot_indices
+from tube_sorting.common.workflow.types import ROW_LABELS, slot_indices
 
 
 def rack_states(directory: Path, box: int) -> dict[str, bool | None]:
@@ -214,8 +214,8 @@ def correct(config, devices, saved: dict, output: Path, prepared: tuple, operato
 
 def review_wrist(devices, output: Path, slot: str, stage: str, operator) -> dict:
     """Save a stationary wrist pair and an independently observed verdict."""
-    from ..observation.target_projection import project_target
-    from ..recording.placement import placement_phase
+    from tube_sorting.common.vision.observation.target_projection import project_target
+    from tube_sorting.common.recording.placement import placement_phase
 
     directory = output / "placement_press" / stage
     placement_phase(devices, stage)
@@ -255,7 +255,7 @@ def review_wrist(devices, output: Path, slot: str, stage: str, operator) -> dict
 
 def export_training(session: Path, cycle: dict) -> dict:
     """Export each loading separately after the cycle has closed its devices."""
-    from ..recording.insertion_dataset import export_session
+    from tube_sorting.common.recording.insertion_dataset import export_session
 
     path = session / "session.json"
     report = json.loads(path.read_text())

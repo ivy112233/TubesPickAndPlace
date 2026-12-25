@@ -6,8 +6,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..workflow.errors import TaskError
-from ..workflow.types import TubeCenter
+from tube_sorting.common.workflow.errors import TaskError
+from tube_sorting.common.workflow.types import TubeCenter
 
 
 def roi_bounds(center, size, image_shape):
