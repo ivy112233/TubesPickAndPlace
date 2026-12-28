@@ -1,0 +1,15 @@
+{
+  "study": "White table E1, 2026-12-28. Local protocol fixed before training. No independent test set.",
+  "references": ["https://proceedings.mlr.press/v139/wen21d.html", "https://proceedings.mlr.press/v139/wen21d/wen21d-supp.pdf"],
+  "E0": "output/roll_jepa/20261227_white_table",
+  "E1": "Same Roll-JEPA as E0. Per valid command timestamp, weight both L1 terms by step APE, divide each by valid weight sum. Latent MSE unchanged.",
+  "shuffle": "Permute E1 weights within each training trajectory after the history prefix, same mask for all policy seeds. Diagnostic control only.",
+  "ape": {"history": 9, "hidden": 300, "folds": 5, "seed": 20261228, "epochs": 25, "batch": 1024, "lr": 0.001, "percent": 10, "weight": 5},
+  "definition": "One-step y[t,0] (7D). Standardize per component in each fitting fold. Predict current standardized action by ReLU MLP from preceding actions alone, Adam MSE. Rank OOF squared L2 within task and training split. Stable top floor(10%) among eligible frames. First 9 frames baseline weight 1.",
+  "train": "Original E0 cache, splits and optimizer. Seeds 42,43,44 x 45 demos per task. Last step 4000 only. Full50 seed 42 from scratch E1 only. No re-selection.",
+  "primary": "Per task: 16-query ensembled command Y MAE mm on [t-15,t+15), t=expert last push command, place searchsorted(clear)-2, pick stage_ticks.push_clear-1. Same anchors and temporal weights.",
+  "secondary": "Same window Z MAE, signed and absolute peak errors, whole trajectory, gripper and pick reach onset (3 consecutive Y > expert pre-grasp Y + 2 mm). Training APE enrichment at transitions.",
+  "estimation": "Per trajectory average three seeds. Equal weight five paired E1-E0 differences; percentile bootstrap all 5^5 episode resamples. Descriptive intervals; do not pool tasks, time steps or seeds as independent tests.",
+  "live_diagnostic": "Recorded 2026-12-28 E0 feedback only. Place [1092,1127) forward intentions, 15 ticks before/after 1092 and sustained reversal. Pick [720,886) height correction; [1633,2056) reach/grip intention. Two refits. No counterfactual execution or success claims.",
+  "decision": "Per task examine primary decrease, consistency versus shuffle, wider trajectory and event tradeoffs and live diagnostics. No automatic promotion."
+}

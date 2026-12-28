@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 
+from common.diagnostics.run_record import event, revision
 from tube_sorting.common.recording.storage import atomic_json, json_value, locked_json
 from tube_sorting.common.workflow.types import slot_indices
 
@@ -95,6 +96,8 @@ class Episode:
                          "status": "running", "backend": backend, "source": source,
                          "target": target, "speeds": speeds, "attempts": []}
         atomic_json(self.directory / "config_snapshot.json", config.values)
+        self.manifest["git_commit"] = revision()
+        event(self.directory, "started", backend=backend, source=source, target=target)
         self.write()
 
     def write(self):
@@ -114,6 +117,8 @@ class Episode:
                  "retry_eligible": eligible, "retry_reason": reason,
                  "images": [p for p in files if p.endswith((".png", ".jpg"))]})
         self.manifest["attempts"].append(entry)
+        event(self.directory, "attempt", number=number, status=entry["status"],
+              phase=entry["phase"], attempt_dir=entry["directory"])
         atomic_json(Path(directory) / "evidence_index.json", {"files": files})
         with (self.directory / "attempts.jsonl").open("a") as stream:
             stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -130,3 +135,9 @@ class Episode:
             self.manifest["barcode_record"] = report["barcode_record"]
         self.write()
         atomic_json(self.directory / "run_report.json", report)
+        atomic_json(self.directory / "result.json", {
+            "status": self.manifest["status"], "backend": self.manifest["backend"],
+            "source": self.manifest["source"], "target": self.manifest["target"],
+            "error": report.get("error"), "attempts": len(self.manifest["attempts"]),
+            "physical_outcome": "unverified", "report": "run_report.json"})
+        event(self.directory, "finished", status=self.manifest["status"], error=report.get("error"))

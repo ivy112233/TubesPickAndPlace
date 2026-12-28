@@ -32,7 +32,9 @@ def read(folder: Path) -> dict:
                jaw_requests=io.get("jaw_requests", []),
                release_verified=io.get("release_verified", False),
                seating_verified=io.get("seating_verified", False),
-               press_executed=io.get("press_executed", False))
+               press_executed=io.get("press_executed", False),
+               operator_confirmed_seated=io.get("operator_confirmed_seated", False),
+               press_retracted=io.get("press_retracted", False))
     failure = folder / "failure.txt"
     if failure.exists():
         out["status"] = "aborted"
@@ -63,10 +65,19 @@ def read(folder: Path) -> dict:
             if kind == "insert_wait":
                 prev = None  # feedback-only interval, no command queued
                 continue
-            if kind == "fine":
-                out.setdefault("fine_rounds", []).append(row["attempt"])
-                prev = None
-                pauses += 1
+            if kind in ("fine", "fine_response"):
+                prefix = "dest_" if pair and row.get("slot") == pair[1] else ""
+                if kind == "fine":
+                    out.setdefault(prefix + "fine_attempts", []).append(row["attempt"])
+                    prev = None
+                    pauses += 1
+                else:
+                    rounds = out.setdefault(prefix + "fine_rounds", [])
+                    if row["responded"]:
+                        rounds.append(row["attempt"])
+                continue
+            if kind == "dest_check":
+                out.setdefault("dest_checks_m", []).append(row["residuals_m"])
                 continue
             if kind == "source_check":
                 out.setdefault("source_checks", []).append(row["residuals_px"])
@@ -116,11 +127,13 @@ def read(folder: Path) -> dict:
 
 def main():
     p = argparse.ArgumentParser(description="只读分析连续控制日志，不会连接设备。")
-    p.add_argument("run", type=Path, help="运行目录或 ppo/runs 下的目录名")
+    p.add_argument("run", type=Path, help="运行目录或 output/ppo 或 experiments/ppo 下的目录名")
     args = p.parse_args()
     folder = args.run
     if folder.parent == Path(".") and not folder.exists():
-        folder = Path(__file__).resolve().parent / "runs" / folder
+        project = Path(__file__).resolve().parents[1]
+        candidates = [project / parent / folder for parent in ("output/ppo", "experiments/ppo", "ppo/runs")]
+        folder = next((path for path in candidates if path.is_dir()), candidates[0])
     print(json.dumps(read(folder), ensure_ascii=False, indent=2, allow_nan=False))
 
 

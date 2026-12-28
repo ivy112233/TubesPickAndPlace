@@ -165,21 +165,14 @@ def test_incorrect_start_prevents_first_command(scene):
     assert not plant.commands and not plant.events
 
 
-def test_refuse_old_dry_proof(scene):
-    with pytest.raises(ValueError):
-        deploy.prior_dry(str(ga.ROOT / "runs/20261219T030806697758Z_dry"), {})
-    with pytest.raises(ValueError):
-        deploy.prior_dry("../arbitrary", {})
-
-
 def test_no_noninteractive_authorization(monkeypatch):
     monkeypatch.setattr(sys, "stdin", io.StringIO("RUN STREAM SINGLE AG4 BE4\n"))
     with pytest.raises(ValueError):
-        deploy.manual("single", "anything", None, None)
+        deploy.manual("single", None, None)
 
 
 @pytest.mark.parametrize("args", (["dry", "--press"], ["single", "--prior", ""],
-                                  ["single", "--press"], ["check", "--prior", "x"]))
+                                  ["single", "--prior", "old_dry"], ["check", "--prior", "x"]))
 def test_bad_mode_does_not_reach_hardware(tmp_path, monkeypatch, args):
     monkeypatch.setattr(deploy, "RUNS", tmp_path)
     with pytest.raises(SystemExit) as exc:

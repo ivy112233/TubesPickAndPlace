@@ -11,6 +11,7 @@ from tube_sorting.common.workflow.config import Config
 from tube_sorting.common.workflow.types import TaskRequest
 from ..slot_teaching.service import SlotStore
 from ..slot_teaching.session import TeachingSession
+from tube_sorting.common.recording.paths import recording_root
 from tube_sorting.common.recording.storage import dumps
 
 
@@ -199,7 +200,10 @@ class Application:
 
     def show_results(self):
         self.result_list.delete(0, "end"); self.result_paths.clear()
-        for path in sorted(self.config.path(self.config["recording"]["root"]).glob("*/summary.json"), reverse=True):
+        roots = {recording_root(self.config, mode) for mode in ("physical", "simulation")}
+        roots.add(self.config.path(self.config["recording"]["root"]))  # historical runs
+        reports = (path for root in roots for path in root.glob("*/summary.json"))
+        for path in sorted(reports, key=lambda p: p.parent.name, reverse=True):
             try:
                 data = json.loads(path.read_text())
             except (OSError, ValueError):

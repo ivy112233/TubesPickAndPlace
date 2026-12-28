@@ -9,7 +9,7 @@
 | 视觉伺服 | `./scripts/run_visual_servo.sh` | 模拟双观察位抓放、扫码和库存流程 | [GUI](visual_servo/interface/cycle_gui.py) · [任务控制](visual_servo/interface/cycle_controller.py) · [抓放流程](visual_servo/workflow/observation2_cycle.py) |
 | Grid02 直指版 PPO | `./scripts/run_ppo.sh` | 用固定样例检查策略推理 | [GUI](ppo/gui.py) · [部署入口](ppo/deploy.py) · [抓放流程](ppo/cycle.py) |
 
-**当前限制**　Grid02 缺少 A 臂的同步图像与位姿参考，完整回放和实机准备不可用。可运行 `../../scripts/python.sh V4 -m ppo model` 验证 886 组模型输入。恢复方法见[工位参考说明](ppo/README.md#为什么还需要工位参考)。
+Grid02 默认离线。实机通过[固定标定与现场测量](ppo/README.md#固定标定与现场测量)定位，启动后会调爪并按需回观察位。使用前请阅读[实机流程](START_HERE.md#grid02-实机流程)。
 
 ## 修改代码或替换模型
 
@@ -35,7 +35,9 @@
 
 启动脚本调用仓库根目录的 `.venv/bin/python`。Python 版本和基础依赖见 [pyproject.toml](pyproject.toml)。GUI 还需要 Tk 和图形会话，PPO 推理需要 PyTorch。视觉伺服默认为 LK 光流，选择 TAPIR 时需要本机的 `models/causal_bootstapir_checkpoint.pt`。
 
-`data/` 存放标定、几何和示教输入。视觉伺服通常写入 `output/`，PPO 写入 `ppo/runs/`。部分任务会读取历史输出中的示教文件，清理前请核对配置和引用。完整录制、测试夹具和工作站环境仅保存在本地。
+`data/` 存放标定、几何和示教输入。真机默认分为 `output/visual_servo/` 和 `output/ppo/`，离线结果见 `experiments/tests/` 和 `experiments/ppo/`。各类文件说明见[运行结果](../../README.md#运行结果)。部分任务会读取历史输出中的示教文件，清理前请核对配置和引用。完整录制、测试夹具和工作站环境仅保存在本地。
+
+运行时会自动创建所需目录。若想提前建好单管目录，可在本目录执行 `python3 scripts/organize_outputs.py`。重复执行只补齐缺失目录，不移动旧文件或创建链接。
 
 ```bash
 # 检查 GUI 入口、目录和权重安装逻辑

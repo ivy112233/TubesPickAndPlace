@@ -174,7 +174,7 @@ def main():
     rows = plan(args.x_offset_mm, args.push_mm, geometry["contact_dy_mm"], geometry["contact_dz_mm"],
                 release_y_offset_mm=geometry["release_y_offset_mm"], release_z_offset_mm=geometry["release_z_offset_mm"])
     lowest_z, clearance = push_clearance(rows, geometry["table_z_mm"])
-    directory = PROJECT / "output/table_placement" / f"{datetime.now():%Y%m%d_%H%M%S}_{uuid4().hex[:8]}"
+    directory = PROJECT / "experiments/table_placement" / f"{datetime.now():%Y%m%d_%H%M%S}_{uuid4().hex[:8]}"
     directory.mkdir(parents=True, exist_ok=False)
     with (directory / "trajectory.csv").open("x") as f:
         writer = csv.writer(f)

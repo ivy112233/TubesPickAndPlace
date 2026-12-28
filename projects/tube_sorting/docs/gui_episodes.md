@@ -50,9 +50,11 @@ GUI采用V1.6的深蓝标题、浅灰背景、白色面板、蓝色主操作和�
 每次点击开始产生一个Episode，重试属于同一个Episode，不覆盖前一次尝试：
 
 ```text
-output/runs/episodes/<时间_源槽_目标槽>/
+output/visual_servo/<时间>_A<源槽>_B<目标槽>/
   episode.json                 # 整轮状态及各次尝试
   config_snapshot.json         # 配置快照
+  events.jsonl                 # 开始、各次尝试和结束
+  result.json                  # 结果摘要
   attempts.jsonl               # 追加的尝试记录
   console.log                  # 本轮控制台日志
   run_report.json              # 最终结果
@@ -71,9 +73,9 @@ output/runs/episodes/<时间_源槽_目标槽>/
     attempt_002/               # 如发生重试
 ```
 
-观察位占用刷新也会生成 `output/runs/episodes_observation/<时间>/`，保持同样的Episode与attempt结构。
-模拟分别写入 `output/tests/episode_demo/`、模拟观察目录，不能表示真实物理成功。
-旧 `output/runs/observation2_cycle/` 记录不移动、不覆盖。命令行旧测试入口仍保留原有输出约定。
+观察位占用刷新也会生成 `output/visual_servo/episodes_observation/<时间>/`，保持同样的Episode与attempt结构。
+模拟分别写入 `experiments/tests/episode_demo/`、`experiments/tests/episodes_observation/`，不能表示真实物理成功。
+旧 `output/runs/observation2_cycle/` 记录不移动、不覆盖。显式指定的输出路径仍优先。
 放置记录字段、时间对齐和后续训练建议见 放置训练数据说明（`docs/placement_training.md`）。
 
 ## 重试和经验

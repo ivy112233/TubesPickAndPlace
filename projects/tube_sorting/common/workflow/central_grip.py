@@ -53,6 +53,7 @@ class ForceGrip:
         self.profile = profile
         self.command = evidence.target_m
         self.v63 = bool(profile and profile.get("v63"))
+        self.median_contact = bool(profile and profile.get("median_contact"))
         self.minimum = self.v63_trim_min_m if self.v63 else MIN_WIDTH_M
         self.open_m = v63_jaw.OPEN_M if self.v63 else OPEN_WIDTH_M
         low, high = self.v63_initial_range_m
@@ -97,20 +98,27 @@ class ForceGrip:
 
     def _contact(self, row: dict) -> float:
         effort = self._validated_effort(row)
-        if effort <= self.floor:
+        if effort == 0 or (not self.median_contact and effort <= self.floor):
             raise WeakContactError(f"{row['phase']} 夹持力接触不足，闭合方向反馈 {effort:.4f} N，"
                                    f"要求 > {self.floor:.4f} N，停止调节")
         return effort
 
+    def _check_median(self, phase: str, measured: float) -> None:
+        if self.median_contact and measured <= self.floor:
+            raise WeakContactError(f"{phase} 最近 {CONTACT_SAMPLES} 次夹持力中位数 {measured:.4f} N，"
+                                   f"要求 > {self.floor:.4f} N，停止调节")
+
     def _review(self, phase: str, window: list[tuple[float, float]]) -> bool:
-        """Weak regulation samples can never certify a grasp."""
+        """Check convergence after the contact test, retaining the upper force limit."""
         forces, widths = zip(*window)
-        in_band = all(f > self.floor and abs(f - TARGET_N) <= EFFORT_BAND_N + 1e-12 for f in forces)
+        lower = median(forces) if self.median_contact else min(forces)
+        in_band = (lower > self.floor and TARGET_N - lower <= EFFORT_BAND_N + 1e-12
+                   and max(forces) - TARGET_N <= EFFORT_BAND_N + 1e-12)
         if self.command != self.minimum:
             return in_band
         # At the lower stop, accept a steady deficit only with independent contact
         # and opening above the empty-jaw band. Never accept overforce this way.
-        stable = (max(forces) - min(forces) <= EFFORT_BAND_N + 1e-12
+        stable = (max(forces) - lower <= EFFORT_BAND_N + 1e-12
                   and max(widths) - min(widths) <= WIDTH_BAND_M + 1e-12)
         passed = in_band or (self.allow_min_width_deficit and stable and max(forces) <= TARGET_N)
         self.log["min_width_review"] = dict(phase=phase, command_m=self.command, median_n=median(forces),
@@ -139,8 +147,11 @@ class ForceGrip:
         measured = median(f for f, _ in window)
         error = TARGET_N - measured
         self.log.update(phase=row["phase"], median_n=measured, feedback_width_m=row["width_m"])
+        self._check_median(row["phase"], measured)
         if self._review(row["phase"], window):
             return True
+        if self.median_contact and effort <= self.floor:
+            return False  # Never issue a trim on a weak individual sample.
         if self.command == self.minimum and error > 0:
             return False  # Keep monitoring without sending another close command.
         if abs(error) <= EFFORT_BAND_N + 1e-12 or error * (TARGET_N - effort) <= 0:
@@ -260,7 +271,9 @@ class ForceGrip:
         rows = self.evidence.samples[-CONTACT_SAMPLES:]
         if len(rows) != CONTACT_SAMPLES or any(r["phase"] != phase for r in rows):
             raise ValueError(f"{phase} 缺少独立夹持反馈")
-        return [(self._contact(r), r["width_m"]) for r in rows]
+        window = [(self._contact(r), r["width_m"]) for r in rows]
+        self._check_median(phase, median(f for f, _ in window))
+        return window
 
     def _check_window(self, phase: str) -> bool:
         window = self._contact_window(phase)

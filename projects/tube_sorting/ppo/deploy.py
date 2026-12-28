@@ -4,8 +4,6 @@ from __future__ import annotations
 import argparse
 from contextlib import ExitStack, contextmanager, redirect_stdout
 from dataclasses import dataclass
-from datetime import datetime, timezone
-import json
 import os
 from pathlib import Path
 import signal
@@ -15,12 +13,13 @@ import traceback
 import cv2
 import numpy as np
 
-from .policy_io import H, PAIR, ROOT, Reading, Registration, ga, require
+from common.diagnostics.run_record import model_info, record_run, run_path
+from .policy_io import PAIR, ROOT, Reading, Registration, ga, require
 from .cycle import MAX_FINE, Cycle
 from .pick_survey import PickSurvey
 from .approach import reference_views
 from .hardware import Live
-from . import rack_motion, slots, startup
+from . import live, slots, startup
 from .calibration.tool_pose import yaw_for
 from .telemetry import StreamLog
 from .replay_io import plan
@@ -30,7 +29,21 @@ from .pick import PickDevices, return_path, return_from_dry
 from . import station
 from .station import binding, TUBE_CAN
 
-RUNS = ROOT / "runs"
+RUNS = ROOT.parent / "output/ppo"
+EXPERIMENTS = ROOT.parent / "experiments/ppo"
+
+
+def new_run(mode, pair=()):
+    root = EXPERIMENTS if mode in ("model", "check", "bench") else RUNS
+    label = "_".join((*pair, mode)) if mode in ("single", "pick", "dry") else mode
+    out = run_path(root, label)
+    out.mkdir(parents=True)
+    return out
+
+
+def journal(out, mode, pair=(), **options):
+    config = dict(mode=mode, pair=pair, model=model_info(ROOT / "weights/actor.pt"), **options)
+    return record_run(out, task="ppo", config=config)
 
 
 class Rig(legacy.DryRig):
@@ -82,17 +95,22 @@ def versions() -> dict:
 
 
 @dataclass
-class GridStartup:
-    """The observation move needs the V4 profile, but no policy or selected slots."""
+class LiveSetup:
+    """Runtime inputs. The GUI loads the actor once after the first survey."""
     cfg: object
     opts: dict
     profile: dict
     code: dict
     actor: object | None = None
+    pair: tuple[str, str] = PAIR
+
+    @property
+    def sha(self) -> str:
+        return self.code["actor"]
 
 
 @dataclass
-class Setup:
+class ArchiveSetup:
     cfg: object
     opts: dict
     actor: object
@@ -101,8 +119,8 @@ class Setup:
     pitch: float
     code: dict
     dry_path: np.ndarray | None
-    single_path: np.ndarray | None
-    references: tuple | None
+    single_path: np.ndarray
+    references: tuple
     pair: tuple[str, str] = PAIR
     reference_survey: ga.Survey | None = None
 
@@ -127,8 +145,16 @@ def summary(result: dict) -> str:
             f"最小关节余量 {np.degrees(info['min_joint_margin_rad']):.2f}°")
 
 
+def live_setup(pair: tuple[str, str] = PAIR, *, defer_actor: bool = False) -> LiveSetup:
+    """Prepare hardware-independent inputs. Geometry is unknown until OBS3."""
+    cv2.setNumThreads(1)
+    code = versions()
+    cfg, opts, profile = live.settings()
+    return LiveSetup(cfg, opts, profile, code, None if defer_actor else ga.load(), pair)
+
+
 def offline(out: Path, *, check_press=True, pick_only=False, include_high=True,
-            pair=PAIR, replay_history=False) -> Setup:
+            pair=PAIR, replay_history=False) -> ArchiveSetup:
     require(slots.select(*pair) == pair, "Invalid pair")
     require(pair == PAIR or not include_high, "Custom slots require direct mode")
     require(not (check_press and pick_only), "Press is not part of pick")
@@ -178,44 +204,8 @@ def offline(out: Path, *, check_press=True, pick_only=False, include_high=True,
     ga.save(root / "result.json", dict(status="offline_passed", versions=code,
             hardware_opened=False, actor=code["actor"], pair=pair, pitch_px=pitch,
             replayed_history=replay_history))
-    return Setup(cfg, opts, actor, profile, ref, pitch, code, paths.get("dry"),
+    return ArchiveSetup(cfg, opts, actor, profile, ref, pitch, code, paths.get("dry"),
                  paths["pick" if pick_only else "single"], references, pair, reference_survey)
-
-
-def prior_dry(name: str, code: dict) -> tuple[Path, np.ndarray]:
-    path = Path(name)
-    if path.parent == Path("."):
-        path = RUNS / path
-    path = path.resolve()
-    require(path.parent == RUNS.resolve() and path.name.endswith("_dry"),
-            "仅接受 ppo/runs 下的完整空跑记录")
-    result = ga.read(path / "complete.json")
-    op = ga.read(path / "operator.json")
-    require(result["status"] == "dry_completed" and result["dry"] is True
-            and result["versions"] == code and result["actor"] == code["actor"]
-            and result["pair"] == list(PAIR) and op["mode"] == "dry" and op["confirmed"] is True
-            and op["pair"] == list(PAIR) and op["actor"] == code["actor"] and op["press"] is False
-            and op["can"]["serial"] == TUBE_CAN and result["returned_obs3"] is True
-            and result["hold"]["requested"] is True and result["press_executed"] is False
-            and not result["release_command_sent"] and not ga.read(path / "io.json")["jaw_requests"]
-            and not (path / "failure.txt").exists() and not (path / "single.claim").exists(),
-            "旧版、未完成、已使用或配置不同的空跑记录")
-    for file in ("live.jsonl", "return.jsonl", "io.json", "survey.json", "operator.json",
-                 "returned_obs3.json", "initial.json", "entry.json", "start.json"):
-        require(ga.digest(path / file) == result["evidence"][file], "Dry run evidence changed")
-    rows = [json.loads(line) for line in (path / "live.jsonl").read_text().splitlines()]
-    decisions = [r for r in rows if r["kind"] == "policy"]
-    commands = [r for r in rows if r["kind"] == "command"]
-    require([r["k"] for r in decisions] == list(range(H)) and result["steps"] == H
-            and sorted({r["k"] for r in commands}) == list(range(H))
-            and len(commands) == result["motion"]["ticks"]
-            and all(r["percent"] in (10, 20) for r in commands)
-            and sum(r["kind"] == "jaw_request" for r in rows) == 0,
-            "Incomplete or inconsistent dry record")
-    for row in commands:
-        ga.guard_pose(np.asarray(row["pose"]))
-        ga.guard_pose(np.asarray(row["measured_pose"]), True)
-    return path, np.stack([r["target"] for r in decisions])
 
 
 def gui_confirm(messages: list[str], phrase: str) -> None:
@@ -233,7 +223,7 @@ def gui_confirm(messages: list[str], phrase: str) -> None:
         root.destroy()
 
 
-def approve(mode: str, link: dict, *, press: bool, with_prior: bool, pair=PAIR,
+def approve(mode: str, link: dict, *, press: bool, pair=PAIR,
             gui=False, station=False) -> str:
     messages = []
 
@@ -249,17 +239,17 @@ def approve(mode: str, link: dict, *, press: bool, with_prior: bool, pair=PAIR,
         return "tty"
 
     source, dest = pair
-    direct = gui and mode == "single" and not with_prior
+    direct = gui and mode == "single"
     action = "已点击开始实机抓放，检查通过后自动执行。" if direct else "确认后将使能并移动机械臂。"
     notice(f"试管臂 {link['channel']}，序列号 {link['serial']}。{action}")
     if not station:
         notice("仅限 V4 前移 75 mm、抬高 13 mm 工位。确认空爪，开度 ≤12 mm。")
     notice("确认双架开盖、从底座至两架全程净空、线缆有余量、人员隔离且现场急停可用。")
     if pair != PAIR:
-        notice("自选孔位使用基准标定与架体几何推算。请核实所选孔位、腕部姿态及相邻管净空。")
+        notice("自选孔位使用本轮观测与架体几何推算。请核实所选孔位、腕部姿态及相邻管净空。")
     if mode == "pick":
         notice(f"确认 {source} 有管、{dest} 为空。以 10% 真实抓取 {source}。")
-        notice(f"接近时融合腕部画面，夹取前可在复核高度进行最多 {MAX_FINE} 轮水平精调。")
+        notice(f"接近时融合腕部画面，夹取前最多 {MAX_FINE} 轮有效水平精调，响应不足不计轮次。")
         notice(f"抬升并在 {source} 上方保持夹持。不转运、不松爪、不回位。操作人须在场接管。")
         return confirm(f"RUN STREAM PICK {source}" if pair == PAIR else f"RUN STREAM PICK {source} {dest}")
     if mode in ("dry", "observe", "inventory"):
@@ -272,10 +262,8 @@ def approve(mode: str, link: dict, *, press: bool, with_prior: bool, pair=PAIR,
             return confirm("RUN OBS3")
     elif station:
         notice("从观察位 3 开始单次 PPO 抓放。")
-    elif with_prior:
-        notice("按指定的空跑记录核对路径。须保持观察位 3，工位未变。")
     else:
-        notice("直接执行单次 PPO 抓放。必要时先以 10% 回观察位 3，现场预演通过后实抓，不执行真机空跑。")
+        notice("直接执行单次 PPO 抓放。必要时先以 10% 回观察位 3，本轮路径检查通过后实抓，不执行真机空跑。")
     notice(f"确认 {source} 有管、{dest} 为空。")
     if mode == "single":
         notice("PPO 视觉对孔后原位开爪自由落管，不持管下插。无法自动确认是否入孔。")
@@ -295,7 +283,7 @@ def approve(mode: str, link: dict, *, press: bool, with_prior: bool, pair=PAIR,
     return "gui_click"
 
 
-def preflight(setup: Setup, rig, device, start, out: Path, dry: bool, previous, *,
+def preflight(setup: LiveSetup, rig, device, start, out: Path, dry: bool, *,
               press=False, pick_only=False) -> tuple:
     try:
         legacy.register(rig, device, out)
@@ -305,43 +293,26 @@ def preflight(setup: Setup, rig, device, start, out: Path, dry: bool, previous, 
         raise
     current = legacy.start_sample(rig, device, setup.cfg)
     legacy.unchanged(start, current)
-    if setup.pair != PAIR:
-        require(rig.survey.marks.direct_rim, "Missing live source rim")
-        if not pick_only:
-            loaded_reference(rig.survey, setup.pair[1][1:], live=True)
-    if (not dry and previous is None
-            and getattr(rig.survey, "fixed_marker_center", False)):
-        report = rack_motion.measure_motion(setup.reference_survey, rig.survey, out,
-                                            rig.survey.max_reprojection_px)
-        counts = report["common_rims"]
-        print(f"Grid02 共同管口复核 · A 架 {counts['A']} 个，B 架 {counts['B']} 个", flush=True)
-    return prepare_path(setup, rig, current, out, dry, previous, press=press, pick_only=pick_only)
+    return prepare_path(setup, rig, current, out, dry, press=press, pick_only=pick_only)
 
 
-def prepare_path(setup: Setup, rig, start, out: Path, dry: bool, previous, *,
+def prepare_path(setup: LiveSetup, rig, start, out: Path, dry: bool, *,
                  press=False, pick_only=False) -> tuple:
     p, q, width = start
     state = Reading(p, q, width, 0.)
-    station = getattr(rig.survey, "station", False)
-    try:
-        reg = Registration(rig.survey, setup.ref, p,
-                           report_drift_only=station)
-    except ga.RackDriftError as exc:
-        ga.save(out / "rack_drift.json", exc.report)
-        raise
-    ga.save(out / "rack_drift.json", reg.raised.rack_drift)
-    profile = clearance(setup.profile, reg, rig.survey, report_drift_only=station)
-    ga.save(out / "clearance.json", dict(pair=setup.pair, centres_m=reg.centres, delta_m=reg.delta,
-                                         alignment_z_m=reg.align_m, profile=profile))
-    if dry or previous is not None:
-        result, raised = plan(setup.cfg, profile, setup.actor, rig.survey, setup.ref, state,
-                              out / "high", True, approved=setup.dry_path)
+    require(rig.survey.pair == setup.pair, "本次观测与选孔不一致")
+    ref, profile = live.geometry(rig.survey, setup.profile)
+    reg = Registration(rig.survey, ref, p)
+    ga.save(out / "clearance.json", dict(pair=setup.pair, centres_m=reg.centres,
+                                         cells_m=ref["live_cells_m"], alignment_z_m=reg.align_m,
+                                         profile=profile))
+    if dry:
+        result, raised = plan(setup.cfg, profile, setup.actor, rig.survey, ref, state,
+                              out / "high", True)
         check_return(setup.cfg, result, width)
-        if previous is not None:
-            legacy.compare_paths(previous[1], raised)
-    _, full = plan(setup.cfg, profile, setup.actor, rig.survey, setup.ref, state,
-                   out / "contact", False, approved=setup.single_path,
-                   check_press=press, pick_only=pick_only, report_drift_only=station)
+    _, full = plan(setup.cfg, profile, setup.actor, rig.survey, ref, state,
+                   out / "contact", False,
+                   check_press=press, pick_only=pick_only)
     rig.check()
     return reg, profile, (raised if dry else full)
 
@@ -358,16 +329,15 @@ def fault_hold(device, out: Path) -> None:
     ga.save(out / "failure_hold.json", hold)
 
 
-def stream_cycle(setup: Setup, rig, device, out: Path, dry: bool, reg, profile, preview,
+def stream_cycle(setup: LiveSetup, rig, device, out: Path, dry: bool, reg, profile, preview,
                  initial, *, press=False, pick_only=False) -> dict:
     p, q, width = initial
     if not reg.station:
         p, q, width = legacy.start_sample(rig, device, setup.cfg)
         legacy.unchanged(initial, (p, q, width))
     with StreamLog(out / "live.jsonl") as stream:
-        io = Live(rig, device, setup.opts, profile, reg, setup.pitch,
-                  Reading(p, q, width, 0.), dry, stream, press=press, pick_only=pick_only,
-                  references=setup.references)
+        io = Live(rig, device, setup.opts, profile, reg, None,
+                  Reading(p, q, width, 0.), dry, stream, press=press, pick_only=pick_only)
         try:
             state = io.read()
             episode = Cycle(setup.cfg, setup.actor, reg, io, state, dry=dry, preview=preview,
@@ -415,8 +385,8 @@ def stream_cycle(setup: Setup, rig, device, out: Path, dry: bool, reg, profile, 
     return result
 
 
-def on_device(mode: str, out: Path, setup: Setup | GridStartup, rig, device, link: dict,
-              previous, prior: str | None, press: bool, *, ready_state: tuple | None = None) -> dict:
+def on_device(mode: str, out: Path, setup: LiveSetup, rig, device, link: dict,
+              press: bool, *, ready_state: tuple | None = None, after_press: bool = False) -> dict:
     dry, only = mode == "dry", mode in ("observe", "inventory")
     cfg = setup.cfg
     # Read and log raw feedback before applying the stricter OBS3 policy gate.
@@ -427,15 +397,13 @@ def on_device(mode: str, out: Path, setup: Setup | GridStartup, rig, device, lin
         initial = legacy.start_sample(rig, device, cfg)
         legacy.unchanged(ready_state, initial)
     entry_profile = setup.profile
-    if isinstance(setup, GridStartup) and mode == "inventory" and ready_state is None:
-        entry_profile = dict(entry_profile, grid_startup=True)
+    if mode == "inventory" and ready_state is None and rig.survey.station:
+        entry_profile = dict(entry_profile, grid_startup=True, after_press=after_press)
     measured = startup.describe(cfg, initial, entry_profile)
     ga.save(out / "initial.json", measured)
     print(f"当前法兰 XYZ (mm) {np.round(1000*initial[0][:3], 2)}，"
           f"距观察位 3 {1000*measured['obs3_distance_m']:.1f} mm，"
           f"夹爪 {1000*initial[2]:.2f} mm。", flush=True)
-    if previous is not None:
-        ga.verify_start(cfg, *initial)
     entry = startup.plan(cfg, initial, entry_profile)
     ga.save(out / "entry.json", entry)
     moving = bool(entry["targets"]) or "jaw_target_m" in entry
@@ -444,7 +412,7 @@ def on_device(mode: str, out: Path, setup: Setup | GridStartup, rig, device, lin
     def at_observation(state):
         ga.verify_start(cfg, *state)
         ga.save(out / "start.json", dict(tcp=state[0], q=state[1], width_m=state[2]))
-        if mode in ("single", "pick", "inventory") and previous is None:
+        if mode in ("single", "pick", "inventory"):
             # Only direct Grid02 surveys retry a two-rack marker conflict.
             rig.survey.allow_center_refit = True
         if only:
@@ -453,7 +421,7 @@ def on_device(mode: str, out: Path, setup: Setup | GridStartup, rig, device, lin
                 legacy.register(rig, device, out)
             return None
         # Capture both cameras here, never reuse a parked wrist frame.
-        return preflight(setup, rig, device, state, out, dry, previous, press=press,
+        return preflight(setup, rig, device, state, out, dry, press=press,
                          pick_only=mode == "pick")
 
     def guard():
@@ -462,7 +430,6 @@ def on_device(mode: str, out: Path, setup: Setup | GridStartup, rig, device, lin
 
     start = initial
     if moving:
-        require(previous is None, "使用空跑记录时必须保持在观察位 3")
         (out / "entry").mkdir()
         if "jaw_target_m" in entry:
             print("回位路径检查通过，将先在静止状态把空爪调至 10 mm。", flush=True)
@@ -478,11 +445,6 @@ def on_device(mode: str, out: Path, setup: Setup | GridStartup, rig, device, lin
             legacy.unchanged(initial, legacy.start_sample(rig, device, cfg))
             return dict(entry=entry["kind"], motion_requested=False)
     guard()
-    if previous is not None:
-        folder, _ = prior_dry(prior, setup.code)
-        require(folder == previous[0], "Dry record changed during setup")
-        with (folder / "single.claim").open("x") as f:
-            f.write(out.name + "\n")
     if moving:
         startup.recheck(cfg, rig, device, link, initial, entry_profile, entry)
     try:
@@ -509,11 +471,11 @@ def on_device(mode: str, out: Path, setup: Setup | GridStartup, rig, device, lin
         raise
 
 
-def manual(mode: str, prior: str | None, out: Path, setup: Setup, *, press=False,
+def manual(mode: str, out: Path, setup: LiveSetup, *, press=False,
            gui_parent: int | None = None) -> None:
     gui = gui_parent is not None
     if gui:
-        require(mode in ("single", "pick", "inventory") and prior is None
+        require(mode in ("single", "pick", "inventory")
                 and gui_parent == os.getppid(), "GUI 只允许从当前工作站更新库存、直接抓取或抓放")
         if mode == "single":
             request = " ".join(setup.pair) + (" PRESS" if press else "")
@@ -522,22 +484,18 @@ def manual(mode: str, prior: str | None, out: Path, setup: Setup, *, press=False
     else:
         require(mode in ("dry", "observe", "inventory", "pick", "single") and sys.stdin.isatty() and sys.stdout.isatty(),
                 "仅限现场交互终端，禁止管道确认")
-    require(prior is None or (mode == "single" and prior.strip()), "只有 single 可指定有效空跑记录")
-    require(not press or (mode == "single" and (gui or prior is not None)),
-            "按压仅支持 GUI 单次抓放或命令行 single --prior")
-    require(setup.pair == PAIR or (mode in ("pick", "single") and prior is None),
-            "Custom slot pair requires direct operation")
-    previous = prior_dry(prior, setup.code) if prior is not None else None
+    require(not press or mode == "single", "按压仅支持单次抓放")
+    require(setup.pair == PAIR or mode in ("pick", "single"), "Custom slot pair requires direct operation")
     rig = Rig(setup.cfg, out)
     rig.pair = setup.pair
     rig.gui_parent = gui_parent
     require(not rig.is_set(), "STOP latched")
     link = binding()
     confirmation = approve(
-        mode, link, press=press, with_prior=previous is not None, pair=setup.pair, gui=gui)
+        mode, link, press=press, pair=setup.pair, gui=gui)
     require(not rig.is_set() and versions() == setup.code, "STOP or code changed")
     ga.save(out / "operator.json", dict(mode=mode, confirmed=True, can=link, pair=setup.pair, press=press,
-                                       prior=prior, actor=setup.sha, confirmation=confirmation))
+                                       actor=setup.sha, confirmation=confirmation))
 
     def cancel(*_):
         rig.set()
@@ -545,30 +503,28 @@ def manual(mode: str, prior: str | None, out: Path, setup: Setup, *, press=False
 
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, cancel)
-    rig.obs3_first = mode in ("observe", "inventory", "pick") or (mode == "single" and previous is None)
+    rig.obs3_first = True
     with rig.session():
         require(binding() == link, "CAN 绑定改变")
-        if not rig.obs3_first:
-            require(not rig.preview["destination_rim_direct"], "BE4 疑似有管")
         device = PickDevices(setup.cfg, setup.opts, cancel_event=rig)
         try:
-            result = on_device(mode, out, setup, rig, device, link, previous, prior, press)
+            result = on_device(mode, out, setup, rig, device, link, press)
         finally:
             errors = device.close()
             require(not errors, f"Device release errors {errors}")
     complete_run(mode, out, setup, result, press=press)
 
 
-def complete_run(mode: str, out: Path, setup: Setup, result: dict, *, press: bool, station: bool = False) -> None:
+def complete_run(mode: str, out: Path, setup: LiveSetup, result: dict, *, press: bool, station: bool = False) -> None:
     dry = mode == "dry"
     if mode in ("observe", "inventory"):
         status = "inventory_completed" if mode == "inventory" else "observation_completed"
         ga.save(out / "complete.json", dict(status=status, actor=setup.sha, versions=setup.code, **result))
         print("观察位 3 已核验，未空跑、未操作夹爪。")
         return
-    files = ["live.jsonl", "io.json", "operator.json"]
+    files = ["live.jsonl", "io.json", "operator.json", "clearance.json"]
     if station:
-        files.extend(["inventory.json", "clearance.json", "rack_drift.json"])
+        files.append("inventory.json")
     else:
         files.extend(["survey.json", "initial.json", "entry.json", "start.json"])
     if dry:
@@ -581,8 +537,9 @@ def complete_run(mode: str, out: Path, setup: Setup, result: dict, *, press: boo
     if mode == "pick":
         print(f"{setup.pair[0]} 抓取与抬升证据通过，已请求保持夹持。未转运或松爪，请现场接管。")
     elif dry:
-        print("空跑完成，已回观察位 3。现场复核后，单次实抓命令为")
-        print(f"../../scripts/python.sh V4 -m ppo single --prior {out.name}")
+        print("空跑完成，已回观察位 3。")
+    elif press and result.get("operator_confirmed_seated"):
+        print("按压超时后由操作员确认落座，已撤离并张开空爪。")
     elif press:
         print("已完成原位松爪、撤离和 V4 单次按压，未验证入孔及落座，请现场检查。")
     else:
@@ -596,24 +553,24 @@ def main(argv=None) -> None:
                         default="check", help="model 仅检查固定样例的模型输出，check 检查完整轨迹。pick 抓取并保持，single 直接执行单次抓放，无需真机空跑")
     parser.add_argument("--source", type=str.upper, default=PAIR[0], help="A 架源孔，如 AF5，默认 AG4")
     parser.add_argument("--dest", type=str.upper, default=PAIR[1], help="B 架空孔，如 BF3，默认 BE4")
-    parser.add_argument("--prior", help="可选。single 额外核对并使用一次指定的本版本空跑记录")
-    parser.add_argument("--press", action="store_true", help="对孔高度松爪并撤离后追加 V4 单次按压，命令行需 single --prior")
+    parser.add_argument("--press", action="store_true", help="对孔高度松爪并撤离后追加 V4 单次按压")
     parser.add_argument("--gui-parent", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    if args.prior is not None and (args.mode != "single" or not args.prior.strip()):
-        parser.error("仅 single 接受 --prior，目录名不能为空")
-    if args.press and (args.mode != "single" or (args.prior is None and args.gui_parent is None)):
-        parser.error("附加 V4 按压仅允许 single --prior <空跑目录> --press")
+    if args.press and args.mode != "single":
+        parser.error("附加 V4 按压仅允许 single --press")
     try:
         pair = slots.select(args.source, args.dest)
     except ValueError as exc:
         parser.error(str(exc))
     custom = pair != PAIR
-    if custom and (args.mode not in ("check", "pick", "single") or args.prior is not None):
-        parser.error("自选孔位支持 check、pick、single，不与 --prior 混用")
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    out = RUNS / f"{stamp}_{args.mode}"
-    out.mkdir(parents=True)
+    if custom and args.mode not in ("check", "pick", "single"):
+        parser.error("自选孔位支持 check、pick、single")
+    out = new_run(args.mode, pair)
+    with journal(out, args.mode, pair, press=args.press):
+        _run(args, out, pair, custom)
+
+
+def _run(args, out, pair, custom):
     print(out, flush=True)
     try:
         if args.mode == "model":
@@ -630,16 +587,13 @@ def main(argv=None) -> None:
             print("观察位 3 · 更新双架库存", flush=True)
         elif args.mode != "observe":
             print(f"PPO 孔位 {pair[0]} → {pair[1]} · 相对转腕 {yaw_for(pair)}°", flush=True)
-        setup = offline(out, pair=pair,
-                        check_press=args.press or args.mode == "check",
-                        pick_only=args.mode == "pick", replay_history=args.mode == "check",
-                        include_high=not custom and (args.mode != "single" or args.prior is not None))
         if args.mode == "check":
+            setup = offline(out, pair=pair, check_press=True, replay_history=True, include_high=not custom)
             ga.save(out / "complete.json", dict(status="offline_passed", hardware_opened=False,
                                                pair=setup.pair, actor=setup.sha, versions=setup.code))
             print("基准记录与所选孔位离线轨迹检查通过，未连接硬件，现场占用和对孔待核验。")
         else:
-            manual(args.mode, args.prior, out, setup, press=args.press, gui_parent=args.gui_parent)
+            manual(args.mode, out, live_setup(pair), press=args.press, gui_parent=args.gui_parent)
     except BaseException:
         (out / "failure.txt").write_text(traceback.format_exc())
         raise

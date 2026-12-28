@@ -1,0 +1,630 @@
+"""Operator console. Commands are available only for the worker's current question."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from math import ceil
+from pathlib import Path
+from time import monotonic
+
+from PyQt5.QtCore import QProcess, Qt, QTimer
+from PyQt5.QtWidgets import (
+    QApplication,
+    QDialog,
+    QHBoxLayout,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .channel import Worker
+from .dialogs import Consent, Journal
+from .maps import Steps
+from .panels import Photos, Racks, single
+from .visual import INK, SLATE, TEAL, TUBE, button, icon, label, panel
+
+STEPS = {
+    "observe": 0,
+    "select": 1,
+    "plan": 1,
+    "planned": 1,
+    "empty": 1,
+    "pick": 2,
+    "review": 2,
+    "loaded": 2,
+    "align": 3,
+    "aligned": 3,
+    "insert": 4,
+    "inspect": 4,
+}
+ACTION = {
+    "plan": ("检查路径", "path"),
+    "refresh": ("重新取景", "reload"),
+    "empty": ("空爪高位核对", "path"),
+    "pick": ("抓取并持管回程", "arrow"),
+    "align": ("确认持管，前往放置对准", "arrow"),
+    "held": ("我已确认试管被提起", "check"),
+    "insert": ("确认浅插、松爪和原位按压", "check"),
+    "replay": ("回放纠偏结果", "view"),
+    "observe": ("前往观察位 3", "eye"),
+    "edit": ("重新选孔", "reload"),
+    "log": ("查看运行记录", "log"),
+    "exit": ("关闭窗口", "clear"),
+}
+
+
+class Window(QWidget):
+    def __init__(self, record: Path | None):
+        super().__init__()
+        self.record = record
+        self.real = record is None
+        self.setObjectName("desk")
+        self.setWindowTitle(
+            "V10.2 P2 试管分拣工作台  ·  " + ("实机调试" if self.real else "存档回放")
+        )
+        self.setWindowIcon(icon("mark", TEAL, 32))
+        self.setMinimumSize(1000, 625)
+        bounds = QApplication.primaryScreen().availableGeometry()
+        self.resize(min(1380, bounds.width() - 40), min(840, bounds.height() - 68))
+        self.worker = Worker(self)
+        self.worker.packet.connect(self.receive)
+        self.worker.done.connect(self.complete)
+        self.dialog = None
+        self.journal = Journal(self)
+        self.worker.info.connect(self.journal.write)
+        self.racks = Racks()
+        self.photos = Photos(self)
+        self.steps = Steps()
+        self.plan = {}
+        self.observation = {}
+        self.pending = {}
+        self.result = {}
+        self.replay = None
+        self.failure = ""
+        self.stopping = False
+        self.closing = False
+        self.finished = False
+        self.stage = "idle"
+        self.primary = ""
+        self.secondary = ""
+        self.clock = QTimer(self)
+        self.clock.timeout.connect(self.tick)
+        self.build()
+        self.racks.changed.connect(self.selection)
+        self.racks.message.connect(self.invalid)
+        self.racks.set_editable(False)
+        self.set_stop(False)
+        if self.real:
+            self.set_state("待连接")
+            self.task(
+                "准备观察",
+                "确认爪内无管、两架开盖、路径净空。确认后会调节空爪并前往观察位。",
+                "observe",
+            )
+            self.note("窗口已就绪，未连接设备。现场急停须保持可用。")
+        else:
+            self.set_state("读取存档")
+            self.photos.caption.setText("正在读取历史图像")
+            self.task("加载记录", "正在用 V10.2 读取历史照片并识别两架孔位。")
+            self.journal.location(str(record.resolve()))
+            self.note("存档模式只使用已有文件，所有实机动作均已关闭。")
+            self.launch()
+
+    def build(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        head = panel("header")
+        bar = QHBoxLayout(head)
+        bar.setContentsMargins(22, 12, 22, 12)
+        bar.setSpacing(12)
+        glyph = label()
+        glyph.setPixmap(icon("mark", "#63dbcd", 31).pixmap(31, 31))
+        bar.addWidget(glyph)
+        bar.addWidget(label("试管分拣工作台", 20, "white", True))
+        bar.addWidget(label("V10.2 P2", 14, "#8edbd1", True))
+        bar.addSpacing(10)
+        color, bg = ("#ffdcab", "#60432a") if self.real else ("#b6dcff", "#214967")
+        bar.addWidget(
+            label(
+                "实机调试" if self.real else "存档回放",
+                13,
+                color,
+                True,
+                f"background:{bg};padding:4px 11px;border-radius:5px;",
+            )
+        )
+        self.state = label("", 13, "#d7e3eb")
+        bar.addWidget(self.state)
+        bar.addStretch()
+        self.finish = button("结束会话", "finish", "dark")
+        self.finish.clicked.connect(lambda: self.submit("finish"))
+        self.finish.hide()
+        bar.addWidget(self.finish)
+        self.logs = button("运行记录", "logs", "dark", "log")
+        self.logs.clicked.connect(self.open_log)
+        bar.addWidget(self.logs)
+        self.stop = button(
+            "停止任务" if self.real else "结束回放", "stop", "stop" if self.real else "dark", "stop"
+        )
+        bar.addWidget(self.stop)
+        self.stops = [self.stop, self.photos.gallery.stop, self.journal.stop]
+        for btn in self.stops:
+            btn.clicked.connect(self.interrupt)
+        outer.addWidget(head)
+        body = QVBoxLayout()
+        body.setContentsMargins(20, 4, 20, 8)
+        body.setSpacing(6)
+        body.addWidget(self.steps)
+        row = QHBoxLayout()
+        row.setSpacing(15)
+        row.addWidget(self.racks, 66)
+        right = QVBoxLayout()
+        right.setSpacing(12)
+        right.addWidget(self.photos, 1)
+        controls = panel()
+        controls.setMinimumWidth(338)
+        block = QVBoxLayout(controls)
+        block.setContentsMargins(16, 12, 16, 15)
+        block.setSpacing(7)
+        heading = QHBoxLayout()
+        self.heading = single("", 17, INK, True)
+        heading.addWidget(self.heading, 1)
+        self.edit = button("重新选孔", "edit", "flat", "reload", 29)
+        self.edit.clicked.connect(lambda: self.submit("edit"))
+        heading.addWidget(self.edit)
+        block.addLayout(heading)
+        self.help = label("", 14, SLATE)
+        self.help.setMinimumWidth(4)
+        self.help.setWordWrap(True)
+        self.help.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.help.setMinimumHeight(45)
+        block.addWidget(self.help)
+        actions = QHBoxLayout()
+        actions.setSpacing(8)
+        self.main = button("", "primary", "primary", height=43)
+        self.alt = button("", "secondary", height=43)
+        self.main.clicked.connect(lambda: self.click(self.primary))
+        self.alt.clicked.connect(lambda: self.click(self.secondary))
+        actions.addWidget(self.main, 1)
+        actions.addWidget(self.alt)
+        block.addLayout(actions)
+        right.addWidget(controls)
+        row.addLayout(right, 34)
+        body.addLayout(row, 1)
+        bottom = QHBoxLayout()
+        bottom.setContentsMargins(2, 3, 2, 0)
+        name = label("最近事件", 13, SLATE, True)
+        bottom.addWidget(name)
+        self.last = single()
+        bottom.addWidget(self.last, 1)
+        bottom.addWidget(
+            label(
+                "软件停止不能替代硬件急停" if self.real else "只读存档  ·  未连接设备",
+                13,
+                TUBE if self.real else TEAL,
+                True,
+            )
+        )
+        body.addLayout(bottom)
+        outer.addLayout(body, 1)
+
+    def set_state(self, text):
+        self.state.setText("●  " + text)
+
+    def note(self, text):
+        self.journal.write(text)
+        stamp = datetime.now().strftime("%H:%M:%S")
+        self.last.setToolTip(text)
+        self.last.setText(
+            self.last.fontMetrics().elidedText(
+                f"{stamp}   {text}", Qt.ElideRight, self.last.width() if self.isVisible() else 645
+            )
+        )
+
+    def set_stop(self, on):
+        self.stop.setEnabled(on)
+        for btn in self.stops[1:]:
+            btn.setVisible(on and self.real)
+
+    def stage_at(self, stage):
+        self.stage = stage
+        self.steps.current = STEPS.get(stage, self.steps.current)
+        self.steps.update()
+
+    def task(self, title, help_text, primary="", secondary="", *, warn=False):
+        self.heading.setText(title)
+        self.heading.setStyleSheet(f"font-size:17px;font-weight:600;color:{TUBE if warn else INK};")
+        self.help.setToolTip(help_text)
+        self.help.setText(help_text if len(help_text) <= 82 else help_text[:77] + "…")
+        self.primary, self.secondary = primary, secondary
+        for btn, action in [(self.main, primary), (self.alt, secondary)]:
+            btn.setVisible(bool(action))
+            btn.setEnabled(bool(action))
+            if action:
+                name, glyph = ACTION[action]
+                btn.setText(name)
+                btn.setIcon(icon(glyph, "#ffffff" if btn == self.main else SLATE))
+        self.edit.setVisible("edit" in self.pending.get("actions", ()) and primary != "edit")
+        self.finish.setVisible(self.real and "finish" in self.pending.get("actions", ()))
+        self.racks.set_editable(self.pending.get("stage") == "select")
+
+    def open_log(self):
+        self.journal.show()
+        self.journal.raise_()
+        self.journal.activateWindow()
+
+    def launch(self):
+        self.set_stop(True)
+        self.worker.launch(self.record)
+
+    def click(self, action):
+        if not action or self.stopping:
+            return
+        if action == "log":
+            self.open_log()
+            return
+        if action == "exit":
+            self.close()
+            return
+        if action in ("observe", "pick", "empty"):
+            if not self.real:
+                return
+            before = self.pending
+            self.dialog = Consent(self, action, self.plan)
+            accepted = self.dialog.exec_() == QDialog.Accepted
+            self.dialog.deleteLater()
+            self.dialog = None
+            if not accepted or before is not self.pending or self.stopping:
+                return
+        if action == "observe":
+            if self.stage != "idle":
+                return
+            self.stage_at("observe")
+            self.task("连接工作站", "正在加载模型并核对工位配置。请勿进入运动区域。")
+            self.set_state("正在准备")
+            self.note("已确认进入观察位。")
+            self.launch()
+            return
+        self.submit(action)
+
+    def submit(self, action):
+        if self.stopping or action not in self.pending.get("actions", ()):
+            return
+        if action == "plan" and not all(self.racks.pair()):
+            return
+        prompt, self.pending = self.pending, {}
+        self.clock.stop()
+        pair = prompt["pair"] or self.racks.pair()
+        self.worker.answer(prompt["ticket"], action, pair)
+        if action == "finish":
+            self.worker.closeWriteChannel()
+            self.set_stop(False)
+        busy = {
+            "plan": "检查路径",
+            "refresh": "重新取景",
+            "empty": "空爪高位核对",
+            "pick": "抓取并持管回程",
+            "align": "前往目标孔",
+            "held": "持管复核已确认",
+            "insert": "执行浅插与原位按压",
+            "replay": "回放纠偏结果",
+            "edit": "切换孔位",
+            "finish": "结束会话",
+        }[action]
+        self.set_state("处理中")
+        self.stage_at(action)
+        self.task(busy, "等待工作进程返回。" if not self.real else "请留意工作站状态。")
+        self.note(busy + ("  ·  " + " → ".join(pair) if all(pair) else ""))
+
+    def selection(self):
+        self.photos.annotate(self.racks.pair())
+        if self.pending.get("stage") != "select":
+            return
+        a, b = self.racks.pair()
+        title = "核对选孔" if a and b else "选择孔位"
+        if a and b:
+            detail = f"{a} 有管，{b} 为空。检查路径只计算可达性和名义高度，不会移动机械臂。"
+        elif a:
+            detail = f"已选 {a}。请在 B 架选择一个空孔。"
+        elif b:
+            detail = f"已选 {b}。请在 A 架选择一支试管。"
+        else:
+            detail = "点选 A 架红色试管和 B 架空孔。"
+            if self.real:
+                detail += "若架体或库存变化，请重新取景。"
+            elif self.observation["record_pair"]:
+                detail += "原记录为 " + " → ".join(self.observation["record_pair"]) + "。"
+        self.task(title, detail, "plan", "refresh" if self.real else "")
+        self.main.setEnabled(bool(a and b))
+
+    def invalid(self, message):
+        self.help.setText(message)
+        self.help.setToolTip(message)
+        self.note(message)
+
+    def tick(self):
+        left = ceil(self.pending["deadline"] - monotonic())
+        self.heading.setText(f"请复核提离  ·  剩余 {max(0, left)} 秒")
+        self.main.setEnabled(left > 0)
+
+    def display_prompt(self, event):
+        self.pending = event
+        stage = event["stage"]
+        self.stage_at(stage)
+        if stage == "select":
+            self.plan = {}
+            self.racks.update_choice()
+            self.set_state("等待选孔")
+            self.selection()
+            if self.failure:
+                self.task(
+                    "路径预检未通过",
+                    self.failure,
+                    "plan",
+                    "refresh" if self.real else "",
+                    warn=True,
+                )
+                self.failure = ""
+            return
+        if stage == "planned":
+            repeated = bool(self.plan)
+            self.plan = plan = event["plan"]
+            self.racks.update_choice(plan)
+            self.set_state("静态预检通过")
+            if repeated and self.replay is not None:
+                a, b = self.replay["counts"]
+                self.task(
+                    "存档回放完成",
+                    f"抓取 {a} 帧，放置 {b} 帧。未执行阶段不评估。逐帧数据见运行记录。",
+                    "replay",
+                )
+                return
+            self.note(
+                f"名义路径已核对  ·  抓取 {plan['grip']:g} / 松爪 {plan['release']:g} / 按压 {plan['press']:g} mm"
+            )
+            self.journal.write(f"基座 XY (mm) {plan['base_xy_mm']}    转腕 {plan['yaw']}°")
+            if plan["yaw"][0] == 0:
+                self.journal.write(
+                    f"P2 直腕抓取 · 末段按闭爪前参考对准 · 名义下降目标 Z {plan['descent_z']:.3f} mm"
+                )
+            else:
+                self.journal.write("旋转腕姿 · 使用原版 V10.2 抓取")
+            if self.real:
+                self.task(
+                    "静态预检通过",
+                    "采用历史标定，实物高度待核。建议先做空爪高位核对，再重新选孔抓取。",
+                    "empty",
+                    "pick",
+                )
+            elif "replay" in event["actions"]:
+                self.task(
+                    "静态预检通过",
+                    "与存档孔位一致，可逐帧查看模型输出。记录中没有执行的阶段不计失败。",
+                    "replay",
+                )
+            else:
+                self.task("静态预检通过", "未找到对应的抓放决策帧，仅展示静态路径结果。", "edit")
+            return
+        self.set_state("等待现场确认")
+        if stage == "review":
+            self.photos.tabs.button(1).setChecked(True)
+            self.photos.new(event["before"], "提离前  ·  对照帧", "提离前抓取位置")
+            self.photos.new(event, "提离后  ·  侧面复核", "请与提离前照片及实物对照")
+            self.task(
+                "请复核提离",
+                "侧面相机未确认持管。请核实实物，存疑请停止，超时将中止本单。",
+                "held",
+                warn=True,
+            )
+            self.tick()
+            self.clock.start(200)
+        else:
+            a, b = event["pair"]
+            caption = "持管回到观察位 3" if stage == "loaded" else "目标孔对准后"
+            self.photos.new(
+                event, f"{caption}  ·  法兰 Z {event['z']:.2f} mm", "当前暂停点拍摄，非连续视频"
+            )
+            if stage == "loaded":
+                self.task(
+                    "持管已回观察位",
+                    f"核实 {a} 试管仍被稳定夹持，{b} 仍为空孔。下一步只前往目标并对准。",
+                    "align",
+                )
+            elif stage == "aligned":
+                self.task(
+                    "对准后等待确认",
+                    f"请核实 {b} 孔轴与管尖。确认后浅插、松爪、原位上撤、闭指按压，再空爪回程。",
+                    "insert",
+                )
+        self.note(self.heading.text())
+
+    def survey(self, event):
+        self.observation = event
+        after = event["kind"] == "result"
+        self.racks.inventory(event, preserve=after)
+        if self.real and not after:
+            self.journal.location(event["folder"])
+        when = event["when"]
+        if not self.real and len(when) == 15 and when[8] == "_":
+            when = f"{when[:4]}-{when[4:6]}-{when[6:8]}  {when[9:11]}:{when[11:13]}:{when[13:]}"
+        title = "回程复查" if after else "观察位 3" if self.real else "历史快照"
+        self.photos.new(event, f"{title}  ·  {when}", event["folder"], self.racks.pair())
+        self.note(f"{title}  ·  已获取双架图像，点击“双图”可放大核对。")
+        if after:
+            self.result = event["result"]
+            labels = {True: "有管", False: "空孔", None: "未知"}
+            actual = "    /    ".join(
+                f"{name}  {labels[event['inventory'][name[0]][name[1:]]]}"
+                for name in self.racks.pair()
+            )
+            self.racks.details.setText("回程识别    " + actual)
+            self.racks.details.setToolTip("回程识别    " + actual)
+            self.journal.write(f"回程库存比对 {self.result}")
+            self.task("正在结束会话", "正在保存回程盘点和动作记录。")
+
+    def replay_report(self, event):
+        self.replay = event
+        a, b = event["counts"]
+        self.note(f"存档回放  ·  抓取 {a} 帧，放置 {b} 帧。")
+        self.journal.write("纠偏量（mm）               X          Y          Z       法兰 Z")
+        self.journal.write("下列为动作限幅前的估计值。确认结果只适用于存档帧。")
+        for row in event["rows"]:
+            xs = "".join(f"{v:11.4f}" for v in (*row["raw"], row["height"]))
+            self.journal.write(f"{row['label']:<17} {xs}")
+            if row["confirm"] is not None:
+                verdict = "通过" if row["confirm"] else "未通过"
+                self.journal.write(
+                    f"  水平量 · 网络 {row['network_norm']:.3f}，采用 {row['control_norm']:.3f}，"
+                    f"本帧确认{verdict}"
+                )
+        self.journal.write("仅回放存档帧。通过只表示本帧对准条件满足，未发出闭爪指令。")
+        self.open_log()
+
+    def receive(self, event):
+        kind = event["kind"]
+        if kind in ("session", "order"):
+            self.journal.location(event["path"])
+        elif kind == "failed":
+            self.failure = event["message"]
+            self.note(self.failure)
+        elif kind == "finished":
+            self.finished = True
+        elif self.stopping:
+            return
+        elif kind in ("observation", "result"):
+            self.survey(event)
+        elif kind == "prompt":
+            self.display_prompt(event)
+        elif kind == "progress":
+            self.stage_at(event["stage"])
+            self.set_state("执行中")
+            self.task("正在执行", event["message"])
+            self.note(event["message"])
+        elif kind == "rejected":
+            self.failure = event["message"]
+            self.note(self.failure)
+        elif kind == "replay":
+            self.replay_report(event)
+        elif kind == "decision":
+            title = (
+                "放置" if event["part"] else "抓取"
+            ) + f"  K{event['k']}  ·  法兰 Z {event['z']:.2f} mm"
+            text = "采用 XYZ (mm)   " + "   ".join(f"{v:+.3f}" for v in event["raw"])
+            if event["k"] == 2:
+                self.note(
+                    f"水平量 (mm) · 网络 {event['network_norm']:.3f}，采用 {event['control_norm']:.3f}"
+                )
+                if not event["part"]:
+                    if event["aim"] is not None:
+                        u, v = event["aim"]["observed"]
+                        a, b = event["aim"]["target"]
+                        self.note(
+                            f"P2 末段 · 管口 ({u:.2f}, {v:.2f})，闭爪前参考 ({a:.2f}, {b:.2f}) px"
+                        )
+                    self.note(
+                        f"闭爪前核对 (mm) · 水平 {event['control_norm']:.3f} / 0.154，"
+                        f"|模型 Z| {abs(event['raw'][2]):.3f} / 0.300"
+                    )
+                    self.note(
+                        f"推理后法兰 Z {event['checked_z']:.3f} mm，"
+                        f"相对抓取面 {event['checked_height']:+.3f} mm，允许 ±0.320 mm"
+                    )
+            self.photos.new(event, title, text)
+            self.note(title + "   " + text)
+        elif kind == "descent":
+            self.note(
+                f"P2 下降 · 目标 Z {event['target']:.3f} mm，停稳 {event['stopped']:.3f} mm，"
+                f"差值 {event['stopped'] - event['target']:+.3f} mm"
+            )
+        elif kind == "pair_response":
+            target = " / ".join(f"{v:+.3f}" for v in event["target"])
+            feedback = " / ".join(f"{v:+.3f}" for v in event["feedback"])
+            self.note(f"第 {event['k']} 段 J1 / J6 (mrad)  指令 {target}，反馈 {feedback}")
+        elif kind == "high":
+            name = "源孔" if event["label"] == "source_high" else "目标孔"
+            title = name + "上方  ·  法兰 Z " + f"{event['z']:.2f} mm"
+            self.photos.new(event, title, "空爪高位照片，未进行下探")
+            self.note(title)
+        elif kind == "empty_done":
+            self.note("空爪已返回，核对“双图”历史快照后请重新选孔。")
+        elif kind == "jaw":
+            self.note(
+                ("抓取闭爪" if event["phase"] == "clamp" else "松爪")
+                + f"  ·  控制开度 {event['width']:g} mm"
+            )
+
+    def interrupt(self):
+        if self.stopping or self.stage == "finish" or self.worker.state() == QProcess.NotRunning:
+            return
+        if "finish" in self.pending.get("actions", ()):
+            self.submit("finish")
+            return
+        self.pending = {}
+        self.stopping = True
+        self.clock.stop()
+        self.set_stop(False)
+        self.set_state("停止请求已发出")
+        self.task(
+            "等待进程结束",
+            "请留意实物状态。存在危险时请立即使用现场硬件急停。"
+            if self.real
+            else "正在结束存档读取。",
+            warn=True,
+        )
+        self.note("已请求停止，正在等待进程退出。")
+        if self.worker.state() == QProcess.Starting:
+            self.worker.started.connect(self.worker.terminate)
+        else:
+            self.worker.terminate()
+
+    def complete(self, ok):
+        self.pending = {}
+        self.clock.stop()
+        self.set_stop(False)
+        self.stage_at("done")
+        if self.dialog:
+            self.dialog.reject()
+        if self.stopping or not ok or not self.finished:
+            self.steps.failed = True
+            self.steps.update()
+            title = "任务已中止" if self.stopping else "工作进程异常结束"
+            desc = self.failure or "请查看运行记录。"
+            if self.real:
+                if not self.stopping and self.failure == "ValueError · close_not_confirmed":
+                    title = "抓取对准未通过"
+                    desc = "未发出抓取闭爪指令。请查看运行记录中的水平量、模型 Z 与推理后法兰 Z。"
+                desc = "请现场核实停机与夹持状态，按现场规程接管。" + desc
+            self.set_state(title)
+            self.task(title, desc, "log", warn=True)
+            self.note(title + "  ·  " + desc)
+        elif self.result:
+            match = self.result["pair_matches"]
+            rest = self.result["other_changes"]
+            title = "两孔状态符合预期" if match else "两孔状态未确认"
+            more = "另有变化 " + ", ".join(rest) + "。" if rest else ""
+            self.set_state("会话结束")
+            self.task(
+                title,
+                more + "库存无法确认最终落座，请现场检查试管是否到底、直立且稳定。",
+                "log",
+                warn=not match or bool(rest),
+            )
+            self.note(title + "  ·  " + more + "需核实落座。")
+        else:
+            self.set_state("会话结束")
+            self.task("会话已结束", "本次会话没有执行抓放。", "exit")
+            self.note("工作进程已退出。")
+        if self.closing:
+            QTimer.singleShot(0, self.close)
+
+    def closeEvent(self, event):
+        if self.worker.state() != QProcess.NotRunning:
+            event.ignore()
+            if not self.closing:
+                self.closing = True
+                self.interrupt()
+            return
+        self.journal.close()
+        self.photos.gallery.close()
+        event.accept()

@@ -16,4 +16,18 @@ def output_directory(category, operation, *, root=DEFAULT_ROOT, label=None):
             raise ValueError("Output labels must be single path components")
     stamp = datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y%m%d_%H%M%S_%f")
     name = stamp if label is None else f"{stamp}_{label}"
-    return Path(root) / "output" / category / operation / name
+    if category == "tests":
+        return Path(root) / "experiments" / "tests" / operation / name
+    base = Path(root) / "output/visual_servo"
+    if operation in ("episodes", "observation2_cycle"):
+        return base / name
+    return base / operation / name
+
+
+def recording_root(config, backend: str) -> Path:
+    """Route the pinned run profile without changing its hash or explicit overrides."""
+    root = config["recording"]["root"]
+    if root == "output/runs/full_cycle":
+        root = ("output/visual_servo/full_cycle" if backend == "physical"
+                else "experiments/tests/simulation")
+    return config.path(root)

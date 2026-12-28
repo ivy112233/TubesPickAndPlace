@@ -1,0 +1,46 @@
+{
+  "source": "output/ppo/{order}/pick_evidence/after_descent.png",
+  "note": "Pre-close image, vertical wrist, later confirmed lift. No AF5 labels.",
+  "anchors": [
+    {
+      "order": "20261225_221327_227453_AG4_BD4_single",
+      "lift": "d415",
+      "z_mm": 220.396,
+      "uv": [
+        347.94312286376953,
+        408.0464401245117
+      ],
+      "sha256": "f46fe1e65e9604730b883d96f3925db6b4777312bc0c155a8733eb05a9bc31ab"
+    },
+    {
+      "order": "20261225_222720_917379_AG4_BD4_single",
+      "lift": "operator",
+      "z_mm": 219.981,
+      "uv": [
+        348.2729034423828,
+        409.2511444091797
+      ],
+      "sha256": "a865a3d57ef8e8408814a0f370263a22f044894c755820c1791a9091b46f3bf7"
+    },
+    {
+      "order": "20261225_230704_882817_AG4_BD4_single",
+      "lift": "d415",
+      "z_mm": 220.128,
+      "uv": [
+        347.83133697509766,
+        408.64798736572266
+      ],
+      "sha256": "beb273db2ee174b34ff1d34d7cdfd9bf5ef9be28e10528b6ebe4b5fa7efeb428"
+    },
+    {
+      "order": "20261225_233919_555528_AF4_BD3_single",
+      "lift": "d415",
+      "z_mm": 220.196,
+      "uv": [
+        347.87894439697266,
+        407.65331268310547
+      ],
+      "sha256": "b7700203240e42a9f3b49db0b1237ee9cf677b507e26ca876d989eaa9d6f38b1"
+    }
+  ]
+}

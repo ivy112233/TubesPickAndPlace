@@ -56,7 +56,7 @@ H4 是本例的源槽，D9 是净空记录对应的目标槽。H8 目录提供�
 - 自动插管采用 10% 速度，低位复核后沿对中轴线一次 MoveL 到松爪高度。仅在最后指令目标为法兰 Z=243 mm、实测 Z 在 242 至 244.5 mm 内且相对指令的 XY 合成误差不超过 1 mm、轴线和夹持检查通过且回撤可规划时，张爪至 12 mm。张爪后连续 5 个新鲜样本须在开度容差内且反馈有效。低位 `after_release` 仍记录夹持力，取消抬升前的 0.1 N 判定。因此即使仍有接触，机械臂也可能开始抬升。张爪抬升到位后仍检查夹持力绝对值是否低于 0.1 N。
 - 启用 `--press` 后，以松爪后的实测法兰高度为基准，抬升和按压后回撤目标均为松爪高度加 17 mm，要求实际抬升至少 15 mm 才允许闭爪。先预检抬升、按压与回撤路径，张爪竖直上升，闭爪到 0 mm，验证开度和净空，再用 10% MoveL 沿松爪轴线按到法兰 Z=236 mm 一次。回升到同一高位后重新张到 10 mm。任一步超时或反馈异常停止，无自动重压或超时松爪。撤离失败时不要直接重启。
 - 243 mm 和 236 mm 均来自用户设置。按压为位置控制，无轴向力闭环。相机低位看不到管底，夹爪力无法测量轴向插入力。程序不能证明入槽、触底、无卡阻、完全脱离或放置后稳定。完成状态只表示执行完指令并通过反馈检查，报告保留 `seating_verified=false`。发现异常时停止后续流程，不自动重试或盲目撤离。松爪前异常不发松爪指令，松爪后异常可能保持张开。先核实现场状态，持管时不可重启完整流程。
-- 记录分别写入 `output/runs/central_hover`、`central_upright` 和 `central_insert` 下新建的目录。按控制台输出定位，查看 `run_report.json` 的 `phase`、`error`、`before_release` 和 `release_feedback`。原始反馈在各阶段的 `pick_evidence/feedback.jsonl`，其中悬停阶段位于 `pick/` 下。
+- 完整流程默认在 `output/visual_servo/<时间>_A<源槽>_B<目标槽>_central/` 下依次写入 `hover/`、`upright/` 和 `insert/`。按控制台输出定位，查看 `insert/run_report.json` 的 `phase`、`error`、`before_release` 和 `release_feedback`。原始反馈在各阶段的 `pick_evidence/feedback.jsonl`，其中悬停阶段位于 `pick/` 下。
 
 ## 自动插管与松爪后动作
 

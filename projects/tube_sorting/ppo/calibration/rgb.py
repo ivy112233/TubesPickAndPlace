@@ -1,18 +1,18 @@
 """RGB policy boundary. No simulator imports or per-episode pose labels."""
 from dataclasses import dataclass
-import json
-from pathlib import Path
 
 import cv2
 import numpy as np
 
-SIDE = json.loads(Path(__file__).with_name("registration.json").read_text())["side"]
+from .settings import GRID
+
+SIDE = GRID["side"]
 K = np.array(SIDE["K"])
 FROM_WORLD = np.linalg.inv(SIDE["world_from_cv_m"])
 ROWS = "ABCDEFGHJK"
 NAMES = tuple(r + a + str(c) for r in "AB" for a in ROWS for c in range(1,11))
 INTERIOR=frozenset(r+row+str(col) for r in "AB" for row in "BCDEFGHJ" for col in range(2,10))
-PITCH = .012545
+PITCH = GRID["slot_pitch_m"]
 RIM, CELL = .890, .875
 TAG = np.array([.230, -.0025, .8912])
 PICK = (0,248,255)
@@ -52,6 +52,11 @@ def lattice(z):
     return np.array([[TAG[0]-.1575+.0060475+c*PITCH+.190*r,
                       TAG[1]+.015-.0060475-row*PITCH, z]
                      for r in range(2) for row in range(10) for c in range(10)])
+
+
+def policy_xy_mm(pair: tuple[str, str]) -> np.ndarray:
+    """Fixed model-space lattice, independent of the two physical rack poses."""
+    return 1000 * lattice(CELL)[[NAMES.index(key) for key in pair], :2]
 
 
 def side_registration(side, tag_offset):

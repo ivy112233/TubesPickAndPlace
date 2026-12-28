@@ -11,8 +11,9 @@ import time
 import numpy as np
 import torch
 
+from tube_box_transfer.policy import roll_jepa
 from tube_box_transfer.motion.act_actions import ACTION_SPECS, ACT_REPRESENTATIONS
-from train_placement import CAMERAS, SIZE, load_checkpoint, normalized_goal_center, predict
+from train_placement import CAMERAS, SIZE, act_inputs, load_checkpoint, normalized_goal_center, predict
 
 PICK_KINDS = ("pick-act", "pick-v8c", "pick-v8c-xyz")
 
@@ -105,12 +106,44 @@ def load_stages(run, version=1):
     return stages
 
 
+def serve_roll_jepa(link, task, path):
+    from roll_jepa.inference import ReplayPolicy
+
+    roll_jepa.verify_checkpoint(path, task)
+    model = ReplayPolicy(path, task, "cuda")
+    cfg = model.config
+    if (cfg["variant"] != "full50" or cfg["train_trials"] != list(range(1, 51))
+            or cfg["validation_trials"] or cfg["horizon"] != roll_jepa.HORIZON
+            or max(cfg["lags"]) + 1 != roll_jepa.HISTORY):
+        raise ValueError("Roll-JEPA 任务、训练清单或时间窗口不匹配")
+    rgb = np.zeros((2, SIZE[1], SIZE[0], 3), dtype=np.uint8)
+    warm = np.tile(model.stats["state_mean"][:7].cpu().numpy(), (roll_jepa.HISTORY, 1))
+    box = (271, 194, 369, 287)
+    for _ in range(5):
+        model.predict(rgb, warm, box)
+    start = time.monotonic()
+    model.predict(rgb, warm, box)
+    link.send((roll_jepa.HORIZON, time.monotonic() - start, True, None))
+    while True:
+        try:
+            tick, images, states, goal = link.recv()
+        except EOFError:
+            return
+        if (type(tick) is not int or tick < 0 or images.shape != (1, *rgb.shape)
+                or states.shape != (min(tick + 1, roll_jepa.HISTORY), 7)):
+            raise ValueError("Roll-JEPA 观测时序或维度不匹配")
+        link.send((tick, model.predict(images[0], states, goal)))
+
+
 def serve(link: Connection, kind: str, path: Path, base_checkpoint: Path | None = None) -> None:
     torch.set_num_threads(2)
-    torch.set_float32_matmul_precision("high")
     if base_checkpoint is not None and kind != "act-relative":
         raise ValueError("双模型仅适用于相对末端 ACT")
+    if kind in roll_jepa.TASKS:
+        return serve_roll_jepa(link, roll_jepa.TASKS[kind], path)
+    torch.set_float32_matmul_precision("high")
     stages = None
+    pick_phase_filter = kind == "pick-v8c-xyz"
     if kind in PICK_KINDS:
         model, stats = load_pick(kind, path)
         kind = "act"
@@ -141,7 +174,7 @@ def serve(link: Connection, kind: str, path: Path, base_checkpoint: Path | None 
         raise ValueError("目标框坐标输入仅支持单模型 ACT 和完整归一化参数")
 
     @torch.inference_mode()
-    def infer(images: np.ndarray, states: np.ndarray, box=None, *, stage=None, progress=None) -> np.ndarray:
+    def infer(images: np.ndarray, states: np.ndarray, box=None, *, stage=None, progress=None):
         batch = {"qpos": torch.as_tensor(states[None], device="cuda")}
         if goal_uv:
             if box is None:
@@ -157,13 +190,21 @@ def serve(link: Connection, kind: str, path: Path, base_checkpoint: Path | None 
             if features.shape != (2,) or not np.isfinite(features).all():
                 raise ValueError("缺少推盒进度观测")
             batch["push_progress"] = torch.as_tensor(features[None], device="cuda")
-        result = predict(kind, active, batch, norm)[0]
+        if pick_phase_filter:
+            # Use the same forward pass for the action and its actual per-axis correction flags.
+            normalized, _, _, info = active.outputs(*act_inputs(batch, norm))
+            result = normalized[0] * norm["action_std"] + norm["action_mean"]
+            routes = torch.cat((info["phase"][0, :, None], info["mask"][0]), dim=1).to(torch.uint8)
+        else:
+            result = predict(kind, active, batch, norm)[0]
         if base is not None:
             result = torch.stack((result, predict(kind, base[0], batch, base[1])[0]))
         actions = result.cpu().numpy()
         expected = (horizon, 7) if base is None else (2, horizon, 7)
         if actions.shape != expected or not np.isfinite(actions).all():
             raise ValueError("策略输出长度或数值无效")
+        if pick_phase_filter:
+            return actions, routes.cpu().numpy()
         return actions
 
     warm_images = np.zeros((history, 2, SIZE[1], SIZE[0], 3), dtype=np.uint8)
@@ -195,7 +236,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fd", type=int)
     parser.add_argument("kind", choices=(*ACT_REPRESENTATIONS, "dp", "act-multistage", "act-multistage-v2",
-                                         *PICK_KINDS))
+                                         *PICK_KINDS, *roll_jepa.TASKS))
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("--base-checkpoint", type=Path)
     args = parser.parse_args()

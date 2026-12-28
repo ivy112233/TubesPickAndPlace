@@ -122,7 +122,7 @@ def main() -> int:
     config = Config.load()
     lease = DeviceLease(config)
     arm = None
-    output = V4 / "output/gripper_zero_calibration" / datetime.now(
+    output = V4 / "experiments/gripper_zero_calibration" / datetime.now(
         ZoneInfo("Asia/Shanghai")).strftime("%Y%m%d_%H%M%S_%f")
     report = {"status": "running", "channel": config["arm"]["channel"],
               "model": config["arm"]["model"], "firmware": config["arm"]["firmware"]}

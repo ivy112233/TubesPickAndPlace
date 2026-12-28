@@ -5,8 +5,9 @@ project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd -- "$project/../.." && pwd)
 
 usage() {
-    echo "白桌取盒验证: box-arm validate-pick [--policy v8c|v8c-xyz|act] [--check-cameras | --check-start | --execute]"
-    echo "用法: box-arm can <CAN接口>（激活后退出）| box-arm [CAN接口]（打开示教）；高级入口：box-arm validate --policy act|act-relative|act-baselines|dp [--execute] | box-arm expert [--execute] | box-arm cycle [--panel] [--trial 1..50] [--execute] | box-arm cycle --pick-only 放盒目录 [--execute] | box-arm cycle --teach N | box-arm table-pick [--placement 目录] [--execute] | box-arm collect place_on_table [--execute] | box-arm pick [--execute] | box-arm start <CAN接口> | box-arm gui [GUI参数]"
+    echo "抓放录像回放: box-arm replay-roll-jepa [--task place|pick|both] [--trial 1..50]（纯离线）"
+    echo "白桌取盒验证: box-arm validate-pick [--policy v8c|v8c-xyz|act|roll-jepa] [--check-cameras | --check-start | --execute]"
+    echo "用法: box-arm can <CAN接口>（激活后退出）| box-arm [CAN接口]（打开示教）；高级入口：box-arm validate --policy act|act-relative|roll-jepa|act-baselines|dp [--execute] | box-arm expert [--execute] | box-arm cycle [--panel] [--trial 1..50] [--execute] | box-arm cycle --pick-only 放盒目录 [--execute] | box-arm cycle --teach N | box-arm table-pick [--placement 目录] [--execute] | box-arm collect place_on_table [--execute] | box-arm pick [--execute] | box-arm start <CAN接口> | box-arm gui [GUI参数]"
 }
 case "${1:-}" in
     can|start)
@@ -14,7 +15,7 @@ case "${1:-}" in
         action=$1
         iface=$2
         ;;
-    validate|validate-pick|collect|expert|cycle|table-pick|pick|gui) action=$1; shift ;;
+    validate|validate-pick|replay-roll-jepa|collect|expert|cycle|table-pick|pick|gui) action=$1; shift ;;
     -h|--help) usage; exit 0 ;;
     *)
         # Reject unknown subcommands before loading ROS or starting the driver.
@@ -25,6 +26,10 @@ case "${1:-}" in
 esac
 
 export PYTHONPATH="$repo/pyAgxArm:${PYTHONPATH:-}"
+if [[ $action == replay-roll-jepa ]]; then
+    export PYTHONPATH="$project/src:$repo/projects:$PYTHONPATH"
+    exec "$repo/.venv/bin/python" "$project/scripts/replay_roll_jepa.py" "$@"
+fi
 if [[ $action == validate-pick ]]; then
     export PYTHONPATH="$project/src:$repo/projects:$PYTHONPATH"
     exec "$repo/.venv/bin/python" "$project/scripts/validate_pick.py" "$@"

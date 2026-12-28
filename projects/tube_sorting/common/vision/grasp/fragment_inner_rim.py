@@ -23,6 +23,7 @@ def fit_inner_fragments(image: np.ndarray, edges: np.ndarray, roi: list,
     if type(iterations) is not int or iterations < 1:
         raise ValueError("Iterations must be a positive integer")
     identity_fraction = options["identity_radius_pitch_fraction"]
+    minimum_edge_support = options.get("minimum_edge_support_fraction", MINIMUM_EDGE_SUPPORT)
     x0, y0, x1, y1 = roi
     if edges.shape != (y1 - y0, x1 - x0):
         raise ValueError("Edge map and ROI disagree")
@@ -151,7 +152,7 @@ def fit_inner_fragments(image: np.ndarray, edges: np.ndarray, roi: list,
                 evidence = measure_candidate(image, all_points, ellipse, rim_edge="inner",
                                              gray=gray, hsv=hsv, edge_tree=edge_tree)
                 legacy_failures = []
-                for field, threshold in (("edge_support_fraction", MINIMUM_EDGE_SUPPORT), ("expected_polarity_fraction", .55),
+                for field, threshold in (("edge_support_fraction", minimum_edge_support), ("expected_polarity_fraction", .55),
                                          ("red_support_fraction", options["minimum_red_support"]),
                                          ("weakest_red_quadrant", options["minimum_red_quadrant_support"])):
                     if evidence[field] < threshold:
@@ -171,7 +172,7 @@ def fit_inner_fragments(image: np.ndarray, edges: np.ndarray, roi: list,
     return {"fitted_candidate": candidates[0] if candidates else None,
             "selected": accepted[0] if accepted else None,
             "accepted_count": len(accepted), "hypotheses": len(candidates),
-            "minimum_edge_support_fraction": MINIMUM_EDGE_SUPPORT,
+            "minimum_edge_support_fraction": minimum_edge_support,
             "minimum_arc_coverage_deg": MINIMUM_ARC_COVERAGE_DEG,
             "candidates": candidates, "inner_edge_points_px": pool, "all_edge_points_px": all_points,
             "fragment_labels": fragment_ids, "iterations": iterations,

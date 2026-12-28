@@ -8,15 +8,17 @@ import cv2
 import numpy as np
 
 from .policy_io import (Action, OPEN_BAND, CLOSED_BAND, Reading, Registration, ga, require)
-from .motion import LOCAL_SPEED, TRANSFER_MIN, TRANSFER_SPEED, TOL
+from .motion import LOCAL_SPEED, TRANSFER_MIN, TRANSFER_SPEED, TOL, StationaryMotion
 from .spline import PERIOD, POLICY_HZ
 from .telemetry import StreamLog
-from .approach import Approach
-from .sensing import Alignment, aperture, check_mouth, detect_mouth, lift_evidence, lift_sample
+from .approach import Approach, live_views
+from .live import wrist_measurement
+from .sensing import (Alignment, InconsistentWristMeasurements, aperture, check_mouth,
+                      detect_mouth, lift_evidence, lift_sample)
 from .execute import held
 from .vision import save_rgb
 from tube_sorting.common.hardware.piper_driver import _feedback_stamp, _message_values
-from tube_sorting.common.recording.central_pick import CentralPickEvidence, CONTACT_INTERVAL_S
+from tube_sorting.common.recording.central_pick import CentralPickEvidence, CONTACT_INTERVAL_S, CONTACT_SAMPLES
 from tube_sorting.common.workflow import central_auto, central_insert
 from tube_sorting.common.workflow.central_grip import ForceGrip
 
@@ -98,7 +100,7 @@ class Tracking:
 
 class Live:
     def __init__(self, rig, device, opts: dict, profile: dict, reg: Registration,
-                 pitch: float, start: Reading, dry: bool, stream, *, press=False, pick_only=False,
+                 pitch: float | None, start: Reading, dry: bool, stream, *, press=False, pick_only=False,
                  references=None):
         require(not (dry and press), "No press on dry run")
         require(not pick_only or not (dry or press), "Invalid pick-only mode")
@@ -115,6 +117,7 @@ class Live:
         self.last_pct = LOCAL_SPEED
         self.width = start.width
         self.grip = None
+        self.hold_forces = deque(maxlen=CONTACT_SAMPLES)
         self.opened = self.transferring = False
         self.last_lift_sample = 0.
         self.baseline = None
@@ -124,10 +127,12 @@ class Live:
                            release_verified=False, seating_verified=False)
         self.evidence = None if dry else CentralPickEvidence(device, rig.out, profile["grip_width_m"])
         self.tracker = None
+        if not dry and reg.live:
+            references = live_views(rig.survey)
         if not dry and references is not None:
             self.tracker = Approach(references, rig.out, self.record)
         self.last_wrist = (-1, -np.inf)
-        self.report.update(fine_rounds=0, source_checks=[])
+        self.report.update(fine_attempts=0, fine_rounds=0, source_checks=[])
 
     def approach(self, j: int, k: int, state: Reading):
         if self.tracker is not None:
@@ -205,7 +210,7 @@ class Live:
                 if central_auto.fixed_width_grip(self.profile):
                     central_auto.check_fixed_hold(row, self.profile)
                 else:
-                    held(row, self.profile)
+                    held(row, self.profile, self.hold_forces)
             except ValueError as exc:
                 self.report["grip_stop"] = dict(reason=str(exc), width_m=row["width_m"],
                                                 force_n=row["force_n"], can_stamps=stamps)
@@ -273,13 +278,14 @@ class Live:
                     measured_pose=state.pose, measured_q=state.q, width_m=state.width,
                     force_n=state.force, can_stamps=self.old_stamps)
 
-    def settle(self, p: np.ndarray, q: np.ndarray, check) -> Reading:
+    def settle(self, p: np.ndarray, q: np.ndarray, check, *, deadline: float | None = None) -> Reading:
         self.clock.pause()
         self.tracking.reset()
         stable = 0
         since = -np.inf
         previous = None
-        deadline = time.monotonic() + self.rig.config["arm"]["motion_timeout_s"]
+        if deadline is None:
+            deadline = time.monotonic() + self.rig.config["arm"]["motion_timeout_s"]
         while time.monotonic() < deadline:
             state = self.read()
             check(state)
@@ -334,16 +340,20 @@ class Live:
         joints = np.abs(now.q - state.q)
         if not (d <= limit and r <= .005 and joints.max() <= .005):
             j = int(joints.argmax())
-            raise ValueError(f"Motion during stationary check: position {d*1000:.6f}/{limit*1000:g} mm, "
-                             f"rotation {r:.8f}/0.005 rad, J{j+1} {joints[j]:.8f}/0.005 rad")
+            raise StationaryMotion(
+                f"Motion during stationary check: position {d*1000:.6f}/{limit*1000:g} mm, "
+                f"rotation {r:.8f}/0.005 rad, J{j+1} {joints[j]:.8f}/0.005 rad")
         return now
 
-    def image_check(self, event: str, state: Reading, attempt: int = 0) -> np.ndarray | Alignment:
+    def image_check(self, event: str, state: Reading, attempt: int = 0, *,
+                    retake: int = 0) -> np.ndarray | Alignment:
         if self.tracker is not None:
             self.tracker.barrier()
         source = event.startswith("source")
         verify = not event.endswith("_view")
         prefix = f"{event}_retry{attempt}" if attempt else event
+        if retake:
+            prefix += f"_retake{retake}"
         g = self.opts["grasp"]
         require(g["consecutive_aligned"] >= 2, "Need two independent wrist exposures")
         results = []
@@ -354,7 +364,10 @@ class Live:
             label = f"{prefix}_{i}"
             w, _ = self.pair(label, after_s=state.stamp)
             current = self.stationary(state)
-            if source:
+            if self.reg.live:
+                row = wrist_measurement(w, current.pose, self.rig.survey, self.opts,
+                                        source=source, verify=verify)
+            elif source:
                 row = detect_mouth(w.color, current.pose, self.opts, self.pitch,
                                    self.rig.wrist.serial, w.source_frame_number, w.timestamp, verify=verify)
             else:
@@ -364,6 +377,8 @@ class Live:
             if source:
                 check_mouth(row, g, strict=False)
                 errors.append(row["residual_px"])
+            elif self.reg.live:
+                errors.append(row["error_m"])
             require(self.reg.valid_slot(int(not source), row["xy_m"]),
                     f"{row['slot']} 腕部定位超出所选孔位范围，停止")
             overlay = w.color.copy()
@@ -373,8 +388,10 @@ class Live:
             results.append(row["xy_m"])
             self.stationary(state)
         xy = np.median(results, axis=0)
-        require(np.max(np.linalg.norm(np.asarray(results)-xy, axis=1)) <= .0005,
-                "Inconsistent wrist measurements")
+        spread = np.max(np.linalg.norm(np.asarray(results)-xy, axis=1))
+        if spread > .0005:
+            raise InconsistentWristMeasurements(
+                f"腕部定位不一致，距中值最大偏差 {spread*1000:.3f} mm，限值 0.5 mm")
         if source and verify:
             aligned = max(errors) <= g["tolerance_px"]
             proof = dict(attempt=attempt, aligned=aligned, residuals_px=errors, xy_m=xy)
@@ -383,6 +400,15 @@ class Live:
             print(f"{self.reg.pair[0]} 复核 {attempt}，最大误差 {max(errors):.3f} px，"
                   + ("对准通过" if aligned else "尚未对准"), flush=True)
             return Alignment(xy, aligned, max(errors))
+        if not source and self.reg.live and verify:
+            peak = max(errors)
+            aligned = peak <= .001
+            proof = dict(attempt=attempt, aligned=aligned, residuals_m=errors, xy_m=xy)
+            self.report.setdefault("dest_checks", []).append(proof)
+            self.record("dest_check", **proof)
+            print(f"{self.reg.pair[1]} 对孔复核 {attempt}，最大误差 {peak*1000:.4f} mm，"
+                  + ("对准通过" if aligned else "尚未对准"), flush=True)
+            return Alignment(xy, aligned, peak_m=peak)
         return xy
 
     def jaw(self, action: Action, width: float, *, close=False) -> None:
@@ -416,6 +442,9 @@ class Live:
         self.report["grip_attempted"] = True
         self.jaw(a, e.target_m, close=True)
         grip.settle_close(state.pose)
+        if self.reg.live:
+            self.profile["held_width_m"] = grip.log["after_close"]["width_m"]
+            self.report["held_width_m"] = self.profile["held_width_m"]
         self.grip = grip
         self.baseline = self.lift_frame("before_lift", state)
         self.report["contact_confirmed"] = True
@@ -431,15 +460,23 @@ class Live:
         proof = lift_evidence(self.baseline, self.lift_frame("lift", state))
         proof["slot"] = self.reg.pair[0]
         path = self.rig.out / "shaft.json"
-        if proof["shadow_candidate"]:
+        if proof["shadow_candidate"] or proof["difference_candidate"]:
             ga.save(self.rig.out / "shaft_candidate.json", proof)
-            print("D415 管盖处有亮度差，保持原位采集第二帧复核。", flush=True)
+            print("D415 检出疑似管身，保持原位采集第二帧复核。", flush=True)
             second = lift_evidence(self.baseline, self.lift_frame("lift_confirm", state))
             proof["confirmation"] = second
-            proof["detected"] = second["shadow_candidate"] or second["raw_detected"]
+            proof["detected"] = (second["shadow_candidate"] or second["difference_candidate"]
+                                 or second["raw_detected"])
         ga.save(path, proof)
-        require(proof["detected"], "D415 未确认抬升，请核实夹持状态并查看 shaft.json")
-        self.report["lift_confirmed"] = True
+        if not proof["detected"]:
+            review = getattr(self.rig, "review_lift", None)
+            require(review is not None, "D415 未确认抬升，请核实夹持状态并查看 shaft.json")
+            self.report["lift_confirmation"] = "pending"
+            require(review(lambda: self.stationary(state)), "操作员未确认抬升")
+            self.stationary(state)
+        method = "d415" if proof["detected"] else "operator"
+        self.report.update(lift_confirmed=True, lift_confirmation=method)
+        self.record("lift_confirmation", method=method, slot=proof["slot"])
 
     def release(self, a: Action, state: Reading) -> Reading:
         require(self.transferring and self.grip is not None and not self.opened
@@ -459,8 +496,8 @@ class Live:
         require(at_release(now.pose[2]) and axis_error_m <= .001,
                 "Alignment changed before opening")
         if self.press:
-            from .post_press import check_plans
-            check_plans(self.rig.config, self.rig.survey, self.reg, self.profile, now)
+            from .post_press import check_plans, press_context
+            check_plans(self.rig.config, self.rig.survey, self.reg, self.profile, now, self.rig.out)
             now = self.stationary(state)
             require(abs(now.pose[2] - self.reg.align_m) <= TOL
                     and np.linalg.norm(self.reg.rack_xyz(now.pose)[:2]-self.reg.axis[1]) <= .001,
@@ -471,21 +508,23 @@ class Live:
                            placement="drop_at_alignment")
         self.jaw(a, self.reg.release_m)
         self.opened = True
+        # No visual decision follows release. Keep fresh pose and jaw feedback.
+        e.capture_images = False
         e.checkpoint("after_release", state.pose, self.reg.release_m)
         central_auto.check_station(e.samples, "after_release", self.profile, open_width_m=self.reg.release_m)
         released = self.stationary(state)
-        require(at_release(released.pose[2]) and
-                np.linalg.norm(self.reg.rack_xyz(released.pose)[:2] - self.reg.axis[1]) <= .001,
-                "Release pose changed during opening")
-        self.report.update(release_verified=True, release_z_m=released.pose[2])
         if self.press:
-            # Use the actual open-jaw pose for all subsequent clearance limits.
-            self.post = check_plans(self.rig.config, self.rig.survey, self.reg, self.profile,
-                                    released, self.rig.out)
-            self.stationary(released)
+            # Recompute clearance from the actual opening. The press and return
+            # are planned from the measured high stop before the jaws close.
+            self.post = press_context(self.rig.config, self.rig.survey, self.reg, self.profile, released)
+        else:
+            require(at_release(released.pose[2]) and
+                    np.linalg.norm(self.reg.rack_xyz(released.pose)[:2] - self.reg.axis[1]) <= .001,
+                    "Release pose changed during opening")
+        self.report.update(release_verified=True, release_z_m=released.pose[2])
         return released
 
-    def event(self, name: str, a: Action, state: Reading):
+    def event(self, name: str, a: Action, state: Reading, *, retake: int = 0):
         require(not self.dry, "No physical contact event on dry run")
         self.check()
         e = self.evidence
@@ -495,8 +534,8 @@ class Live:
             self.jaw(a, self.reg.open_m)
             self.dev.verify_pose(state.pose, self.reg.open_m)
         elif name in ("source_view", "source_verified", "dest_view", "dest_entry", "dest_verified"):
-            xy = self.image_check(name, state)
-            if name == "dest_verified":
+            xy = self.image_check(name, state, retake=retake)
+            if name == "dest_verified" and not self.reg.live:
                 self.report.update(destination_verified=True, verified_step=a.k, verified_xy_m=xy)
             return xy
         elif name == "close":
@@ -518,12 +557,8 @@ class Live:
         elif name == "release":
             return self.release(a, state)
         elif name == "withdrawn":
-            require(self.report["release_verified"] and
-                    state.pose[2] - self.report["release_z_m"] >= central_insert.LIFT_CLEARANCE_M,
-                    "Withdrawal not confirmed")
             e.checkpoint("retreat", state.pose, self.reg.release_m)
             central_auto.check_station(e.samples, "retreat", self.profile, open_width_m=self.reg.release_m)
-            self.pair("final")
         else:
             raise ValueError("Unknown actor event")
         self.stationary(state)

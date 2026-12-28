@@ -75,7 +75,7 @@ def main(argv=None):
             return 0
     except (ValueError, KeyError, OSError) as error:
         parser.error(str(error))
-    root = args.output or V4 / "output" / ("insertion_signal_test" if args.signal_test_mode else
+    root = args.output or V4 / "experiments" / ("insertion_signal_test" if args.signal_test_mode else
                                           "insertion_torque" if args.torque_condition else "insertion_teaching")
     if args.torque_condition:
         root = root / args.torque_condition

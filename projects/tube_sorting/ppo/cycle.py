@@ -1,19 +1,21 @@
-"""Grid02 pose/jaw policy with visual input updates and bounded pre-grasp XY refinement."""
+"""Grid02 pose/jaw policy with visual input updates and bounded grasp and placement XY refinement."""
 from __future__ import annotations
 
 from copy import copy
 from dataclasses import replace
+import time
 
 import numpy as np
 
 from .approach import ALPHA
 from .xy_feedback import fine_response
-from .sensing import Alignment
+from .sensing import Alignment, InconsistentWristMeasurements
 from .policy_io import (Action, BASE_MM, CLOSED_BAND, GRIP,
                         H, OPEN_BAND, Policy, RELEASE_WIDTH_M, RELEASE_Z_M, Registration, SERVO_Z_M,
                         ga, require, tool_xyz)
-from .motion import Gates, Motion, TOL, TRANSFER_MIN, XY_TOL, upright
+from .motion import Gates, Motion, StationaryMotion, TOL, TRANSFER_MIN, XY_TOL, upright
 from tube_sorting.common.workflow.central_insert import _release_z_ok, LIFT_CLEARANCE_M, LIFT_COMMAND_M
+from tube_sorting.common.workflow.errors import TaskError
 
 MAX_FINE = 6
 
@@ -21,13 +23,18 @@ MAX_FINE = 6
 def fine_scale(g: dict, delta: np.ndarray, error: np.ndarray, scale: float) -> float:
     """Preserve the original PPO step checks and bound only the extra gain."""
     length = float(np.linalg.norm(delta))
-    require(length <= g["fine_step_m"] and np.linalg.norm(error-delta) < np.linalg.norm(error),
-            "source correction not bounded or not toward the rim")
-    if scale <= 1.:
-        return 1.
+    residual = np.linalg.norm(error)
     limit = min(g["fine_step_m"], g["near_target_max_step_m"])
-    gain = min(scale, limit / length)
-    return gain if gain > 1. and np.linalg.norm(error-gain*delta) < np.linalg.norm(error) else 1.
+    # A vector rescaled to the limit can round just above it in the norm.
+    require(0. < length <= limit + np.finfo(float).eps and np.linalg.norm(error-delta) < residual,
+            "PPO correction not bounded or not toward the target")
+    # Try the largest requested step first, then back off one gain level at a time.
+    while scale > 1.:
+        gain = min(scale, limit / length)
+        if np.linalg.norm(error-gain*delta) < residual:
+            return gain
+        scale /= g["response_scale"]
+    return 1.
 
 
 def validate_against_preview(a: Action, approved: np.ndarray) -> None:
@@ -46,8 +53,11 @@ class Cycle:
         else:
             ga.verify_start(cfg, start.pose, start.q, start.width)
         self.reg, self.io, self.dry = reg, io, dry
+        self.capture_timeout = cfg["arm"]["motion_timeout_s"]
         self.policy = Policy(actor, reg, dry, io.profile["grip_width_m"])
         self.gate = Gates(started=reg.station)
+        if reg.station and not dry:
+            self.gate.withdrawal_tol_m = cfg["arm"]["motion_position_tolerance_m"]
         self.motion = Motion(cfg, reg, self.gate, start, dry, io)
         self.preview = preview
         self.observed = [None, None]
@@ -71,79 +81,164 @@ class Cycle:
                 self.fused[j] = xy
         xy = self.fused[j]
         if xy is not None:
-            self.reg.observe_slot(j, self.reg.axis[j]+ALPHA*(xy-self.reg.axis[j]))
+            fused = self.reg.axis[j] + ALPHA * (xy - self.reg.axis[j])
+            if j == 1 and self.observed[j] is not None and self.reg.live:
+                # A large close-view correction must not move the loaded
+                # corridor beyond the current tool before the arm can respond.
+                tip = tool_xyz(state.pose)[:2]
+                distance = np.linalg.norm(fused - tip)
+                if distance > XY_TOL:
+                    fused = tip + (fused - tip) * ((XY_TOL - np.finfo(float).eps) / distance)
+            self.reg.observe_slot(j, fused)
             self.io.record("visual_input", k=k, slot=self.reg.pair[j], measured_xy_m=xy,
                            filtered_xy_m=self.reg.axis[j].copy())
 
-    def refine(self, a: Action, state, result: Alignment):
-        """Do not consume a descent step or a gripper action while verifying source."""
-        require(not self.dry and not self.gate.closed and not self.gate.source_checked
-                and a.u[6] >= OPEN_BAND and self.observed[0] is not None, "Invalid fine phase")
+    def _capture(self, event: str, a: Action, state, *, attempt: int = 0, anchor=None):
+        """Repeat the whole wrist observation at the same command, without moving again."""
+        deadline = time.monotonic() + self.capture_timeout
+        retake = 0
+        while time.monotonic() < deadline:
+            try:
+                if attempt:
+                    measured = self.io.image_check(event, state, attempt, retake=retake)
+                elif retake:
+                    measured = self.io.event(event, a, state, retake=retake)
+                else:
+                    measured = self.io.event(event, a, state)
+            except (StationaryMotion, InconsistentWristMeasurements, TaskError) as exc:
+                if isinstance(exc, TaskError):
+                    if not (event.startswith("source") and exc.category == "recognition"
+                            and exc.code == "mouth_rim_missing"):
+                        raise
+                    reason = "未识别到管口内缘"
+                else:
+                    reason = "拍照期间检测到位移" if isinstance(exc, StationaryMotion) else str(exc)
+                retake += 1
+                self.io.record("wrist_retake", event=event, k=a.k, attempt=attempt,
+                               retake=retake, reason=str(exc))
+                print(f"{event} {reason}，等待停稳后重拍整组（第 {retake} 次）", flush=True)
+                # Motion.settle also sends the terminal spline points. Only wait here.
+                state = self.io.settle(self.motion.command, self.motion.last_q,
+                                       self.motion.feedback, deadline=deadline)
+                j = int(event.startswith("dest"))
+                height = self.reg.align_m if j else SERVO_Z_M
+                upright(state.pose, self.reg)
+                require(abs(state.pose[2]-height) <= TOL
+                        and np.linalg.norm(tool_xyz(state.pose)[:2]-self.reg.axis[j]) <= XY_TOL
+                        and (anchor is None or abs(state.pose[2]-anchor[2]) <= TOL),
+                        "Wrist left inspection pose before retake")
+                continue
+            if time.monotonic() < deadline:
+                return state, measured
+            break
+        raise TimeoutError(f"{event} 等待停稳及拍照超过 {self.capture_timeout:g} 秒")
+
+    def refine(self, a: Action, state, result: Alignment, *, destination: bool = False):
+        """Use only PPO XY while stopped at the inspection height."""
+        j = int(destination)
+        slot = self.reg.pair[j]
+        if destination:
+            require(not self.dry and self.gate.closed and self.gate.lifted and self.gate.arrived
+                    and not self.gate.dest_checked and not self.gate.released and a.u[6] <= CLOSED_BAND
+                    and self.observed[1] is not None, "Invalid placement fine phase")
+            height, event = self.reg.align_m, "dest_verified"
+        else:
+            require(not self.dry and not self.gate.closed and not self.gate.source_checked
+                    and a.u[6] >= OPEN_BAND and self.observed[0] is not None, "Invalid fine phase")
+            height, event = SERVO_Z_M, "source_verified"
+
+        def position(pose):
+            return tool_xyz(pose)[:2] if destination else pose[:2]
+
         anchor = state.pose.copy()
         scale = 1.
         previous_responded = False
-        for attempt in range(MAX_FINE+1):
-            require(isinstance(result, Alignment) and self.reg.valid_slot(0, result.xy_m),
-                    "Missing verified source measurement")
+        attempt = rounds = 0
+        response_deadline = time.monotonic() + self.capture_timeout
+        while True:
+            require(isinstance(result, Alignment) and self.reg.valid_slot(j, result.xy_m),
+                    f"Missing verified {slot} measurement")
             if result.aligned:
-                # Pin the subsequent descent to the axis actually accepted on camera.
-                # Do not chase sub-threshold noise with another unverified XY command.
-                self.reg.observe_slot(0, state.pose[:2])
-                self.fused[0] = None
+                # Preserve the measured hole axis for the independent release check.
+                self.reg.observe_slot(j, result.xy_m if destination else state.pose[:2])
+                self.fused[j] = None
+                if destination:
+                    self.io.report.update(destination_verified=True, verified_step=a.k,
+                                          verified_xy_m=result.xy_m)
                 return state
-            require(attempt < MAX_FINE,
-                    f"{self.reg.pair[0]} {MAX_FINE} 轮精调后仍未对准，残差 {result.peak_px:.3f} px")
+            residual = (f"{result.peak_m*1000:.4f} mm" if destination else f"{result.peak_px:.3f} px")
+            require(rounds < MAX_FINE, f"{slot} {MAX_FINE} 轮有效精调后仍未对准，残差 {residual}")
+            if time.monotonic() >= response_deadline:
+                raise TimeoutError(f"{slot} 精调连续 {self.capture_timeout:g} 秒无有效响应")
             g = self.io.opts["grasp"]
             sample = self.io.stationary(state)
             self.motion.anchor_at_rest(sample)
             upright(sample.pose, self.reg)
-            require(abs(sample.pose[2]-anchor[2]) <= TOL and abs(sample.pose[2]-SERVO_Z_M) <= TOL,
-                    "source inspection height changed")
-            error = result.xy_m-sample.pose[:2]
+            require(abs(sample.pose[2]-anchor[2]) <= TOL and abs(sample.pose[2]-height) <= TOL,
+                    f"{slot} inspection height changed")
+            current = position(sample.pose)
+            error = result.xy_m - current
             # Fuse the confirmed pair from the actual rest position. Never blend
             # against a previous demand that the real arm may not have reached.
             weight = 1.-(1.-ALPHA)**g["consecutive_aligned"]
-            self.reg.observe_slot(0, sample.pose[:2]+weight*error)
-            probe = copy(self.policy).infer(sample, False)
-            require(probe.k == a.k+1 and probe.u[6] >= OPEN_BAND, "PPO requested early close")
+            policy = copy(self.policy)
+            if destination:
+                # The approved path ends at the alignment knot. Re-evaluate
+                # that knot with fresh feedback, never advance into insertion.
+                policy.step = a.k
+                limit = min(g["fine_step_m"], g["near_target_max_step_m"])
+                if weight * np.linalg.norm(error) > limit:
+                    weight = limit / np.linalg.norm(error)
+            self.reg.observe_slot(j, current + weight * error)
+            probe = policy.infer(sample, False)
+            if destination:
+                require(probe.k == a.k and probe.u[6] <= CLOSED_BAND, "PPO requested early release")
+            else:
+                require(probe.k == a.k+1 and probe.u[6] >= OPEN_BAND, "PPO requested early close")
             if self.preview is not None:
                 validate_against_preview(probe, self.preview)
-            # Use only actor XY. Hold the original inspection height and attitude.
-            target = np.r_[probe.target[:2], anchor[2:]]
-            delta = target[:2]-sample.pose[:2]
+            # Convert the PPO tip command back to a flange XY at the held attitude.
+            delta = position(probe.target) - current
+            if destination and np.linalg.norm(delta) > limit:
+                delta = delta * (limit / np.linalg.norm(delta))
             applied = fine_scale(g, delta, error, scale)
-            if applied > 1.:
-                boosted = sample.pose[:2] + applied*delta
-                if self.reg.valid_slot(0, boosted):
-                    target[:2] = boosted
-                else:
-                    applied = 1.
+            if applied > 1. and not self.reg.valid_slot(j, current + applied * delta):
+                applied = 1.
+            target = anchor.copy()
+            target[:2] += current + applied * delta - position(anchor)
             step = replace(probe, k=a.k, target=target, physical=target)
             if self.preview is not None:
                 validate_against_preview(step, self.preview)
-            self.io.record("fine", k=a.k, probe_k=probe.k, attempt=attempt+1, pose=sample.pose,
+            # Every command needs a unique log and image ID, even if the arm stalls.
+            attempt += 1
+            report = self.io.report.setdefault("dest_fine", {}) if destination else self.io.report
+            self.io.record("fine", slot=slot, k=a.k, probe_k=probe.k, attempt=attempt, pose=sample.pose,
                            target=target, obs=probe.obs, raw=probe.raw, error_m=error,
-                           axis_m=self.reg.axis[0].copy(), ppo_delta_m=delta, scale=applied)
-            self.io.report["fine_rounds"] = attempt+1
+                           axis_m=self.reg.axis[j].copy(), ppo_delta_m=delta, scale=applied)
+            report["fine_attempts"] = attempt
             self.motion.move(step)
             state = self.motion.settle(step)
             upright(state.pose, self.reg)
-            require(abs(state.pose[2]-SERVO_Z_M) <= TOL and abs(state.pose[2]-anchor[2]) <= TOL
-                    and np.linalg.norm(tool_xyz(state.pose)[:2]-self.reg.axis[0]) <= XY_TOL,
-                    "source refinement left inspection pose")
+            require(abs(state.pose[2]-height) <= TOL and abs(state.pose[2]-anchor[2]) <= TOL
+                    and np.linalg.norm(tool_xyz(state.pose)[:2]-self.reg.axis[j]) <= XY_TOL,
+                    f"{slot} refinement left inspection pose")
             self.policy.last = np.r_[self.reg.measured(target, False), self.policy.last[6]]
-            result = self.io.image_check("source_verified", state, attempt+1)
-            after = self.io.stationary(state).pose[:2]
-            response = fine_response(g, target[:2]-sample.pose[:2], after-sample.pose[:2],
+            state, result = self._capture(event, step, state, attempt=attempt, anchor=anchor)
+            after = position(self.io.stationary(state).pose)
+            response = fine_response(g, position(target)-current, after-current,
                                      applied, error, result.xy_m-after, result.aligned,
                                      previous_responded=previous_responded)
             previous_responded = response["responded"] and not response["crossed_target"]
             scale = response["next_scale"]
-            self.io.record("fine_response", k=a.k, attempt=attempt+1, **response)
-            self.io.report.setdefault("fine_responses", []).append(response)
-            status = "有效" if response["responded"] else "不足"
-            change = f"，下轮 K={scale:.2f}" if not result.aligned and attempt+1 < MAX_FINE else ""
-            print(f"{self.reg.pair[0]} 精调 {attempt+1}/{MAX_FINE}，K={applied:.2f}，"
+            if response["responded"]:
+                rounds += 1
+                response_deadline = time.monotonic() + self.capture_timeout
+            report["fine_rounds"] = rounds
+            self.io.record("fine_response", slot=slot, k=a.k, attempt=attempt, fine_rounds=rounds, **response)
+            report.setdefault("fine_responses", []).append(response)
+            status = "有效" if response["responded"] else "不足，本次不计入轮次"
+            change = f"，下次请求 K={scale:.2f}" if not result.aligned and rounds < MAX_FINE else ""
+            print(f"{slot} 第 {attempt} 次指令，有效精调 {rounds}/{MAX_FINE}，K={applied:.2f}，"
                   f"指令 {response['command_m']*1000:.3f} mm，"
                   f"沿指令位移 {response['along_command_m']*1000:.3f} mm，"
                   f"阈值 {response['threshold_m']*1000:.3f} mm，"
@@ -190,7 +285,11 @@ class Cycle:
                     and p[2] - self.release_z >= LIFT_CLEARANCE_M,
                     "Insufficient open-jaw withdrawal")
         if physical:
-            measured = self.io.event(event, a, state)
+            if event in ("source_view", "source_verified", "dest_view", "dest_verified"):
+                state, measured = self._capture(event, a, state)
+                p = state.pose
+            else:
+                measured = self.io.event(event, a, state)
             if event in ("source_view", "dest_view"):
                 j = int(event == "dest_view")
                 require(self.reg.valid_slot(j, measured), "Wrist update outside V4 limits")
@@ -199,8 +298,12 @@ class Cycle:
                 state = self.refine(a, state, measured)
                 p = state.pose
             elif event == "dest_verified":
-                self.reg.observe_slot(1, measured)
-                self.fused[1] = None
+                if isinstance(measured, Alignment):
+                    state = self.refine(a, state, measured, destination=True)
+                    p = state.pose
+                else:
+                    self.reg.observe_slot(1, measured)
+                    self.fused[1] = None
             elif event == "release":
                 state = measured
                 p = state.pose

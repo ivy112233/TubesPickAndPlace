@@ -20,3 +20,4 @@ output/runs/
 output/tests/
 output/docs/
 output/migration_manifest.json
+/experiments/

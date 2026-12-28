@@ -7,6 +7,7 @@ from tube_sorting.common.vision.grasp.service import Grasp
 from tube_sorting.common.inventory.service import Inventory
 from ..placement.service import Placement
 from tube_sorting.common.pressing.service import Pressing
+from tube_sorting.common.recording.paths import recording_root
 from tube_sorting.common.recording.service import TaskRecorder
 from ..recovery.service import end_attempt
 from tube_sorting.common.motion.service import Transport, RouteStore
@@ -27,8 +28,9 @@ class TaskRunner:
         status = "error"
         context = None
         try:
-            recorder = recorder or TaskRecorder(self.config.path(self.config["recording"]["root"]),
-                                    self.config, request, backend=self.hardware.backend)
+            recorder = recorder or TaskRecorder(
+                recording_root(self.config, self.hardware.backend), self.config, request,
+                backend=self.hardware.backend)
             recorder.on_phase = getattr(self, "phase_callback", None)
             context = TaskContext(request, recorder, self.cancel)
             if record["slot_id"] != request.target_slot or record["box_id"] != request.target_box:

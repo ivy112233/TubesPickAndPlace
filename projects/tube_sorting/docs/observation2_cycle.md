@@ -49,7 +49,7 @@ GUI入口为 `./scripts/run_visual_servo.sh --physical`，在窗口中选择盒1
 确认13mm开度且停稳，再预检下降及抬升路径。之后下降16mm、以7mm目标闭爪抓取、抬升30mm并保持。
 默认下降10%、抬升20%；位置已改变时拒绝下降，需要先重新对准。
 `--check-only` 只检查保存记录，不连接硬件，也不验证当前实物状态。
-结果写入 `output/runs/grasp_from_alignment/<时间戳>_box1_<槽位>/`。
+结果写入 `output/visual_servo/grasp_from_alignment/<时间戳>_box1_<槽位>/`。
 
 ```bash
 ../../scripts/python.sh V4 scripts/grasp_from_alignment.py \
@@ -108,7 +108,7 @@ K10替换为盒1有管槽位；此命令跳过盒2准备，不执行16mm抓取�
 
 ## 输出与观察位
 
-仅对准输出：`output/tests/observation2_cycle/<时间>_box1_<槽>_align_only/`；完整流程输出：`output/runs/observation2_cycle/`。包含 `observation_start.json`、观察图/反馈、`source/`新PnP/粗位、`tracking_seed/`、`tracking.jsonl`、`vision/`、`servo_report.json`、`run_report.json`。失败另存 `vision/failure/` 的原图、标注和检测诊断。跟踪退休后，逐帧日志的tracking.backend为 `disabled_after_rim_handoff`。
+仅对准输出：`experiments/tests/observation2_cycle/<时间>_box1_<槽>_align_only/`；完整流程的原始记录在 `output/visual_servo/<时间>_A<源槽>_B<目标槽>/attempts/attempt_001/`。包含 `observation_start.json`、观察图/反馈、`source/`新PnP/粗位、`tracking_seed/`、`tracking.jsonl`、`vision/`、`servo_report.json`、`run_report.json`。失败另存 `vision/failure/` 的原图、标注和检测诊断。跟踪退休后，逐帧日志的tracking.backend为 `disabled_after_rim_handoff`。
 
 完整模式的盒2准备保留 `destination/aligned_pose.json`；放置使用本次实际XYZ/RPY，默认不覆盖Z。释放后回观察位1，新图检查目标槽 `occupied`、`empty` 或 `unknown`，不依据命令执行推断成功，不自动重试。
 
@@ -129,7 +129,7 @@ K10替换为盒1有管槽位；此命令跳过盒2准备，不执行16mm抓取�
 - `20261021_095938_231435_box1_K10_align_only`：首次椭圆中心约 `(346.76,330.28)` 后TAPIR尺度漂移收缩ROI导致拟合拒绝；旧程序未保存第93失败帧。保存图像的稳定尺度回放及CUDA重建见 `output/tests/observation2_cycle/20261021_101052_726425_K10_measured_rim_scale_replay/`。
 - `20261021_102202_380795_box1_K10_align_only`：第77帧内点8触发重建，第101帧重新实测中心 `(347.2497,330.2028)`；正常0.25秒心跳误用于耗时重建，0.251002秒时退出，XY步数0。保持期间的工作时限与真实新帧时效已分开，旧JawSwitch保持；诊断见 `output/tests/observation2_cycle/20261021_103043_529785_K10_held_reseed_timing_diagnosis/`。当前XY伺服不再运行TAPIR，因此该恢复仅服务接近阶段。
 
-所有代码验证使用保存图像、模拟设备和离线路径检查；未发送实机运动命令，未生成真实抓取示教，不能替代当前竖直视角的实机检测/运动验证。最新验证见 `output/tests/grasp_teaching/`。
+所有代码验证使用保存图像、模拟设备和离线路径检查；未发送实机运动命令，未生成真实抓取示教，不能替代当前竖直视角的实机检测/运动验证。历史验证见 `output/tests/grasp_teaching/`。
 
 验证：完整离线975项通过（3条既有Torch/ONNX警告，无跳过），最终相关专项149项通过；包括真实Tk控件测试和模拟设备。新竖直K10粗接近离线预检通过，保存图像口沿检测回放通过。报告：`output/tests/grasp_teaching/20261021_105645_461944_K10_vertical_offline_validation/validation.json`。未操作实机，未生成真实抓取示教数据。
 

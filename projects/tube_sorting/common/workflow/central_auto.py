@@ -193,6 +193,7 @@ def check_fixed_hold(row: dict, profile: dict) -> None:
 
 def check_station(samples: list[dict], name: str, profile: dict, *, open_width_m: float | None = None) -> None:
     rows = samples[-CONTACT_SAMPLES:]
+    median_contact = open_width_m is None and profile.get("median_contact")
     if len(rows) != CONTACT_SAMPLES:
         raise ValueError(f"{name} 反馈数量不足")
     for row in rows:
@@ -209,8 +210,13 @@ def check_station(samples: list[dict], name: str, profile: dict, *, open_width_m
             check_fixed_hold(row, profile)
         else:
             check_width(row, profile)
-            if abs(force) < CONTACT_MIN_N:
+            if median_contact:
+                if not -3. <= force < 0.:
+                    raise ValueError(f"{name} 夹持力丢失、方向异常或超出量程")
+            elif abs(force) < CONTACT_MIN_N:
                 raise ValueError(f"{name} 夹持力不足，停止")
+    if median_contact and np.median([-r["force_n"] for r in rows]) < CONTACT_MIN_N:
+        raise ValueError(f"{name} 夹持力中位数不足，停止")
 
 
 def confirm_pick(evidence, profile: dict, *, visual_lift: bool = False) -> dict:
@@ -230,7 +236,8 @@ def confirm_pick(evidence, profile: dict, *, visual_lift: bool = False) -> dict:
     else:
         # Preserve the historical weak-contact width threshold for the tighter grip.
         result = assess_pick(evidence.samples, evidence.target_m,
-                             reference_width_m=profile.get("reference_grip_width_m"))
+                             reference_width_m=profile.get("reference_grip_width_m"),
+                             median_contact=profile.get("median_contact", False))
         if result["outcome"] != "likely_held":
             raise ValueError(f"闭爪或抬升夹持证据不足 {result['reason']}")
     check_station(evidence.samples, "before_transfer", profile)

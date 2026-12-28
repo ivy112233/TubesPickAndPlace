@@ -17,7 +17,7 @@ PAIR = ("AG4", "BE4")
 
 def require_reference() -> None:
     require((A / "arm_state.csv").is_file(),
-            "缺少 Grid02 A 臂视觉和位姿参考，无法校验轨迹或启动实机。请先重建工位标定。")
+            "缺少 Grid02 A 臂原始录制，无法执行历史回放。实机模式使用当前标定和现场观测。")
 
 
 def encode(data: dict) -> str:

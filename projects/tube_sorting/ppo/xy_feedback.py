@@ -13,7 +13,8 @@ def measured_response(g: dict, command_m: np.ndarray, actual_m: np.ndarray, scal
     if aligned:
         next_scale = 1.
     elif not responded:
-        next_scale = min(g["near_target_max_scale"], scale * g["response_scale"])
+        # The next PPO vector has its own length. Bound the step once it is known.
+        next_scale = scale * g["response_scale"]
     elif previous_responded:
         next_scale = max(1., scale / g["response_scale"])
     else:

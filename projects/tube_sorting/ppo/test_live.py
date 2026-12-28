@@ -220,7 +220,7 @@ def test_wall_clock_with_recorded_images(bench, tmp_path, dry):
         assert report["release_verified"] and report["lift_confirmed"]
         assert report["contact"]["outcome"] == "likely_held"
         assert plant.p[2] - report["release_z_m"] >= .015 and not plant.loaded
-        assert set(plant.camera_views) == {0, 1, 3}
+        assert set(plant.camera_views) == {0, 1}
     print("REPLAY", dry, result["events"], report["timing"])
 
 
@@ -328,22 +328,14 @@ def test_staged_cli_with_fake_devices(bench, tmp_path, monkeypatch):
     first, second = tmp_path / "fake_dry", tmp_path / "fake_single"
     first.mkdir()
     second.mkdir()
-    deploy.manual("dry", None, first, setup)
-    assert deploy.prior_dry(first.name, setup.code)[1].shape == (497, 6)
-    # A change to any bound evidence must block the follow-up.
-    proof = first / "returned_obs3.json"
-    initial = proof.read_bytes()
-    proof.write_bytes(initial + b" ")
-    with pytest.raises(ValueError, match="evidence changed"):
-        deploy.prior_dry(first.name, setup.code)
-    proof.write_bytes(initial)
-    deploy.manual("single", first.name, second, setup)
+    deploy.manual("dry", first, setup)
+    assert ga.read(first / "complete.json")["steps"] == 497
+    deploy.manual("single", second, setup)
     assert order == ["RUN STREAM DRY AG4 BE4 RETURN OBS3", "enable",
                      "RUN STREAM SINGLE AG4 BE4", "enable"]
     assert not created[0].jaws and created[1].released
     assert ga.read(second / "complete.json")["status"] == "single_completed"
-    with pytest.raises(ValueError):
-        deploy.prior_dry(first.name, setup.code)
+    assert not (first / "single.claim").exists()
 
 
 def test_direct_single_cli_without_any_dry_run(bench, tmp_path, monkeypatch):
@@ -361,7 +353,6 @@ def test_direct_single_cli_without_any_dry_run(bench, tmp_path, monkeypatch):
 
     plant.enable_at_rest = lambda *args: calls.append("enable")
     monkeypatch.setattr(deploy, "Rig", rig)
-    monkeypatch.setattr(deploy, "prior_dry", unexpected)
     monkeypatch.setattr(deploy, "return_from_dry", unexpected)
     deploy.main(["single"])
     out, = tmp_path.glob("*_single")
@@ -371,7 +362,7 @@ def test_direct_single_cli_without_any_dry_run(bench, tmp_path, monkeypatch):
     assert not list(tmp_path.glob("*_dry"))
     for name in ("offline/dry", "high", "return.jsonl", "single.claim"):
         assert not (out / name).exists()
-    assert ga.read(out / "operator.json")["prior"] is None
+    assert "prior" not in ga.read(out / "operator.json")
     assert ga.read(out / "contact/result.json")["simulated_release"]
     result = ga.read(out / "complete.json")
     assert result["status"] == "single_completed" and not result["dry"]
@@ -392,7 +383,7 @@ def test_direct_single_from_park_stops_at_failed_survey(bench, tmp_path, monkeyp
     plant, calls = virtual_station(bench, tmp_path, monkeypatch, fault="camera")
     del plant.preview
     with pytest.raises(RuntimeError, match="No new image"):
-        deploy.manual("single", None, tmp_path, bench[0])
+        deploy.manual("single", tmp_path, bench[0])
     assert calls == ["RUN STREAM SINGLE AG4 BE4", "read", "enable", "move", "register"]
     assert not plant.poses and not plant.jaws and plant.hold_requests == 1
     assert not (tmp_path / "complete.json").exists()

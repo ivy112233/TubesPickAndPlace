@@ -257,7 +257,13 @@ def test_fixture_failure_prevents_policy_handover(tmp_path, monkeypatch):
         entry.run_trial(args, task, None, Mock(), entry.Panel(None, []), ExpertStop(),
                         Mock(), 8, Path("best.pt"))
     rollout.assert_not_called()
-    result, = tmp_path.rglob("result.json")
+    result, = (tmp_path / "output/place_on_table").glob("*_dp/result.json")
+    assert json.loads((result.parent / "config_snapshot.json").read_text())["policy"] == "dp"
+    events = [json.loads(line) for line in (result.parent / "events.jsonl").read_text().splitlines()]
+    assert [e["event"] for e in events] == ["started", "stage", "finished"]
+    assert events[1]["name"] == "fixture_pick"
+    assert "P5 not reached" in events[-1]["error"]
+    assert "本次验证记录" in (result.parent / "console.log").read_text()
     assert json.loads(result.read_text())["outcome"] == "interrupted"
 
 

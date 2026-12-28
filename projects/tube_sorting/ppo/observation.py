@@ -6,7 +6,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from .grid_adapter import (A, CALIBRATION, DRY_Z, PiperModel, TIP, digest, distance,
+from .grid_adapter import (A, archive_calibration, DRY_Z, PiperModel, TIP, digest, distance,
                           from_pose, require, verify_start)
 
 # The short-step fallback keeps increments below 0.09 rad.
@@ -31,7 +31,7 @@ class OutsideStartupSpace(ValueError):
 def parked_reference():
     """Recorded sample for offline replay and the separate low-fold lift."""
     path = A / "arm_state.csv"
-    require(digest(path) == CALIBRATION["hashes"]["A/arm_state.csv"], "Recording A changed")
+    require(digest(path) == archive_calibration()["hashes"]["A/arm_state.csv"], "Recording A changed")
     with path.open() as f:
         row = next(csv.DictReader(f))
     require(row["arm_status"] == row["err_code"] == row["motion_status"] == "0",

@@ -42,7 +42,7 @@ def verify_recording(opts, out):
     err = np.linalg.norm(measured.center_px - g["setpoint_px"])
     require(measured.source == "pale_rim_ransac" and err <= g["tolerance_px"], "Recorded AG4 rim mismatch")
     w, s, states = map(table, ("wrist_d435.frames", "side_d415.frames", "arm_state"))
-    require(digest(DATA / "events.csv") == ga.CALIBRATION["hashes"]["events.csv"], "Events changed")
+    require(digest(DATA / "events.csv") == ga.archive_calibration()["hashes"]["events.csv"], "Events changed")
     ticks = schedule(states, times(w), times(s))["pick"]
     indices = [ticks[39], ticks[68]]
     pairs = pair_frames(indices, w, s, states)

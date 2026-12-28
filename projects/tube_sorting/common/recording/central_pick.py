@@ -40,7 +40,7 @@ def _settled_tail(samples, name, target, settled_delta_m, arrival_m):
 
 
 def assess_pick(samples: list[dict], target_m: float, *, motion_only: bool = False,
-                reference_width_m: float | None = None) -> dict:
+                reference_width_m: float | None = None, median_contact: bool = False) -> dict:
     """For hover, check only the measured rise. Contact is confirmed by the operator."""
     lift = [s for s in samples if s["phase"] == "lift" and s["fresh"]]
     rising = (len(lift) >= 2 and all(np.isfinite(s["flange_pose"][2]) for s in lift)
@@ -53,6 +53,8 @@ def assess_pick(samples: list[dict], target_m: float, *, motion_only: bool = Fal
     result = {"outcome": "inconclusive", "basis": "consecutive_absolute_force",
               "command_width_m": target_m, "windows": {},
               "contact_min_n": CONTACT_MIN_N, "contact_samples": CONTACT_SAMPLES}
+    if median_contact:
+        result["basis"] = "median_contact_force"
     stages = [("after_descent", BASELINE_SAMPLES), ("after_close", CONTACT_SAMPLES),
               ("after_lift", CONTACT_SAMPLES)]
     windows = result["windows"]
@@ -73,8 +75,9 @@ def assess_pick(samples: list[dict], target_m: float, *, motion_only: bool = Fal
             result["effort_delta_min_n"] = max(EFFORT_BAND_N, 3 * noise)
             continue
         passed = int(np.count_nonzero(force >= CONTACT_MIN_N))
-        windows[name].update(min_abs_force_n=float(force.min()), passing_samples=passed,
-                             contact=passed == CONTACT_SAMPLES)
+        contact = (windows[name]["median_abs_force_n"] >= CONTACT_MIN_N
+                   if median_contact else passed == CONTACT_SAMPLES)
+        windows[name].update(min_abs_force_n=float(force.min()), passing_samples=passed, contact=contact)
 
     result["lift_samples"] = len(lift)
     if not rising or any(s["force_n"] is None or not np.isfinite(s["force_n"]) for s in lift):
@@ -84,8 +87,16 @@ def assess_pick(samples: list[dict], target_m: float, *, motion_only: bool = Fal
     # Do not report sustained contact if it disappeared during the lift.
     contact_width = target_m if reference_width_m is None else max(target_m, reference_width_m)
     result["weak_contact_width_m"] = contact_width + WIDTH_BAND_M
-    lost = next((s for s in lift if s["width_m"] <= result["weak_contact_width_m"]
-                 and abs(s["force_n"]) - baseline < result["effort_delta_min_n"]), None)
+    # Re-evaluate the moving samples with the same window as the live controller.
+    # Preserve the original samples and their extrema for diagnosis.
+    forces = np.abs([s["force_n"] for s in lift])
+    if median_contact:
+        if len(lift) < CONTACT_SAMPLES:
+            return dict(result, reason="missing_lift_trace")
+        forces = np.median(np.lib.stride_tricks.sliding_window_view(forces, CONTACT_SAMPLES), axis=1)
+        lift = lift[CONTACT_SAMPLES - 1:]
+    lost = next((s for s, force in zip(lift, forces) if s["width_m"] <= result["weak_contact_width_m"]
+                 and force - baseline < result["effort_delta_min_n"]), None)
     pair = (windows["after_close"]["contact"], windows["after_lift"]["contact"])
     if pair[0] and lost:
         result["first_weak_lift_sample"] = lost
@@ -108,6 +119,7 @@ class CentralPickEvidence:
         self.path = output / "pick_evidence"
         self.path.mkdir()
         self.target_m = target_m
+        self.capture_images = True
         self.samples = []
         self.latest_stamps = None
         self.stream = (self.path / "feedback.jsonl").open("x", buffering=1)
@@ -149,16 +161,18 @@ class CentralPickEvidence:
         self.samples.append(row)
 
     def checkpoint(self, name: str, target, width=None, *, settled_delta_m=None, arrival_m=None) -> None:
-        """Save one new RGB frame and the actual pose/width/force at this stop."""
+        """Record pose/width/force and, when enabled, a fresh RGB frame."""
         count = BASELINE_SAMPLES if name == "after_descent" else CONTACT_SAMPLES
         self.devices.check()
-        start = time.monotonic()
-        image = self.devices.camera.capture()
-        if not start < image.timestamp <= time.monotonic():
-            raise RuntimeError(f"Stale wrist image at {name}")
+        image = None
+        if self.capture_images:
+            start = time.monotonic()
+            image = self.devices.camera.capture()
+            if not start < image.timestamp <= time.monotonic():
+                raise RuntimeError(f"Stale wrist image at {name}")
         self.record(name, target_z_m=target[2], wait_fresh=True)
         frame = self.samples[-1]
-        if not cv2.imwrite(str(self.path / f"{name}.png"), image.color):
+        if image is not None and not cv2.imwrite(str(self.path / f"{name}.png"), image.color):
             raise OSError(f"Could not save {name} wrist image")
         reused = 0
         if settled_delta_m is not None and arrival_m is not None:
@@ -175,11 +189,12 @@ class CentralPickEvidence:
             self.record(name, target_z_m=target[2], wait_fresh=True)
         actual = self.devices.verify_pose(target, width)
         station = {
-            "image": f"{name}.png", "frame_number": image.source_frame_number,
-            "image_monotonic_s": image.timestamp, "feedback_near_image": frame,
             "verified_feedback": actual, "target_flange_pose": target,
             "xyz_error_mm": (actual.tcp_pose[:3] - np.asarray(target)[:3]) * 1000,
         }
+        if image is not None:
+            station.update(image=f"{name}.png", frame_number=image.source_frame_number,
+                           image_monotonic_s=image.timestamp, feedback_near_image=frame)
         if settled_delta_m is not None:
             station.update(reused_settled_samples=reused,
                            contact_span_s=self.samples[-1]["captured_at"] - self.samples[-count]["captured_at"])

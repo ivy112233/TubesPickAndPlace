@@ -91,7 +91,7 @@
 1. 抓取观察位 2 默认使用 `central_grasp.yaml` 中的 `470 25 90 85`（X、Y、宽、高，腕部原图像素）。仅观察时可加 `--select-roi` 手动框选两盒之间的中央黑框并按 Enter。每次观察使用新目录。
 
 ```bash
-obs="output/runs/central_grasp/obs_$(date +%Y%m%d_%H%M%S)"
+obs="output/visual_servo/central_grasp/obs_$(date +%Y%m%d_%H%M%S)"
 ../../scripts/python.sh V4 scripts/run_central_grasp.py F6 --execute --observe-only --output "$obs"
 ```
 
@@ -148,7 +148,7 @@ read -rp '已核实的闭爪法兰绝对 Z（mm）: ' grip_z_mm
 示教报告显示 `status=completed` 且 `profiles` 非空后，核对空爪返回观察位 2 的路径，再单独运行抓取。
 
 ```bash
-out="output/runs/central_grasp/H8_Z220_W5p5_F1p5_$(date +%Y%m%d_%H%M%S)"
+out="output/visual_servo/central_grasp/H8_Z220_W5p5_F1p5_$(date +%Y%m%d_%H%M%S)"
 ../../scripts/python.sh V4 scripts/run_central_grasp.py H8 \
   --execute --grasp-only --refine-rack \
   --grip-z-mm 220 --grip-width-mm 5.5 --grip-force-n 1.5 --output "$out"
@@ -181,7 +181,7 @@ out="output/runs/central_grasp/H8_Z220_W5p5_F1p5_$(date +%Y%m%d_%H%M%S)"
 清空夹爪并确认运动路径后，从单管分拣目录执行。程序关闭空爪，到全局观察位 3 重新采图，默认中央码区域为 `280 180 120 120`。盒 2 必须有精定位支持，目标槽必须判空且无需复核。程序用同一帧的实际法兰反馈、手眼标定和架体位姿求分格板中心，再以 10% 速度 MoveJ 到槽上方，法兰 Z 为 257 mm。到位后张爪至 40 mm，预测目标位置并检测下边界，结束时保持原位。此高度仅用于空爪观察。不会按旧版 193 mm 参考伺服、插管、释放试管或按压。运动学检查不覆盖沿途碰撞。
 
 ```bash
-out="output/runs/central_placement/D8_$(date +%Y%m%d_%H%M%S)"
+out="output/visual_servo/central_placement/D8_$(date +%Y%m%d_%H%M%S)"
 ../../scripts/python.sh V4 scripts/run_slot_approach.py --execute --central-placement --slot D8 --output "$out"
 ```
 
@@ -202,7 +202,7 @@ out="output/runs/central_placement/D8_$(date +%Y%m%d_%H%M%S)"
 ### 示教 D9
 
 ```bash
-teach="output/runs/central_placement/D9_teach_$(date +%Y%m%d_%H%M%S)"
+teach="output/visual_servo/central_placement/D9_teach_$(date +%Y%m%d_%H%M%S)"
 
 ../../scripts/python.sh V4 scripts/run_slot_approach.py \
   --execute --central-placement --slot D9 \
@@ -217,7 +217,7 @@ teach="output/runs/central_placement/D9_teach_$(date +%Y%m%d_%H%M%S)"
 空爪启动，D9 保持空槽，准备可移除的试管支架。全程不从盒 1 取管。先确认在 257 mm 法兰高度有足够空间放入示教管，夹稳后管底能悬空并避开分格板和相邻管口。净空不够时停止，不能用试管撬动槽壁或架体。
 
 ```bash
-teach="output/runs/central_placement/D9_tube_teach_$(date +%Y%m%d_%H%M%S)"
+teach="output/visual_servo/central_placement/D9_tube_teach_$(date +%Y%m%d_%H%M%S)"
 
 ../../scripts/python.sh V4 scripts/run_slot_approach.py \
   --execute --central-placement --slot D9 \
@@ -233,7 +233,7 @@ teach="output/runs/central_placement/D9_tube_teach_$(date +%Y%m%d_%H%M%S)"
 ### 自动空爪对准 D9
 
 ```bash
-align="output/runs/central_placement/D9_align_$(date +%Y%m%d_%H%M%S)"
+align="output/visual_servo/central_placement/D9_align_$(date +%Y%m%d_%H%M%S)"
 
 ../../scripts/python.sh V4 scripts/run_slot_approach.py \
   --execute --central-placement --slot D9 \
@@ -279,7 +279,7 @@ align="output/runs/central_placement/D9_align_$(date +%Y%m%d_%H%M%S)"
 D9 近景回放的下边界中点为 (341.205, 242.462) px，与原记录一致。该像素仅用于回放核对。使用 D9 记录、模拟设备和 Tk 窗口验证四方向单步、冻结确认、加入 4 px 横向偏移后的 XY 修正和连续三帧确认，并检查拒绝旧标定及篡改的参考点。未连接相机或机械臂。
 
 ```bash
-out="output/tests/central_placement/D9_270_$(date +%Y%m%d_%H%M%S)"
+out="experiments/tests/central_placement/D9_270_$(date +%Y%m%d_%H%M%S)"
 ../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot D9 --replay-placement output/runs/central_placement/multi_20261213_184605/D9 --output "$out"
 ../../scripts/python.sh V4 -m pytest -q -p no:cacheprovider --tb=short --show-capture=no -rs test/test_grasp_teaching.py test/test_placement_teaching.py test/test_assembly_teaching.py test/test_placement_servo.py test/test_servo_response_wait.py test/test_servo_preview_demo.py test/test_slot_approach.py test/test_rack_refinement.py test/test_target_boundary.py test/test_target_projection.py test/test_central_grasp.py test/test_central_placement.py test/test_eaik_servo.py
 ```
@@ -318,7 +318,7 @@ done
 
 ```bash
 src="output/runs/central_placement/multi_20261213_183718"
-out="output/tests/central_placement/ippe_$(date +%Y%m%d_%H%M%S)"
+out="experiments/tests/central_placement/ippe_$(date +%Y%m%d_%H%M%S)"
 echo "$out"
 for slot in E8 D9 C3 C8; do
   ../../scripts/python.sh V4 scripts/run_slot_approach.py --central-placement --slot "$slot" --replay-observation "$src/E8/observation" --output "$out/$slot" || break
@@ -385,7 +385,7 @@ done
 默认保持竖直，不加 `--allow-tilt`。优先尝试直接到槽中心正上方。若无合法逆解，程序尝试在原倾斜方案的法兰 XY 保持竖直，并预检后续下降对中路径。若两条路径均失败则停止。人工确认前会提示偏移量。按上次 H8 和 D9 的 XY，279 mm 高位预备点距离 D9 中心约 7.88 mm。此时管底尚未对中，不能直接向下插管。旧的显式 `--allow-tilt` 仍会指令 4° 外倾。
 
 ```bash
-out="output/runs/central_hover/H8_D9_Z277_$(date +%Y%m%d_%H%M%S)"
+out="output/visual_servo/central_hover/H8_D9_Z277_$(date +%Y%m%d_%H%M%S)"
 ../../scripts/python.sh V4 scripts/run_central_hover.py H8 D9 \
   --execute --hover-z-mm 277 \
   --observation-run output/runs/central_grasp/obs2_refined_20261213_163526 \
@@ -547,7 +547,7 @@ H8 离线回放报告见 `output/reports/H8_LK_startup_20261213_203357/replay.js
 - 程序按本次高位实测净空与法兰高度估算入槽起点。超过该位置一定距离后才显示松爪选项。净空误差、滑动或管身倾斜都会影响此估算。只有亲眼确认已入槽、槽位能独立支撑试管且张爪无干涉时，输入 `D9 OPEN` 原位张爪至 10 mm。禁止继续向下顶压。下降指令下限取抓取高度和分格板高度约束中较高者并预留到位容差，本次为 222 mm。程序没有自动松爪高度。
 - 确认试管已留在槽内，两指已脱离，输入 `D9 UP`，保持张爪回到本次实测的对中高度。完成标志为 `insert_release_retreat_complete`。
 - 发现偏移、受阻、滑动或无法确认时，在提示处直接回车停止，运动中可按 Ctrl+C 中断。异常时请求保持，不自动重试、松爪或退回。已发出张爪指令后请现场核实夹持状态。首次下发下降前会独占标记该次悬停记录，中断后禁止从原始对中目录重放。请勿删除标记强行重试。
-- 每阶段独立保存输出。插管的计划、图像、开度、力反馈和结果见 `output/runs/central_insert/<时间戳>/` 下的 `precheck.json`、`pick_evidence/` 和 `run_report.json`。首次启动前的源码记录及图像保持不变。
+- 每阶段独立保存输出。插管的计划、图像、开度、力反馈和结果见 `output/visual_servo/central_insert/<时间戳>/` 下的 `precheck.json`、`pick_evidence/` 和 `run_report.json`。首次启动前的源码记录及图像保持不变。
 
 ### 插管离线验证记录
 

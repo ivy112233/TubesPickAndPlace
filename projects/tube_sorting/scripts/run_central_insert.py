@@ -11,7 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_central_hover
 import run_central_upright
 from tube_sorting.common.recording.paths import output_directory
-from tube_sorting.common.recording.storage import json_value
+from common.diagnostics.run_record import event, record_run
+from tube_sorting.common.recording.storage import atomic_json, json_value
 from tube_sorting.common.workflow import central_insert, central_upright
 from tube_sorting.common.workflow.central_auto import load_profile
 from tube_sorting.common.workflow.config import Config
@@ -52,10 +53,33 @@ def main(argv=None, *, episode_dir: Path | None = None, on_stage=None) -> int:
         parser.error("--upright-run 不接受重新抓取参数")
     if args.execute and not args.auto and not sys.stdin.isatty():
         parser.error("实机插管需要交互终端")
+    # A fresh complete cycle owns all three stages. Station recordings provide
+    # their own episode and must retain the original hover/upright/insert layout.
+    if args.execute and args.from_grasp and episode_dir is None and args.output is None:
+        source, target = args.from_grasp
+        episode_dir = output_directory("runs", "episodes", label=f"A{source}_B{target}_central")
+        args.output = episode_dir / "insert"
+        episode_dir.mkdir(parents=True)
+
+        def stage(name):
+            event(episode_dir, "stage", name=name)
+            if on_stage:
+                on_stage(name)
+
+        with record_run(episode_dir, task="visual_servo", config=vars(args)):
+            code = _execute(args, args.output, episode_dir, stage)
+            atomic_json(episode_dir / "run_report.json", {
+                "status": "completed" if code == 0 else "stopped",
+                "source": source, "target": target, "return_code": code})
+            return code
     out = args.output or output_directory("runs" if args.execute else "tests", "central_insert")
     if out.exists():
         parser.error("输出目录已存在")
 
+    return _execute(args, out, episode_dir, on_stage)
+
+
+def _execute(args, out, episode_dir, on_stage):
     def stop(*_):
         raise KeyboardInterrupt("Operator stopped insertion")
 

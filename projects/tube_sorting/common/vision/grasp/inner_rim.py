@@ -71,7 +71,8 @@ class InnerRimCenter:
         diagnostics = {"roi": roi, "hint_px": hint, "pitch_px": float(pitch_px),
                        "center_semantics": "inner_mouth_rim_ellipse", "detector_method": METHOD,
                        "pooled_hypotheses": POOLED_HYPOTHESES,
-                       "minimum_edge_support_fraction": MINIMUM_EDGE_SUPPORT,
+                       "minimum_edge_support_fraction": options.get("minimum_edge_support_fraction",
+                                                                    MINIMUM_EDGE_SUPPORT),
                        "minimum_arc_coverage_deg": MINIMUM_ARC_COVERAGE_DEG,
                        "grouping": "radial groups with gradient-weighted angular sampling"}
         self.last_diagnostics = (frame, diagnostics)

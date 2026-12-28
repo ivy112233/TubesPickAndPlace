@@ -24,7 +24,7 @@ def main(argv=None):
         report = calibrate(args.sessions)
     except (ValueError, OSError, KeyError) as error:
         parser.error(str(error))
-    output = args.output or V4 / "output/obstruction_calibration" / datetime.now(
+    output = args.output or V4 / "experiments/obstruction_calibration" / datetime.now(
         ZoneInfo("Asia/Shanghai")).strftime("%Y%m%d_%H%M%S_%f")
     output.mkdir(parents=True, exist_ok=False)
     atomic_json(output / "calibration.json", report)

@@ -1,0 +1,101 @@
+"""Station file analysis only. None of these commands opens a camera or an arm."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+from pathlib import Path
+
+import cv2
+import torch
+from ppo.policy_io import ga
+
+from .archive import inspect_survey, read_start, read_survey
+from .policy import PROFILE, Policy, slots
+
+
+def parse(argv=None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="V10.2 仅限文件推理、回放与静态路径预检")
+    commands = parser.add_subparsers(dest="mode", required=True)
+    commands.add_parser("check", help="验证并加载六份权重和工位配置")
+    for name, desc in (
+        ("survey", "按孔号查询归档原图"),
+        ("plan", "只做离线路径和净空检查"),
+        ("replay", "按 V5 或 V10 存档时序回放"),
+        ("press", "复算旧 PPO 松爪和上撤事件"),
+    ):
+        cmd = commands.add_parser(name, help=desc)
+        if name in ("survey", "plan"):
+            cmd.add_argument("source", type=str.upper)
+            cmd.add_argument("destination", type=str.upper)
+        cmd.add_argument("--record", type=Path, required=True)
+    return parser.parse_args(argv)
+
+
+def evaluate(args) -> dict:
+    if args.mode == "press":
+        from .press import assess
+
+        return assess(args.record)
+    policy = Policy()
+    if args.mode == "replay":
+        from .replay import replay
+
+        return replay(args.record, policy)
+    if args.mode == "survey":
+        return inspect_survey(args.record, slots(args.source, args.destination), policy)
+    from ppo import live
+
+    from .bridge import Handoff
+
+    cfg, _, profile = live.settings()
+    if args.mode == "check":
+        from .fingerprint import identity
+
+        return {
+            "kind": "offline_assets",
+            "profile": PROFILE["profile"],
+            "models": policy.hashes,
+            "source": identity(),
+            "reference_close_z_m": profile["reference_close_z_m"],
+            "release_z_m": profile["release_z_m"],
+            "hardware_operated": False,
+        }
+    pair = slots(args.source, args.destination)
+    survey = read_survey(args.record, pair, policy)
+    start = read_start(args.record)
+    handoff = Handoff.prepare(cfg, survey, start, profile)
+    return handoff.preview
+
+
+def main(argv=None) -> None:
+    args = parse(argv)
+    cv2.setNumThreads(1)
+    torch.set_num_threads(1)
+    data = evaluate(args)
+    parent = Path("experiments/ppo/v10_dual_p6")
+    here = parent / (datetime.now().strftime("%Y%m%d_%H%M%S_%f_") + args.mode)
+    here.mkdir(parents=True)
+    path = here / "result.json"
+    ga.save(path, data)
+    print("V10.2 离线记录", path, flush=True)
+    if args.mode == "check":
+        print(f"已载入 {len(data['models'])} 份模型。设备未打开。")
+    elif args.mode == "survey":
+        print(data["pair"], "占用分数", data["logits"], "有管到空孔", data["ready_for_planning"])
+    elif args.mode == "plan":
+        print(data["pair"], "仅完成名义几何与运动学预检。未验证物理落座。")
+    elif args.mode == "replay":
+        print(data["pair"], "抓取与放置帧数", data["counts"], "固定历史。无闭环结果。")
+        pair = data["paired_capture"]
+        if pair is not None:
+            print("历史双帧复核", "通过" if pair["confirmed"] else "未通过", pair["matches"])
+            print("仅回放。未连接设备，未发闭爪指令。")
+        if data["still_review"]:
+            print("最终姿态复拍", len(data["still_frames"]), "/ 2", data["still_review"]["reason"])
+    else:
+        print("原记录的按压阶段", data["phases"], "落座已确认", data["seating_verified"])
+
+
+if __name__ == "__main__":
+    main()

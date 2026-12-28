@@ -261,7 +261,7 @@ class CycleController:
             self.live_at = self.measured_at = None
             self.output = output_directory("runs" if backend == "physical" else "tests",
                                            "episodes" if backend == "physical" else "episode_demo",
-                                           root=self.config.root, label=f"box1_{source}_to_box2_{target}")
+                                           root=self.config.root, label=f"A{source}_B{target}")
         self.worker = threading.Thread(target=self._work, args=(source, target, backend, options),
                                        name="v4-cycle-gui", daemon=True)
         self.worker.start()
@@ -362,7 +362,7 @@ class CycleController:
     def latest_insertion_episode(self) -> Path | None:
         from ..workflow.insertion_cycle import latest_training_episode
 
-        return latest_training_episode(self.config.path("output/insertion_training"))
+        return latest_training_episode(self.config.path("experiments/insertion_training"))
 
     def discard_last_insertion_episode(self, expected: Path) -> None:
         from ..workflow.insertion_cycle import discard_training_episode
@@ -370,8 +370,8 @@ class CycleController:
         with self.lock:
             if self.busy:
                 raise RuntimeError("任务执行中不能删除记录")
-            discard_training_episode(self.config.path("output/insertion_training"),
-                                     self.config.path("output/runs/episodes"), expected)
+            discard_training_episode(self.config.path("experiments/insertion_training"),
+                                     self.config.path("output/visual_servo"), expected)
 
     def submit_insertion_input(self, token: int, answer: str) -> bool:
         with self.lock:
@@ -436,7 +436,7 @@ class CycleController:
                     rmtree(folder)
                     break
                 source, target = pair
-                training_episode = reserve_training_episode(self.config.path("output/insertion_training"))
+                training_episode = reserve_training_episode(self.config.path("experiments/insertion_training"))
                 self._event("continuous_pair", {"number": number, "source": source, "target": target})
                 episode = Episode(folder, self.config, backend="physical", source=source, target=target, speeds=speeds)
                 self.episode = episode

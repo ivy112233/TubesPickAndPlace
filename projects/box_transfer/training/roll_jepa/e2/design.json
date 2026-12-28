@@ -1,0 +1,22 @@
+{
+  "study": "2026-12-28 E2. Local plan written before model fitting. Reused validation and two known failures. No independent test set.",
+  "E0": "output/roll_jepa/20261227_white_table",
+  "E1": "output/roll_jepa/20261228_E1_keyframes",
+  "candidate": "E2",
+  "hypothesis": "Supervising annotated transitions improves push endpoint command tracking over both the E0 and E1 policies without relying on phase labels at inference.",
+  "centers": {
+    "place": {"release": ["open", 0], "contact_to_push": ["push", 0], "push_end": ["clear", -1]},
+    "pick": {"contact_to_push": ["push_out", 0], "push_end": ["push_clear", -1], "reach": ["grasp", 0], "close": ["close_on_box", 0]}
+  },
+  "clock": "Command ticks, zero-based. Place stage = searchsorted(time_ns, stage_stamp_ns) - 1; pick stage = stage_ticks. Contact-to-push is a phase boundary, not measured contact. No force labels.",
+  "kernel": {"plateau": 15, "radius": 30, "peak": 5},
+  "rule": "Weight 5 up to 15 ticks on either side of each center. Cosine decay to 1 at absolute offset 30. Require full, disjoint windows. Both action L1 terms normalized separately by valid weight; no latent reweighting. No phase inputs.",
+  "control": "random_window: same number, shape and per-trajectory raw weights. Sample legal disjoint centers uniformly, independently by task/trial/policy seed. Chance overlap with true events allowed. Existing E0 jaw-biased anchor sampler is unchanged. No claim of matching effective post-sampling mass.",
+  "random_seed": 20261228,
+  "training": "E0 cache, policy, sampler, optimization and normalization. Fixed last update 4000. Paired seeds 42/43/44 on original 45+5 splits. E2 only full 50 refit from scratch at seed 42. No model selection.",
+  "primary": "Each task separately, same E1 definition. 16-step ensemble Y command MAE in mm over [last push tick-15,last push tick+15), 30 Hz. E2 minus E0 and E2 minus E1, negative favors E2.",
+  "secondary": "E2 vs matched random-window control. E1 secondary endpoints including peak, last command, Z, XYZ, width, jaw timing and reach timing. Exploratory signed profiles and before/after split.",
+  "estimation": "Equal-weight episodes, three seeds averaged first. Show per-seed, per-trial, and all 5^5 paired bootstrap percentile intervals. Descriptive only. No independent test or multiple-testing claims.",
+  "historical": "Exactly the E1 real E0 trace inputs, place [1092,1127) Y and sustained reversal, pick [720,886) Z and [1633,2056) reach/grip. Refits only. No hardware, no counterfactual outcomes.",
+  "decision": "Evaluate each task against both baselines and control, consider seed consistency, peaks, jaw and full-trajectory tradeoffs and fixed-feedback diagnostics. No automatic deployment."
+}

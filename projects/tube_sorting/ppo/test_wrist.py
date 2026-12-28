@@ -11,17 +11,88 @@ import cv2
 import numpy as np
 import pytest
 
-from . import approach
+from . import approach, cycle as cycle_module, live
 from . import deploy, hardware, review
 from .cycle import MAX_FINE, Cycle, fine_response, fine_scale
 from .hardware import Live
-from .policy_io import CELL_PITCH_M, Reading, Registration, ga
+from .policy_io import Action, CELL_PITCH_M, Reading, Registration, SERVO_Z_M, ga, tool_xyz
 from .replay_io import Preview
-from .sensing import clearance
+from .sensing import Alignment, clearance
 from .test_live import Plant, bench
 from .replay import frames, table
 
 STOP = ga.ROOT / "runs/20261219T075022058655Z_pick"
+
+
+@pytest.mark.parametrize("outcome", ["aligned", "limit", "stalled"])
+@pytest.mark.parametrize("dest", [False, True])
+def test_fine_budget_counts_only_measured_responses(monkeypatch, outcome, dest):
+    cfg, opts, _ = live.settings()
+    now = [0.]
+    monkeypatch.setattr(cycle_module, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    start = Reading(np.r_[.28, .118, .257 if dest else SERVO_Z_M, ga.DOWN], np.zeros(6), .005 if dest else .01, 0.)
+    action = Action(48, None, None, np.r_[np.zeros(6), 7. if dest else 8.4], start.pose, start.pose)
+    reg = SimpleNamespace(pair=ga.PAIR, down=ga.DOWN, align_m=.257, axis=np.tile(tool_xyz(start.pose)[:2], (2, 1)),
+                          valid_slot=lambda *_: True, measured=lambda p, _: p)
+    reg.observe_slot = lambda j, xy: reg.axis.__setitem__(j, xy)
+    attempts = []
+
+    def infer(state, released):
+        target = state.pose.copy()
+        target[0] += .0002
+        return Action(48 if dest else 49, None, None, action.u, target, target)
+
+    def settle(step):
+        nonlocal state
+        now[0] += 2.5 if outcome == "stalled" else 1.
+        if outcome != "stalled" and len(attempts) not in (3, 6):
+            state = Reading(step.target.copy(), start.q, start.width, now[0])
+        return state
+
+    def capture(event, step, stop, *, attempt, anchor):
+        assert attempt == len(attempts) and step.k == 48
+        aligned = outcome == "aligned" and attempt == 7
+        if dest:
+            assert event == "dest_verified" and not cycle.io.report.get("destination_verified")
+            np.testing.assert_array_equal(step.target[2:], start.pose[2:])
+            gap = .0008 if aligned else .0015
+            return stop, Alignment(tool_xyz(stop.pose)[:2] + [gap, 0.], aligned, peak_m=gap)
+        return stop, Alignment(stop.pose[:2] + [.0008, 0.], aligned, 1. if aligned else 4.)
+
+    state = start
+    cycle = Cycle.__new__(Cycle)
+    cycle.dry, cycle.preview, cycle.reg = False, None, reg
+    cycle.gate = SimpleNamespace(closed=dest, source_checked=dest, arrived=dest, lifted=dest,
+                                 dest_checked=False, released=False)
+    cycle.observed, cycle.fused = [46, 46 if dest else None], [None, None]
+    cycle.capture_timeout = cfg["arm"]["motion_timeout_s"]
+    cycle.policy = SimpleNamespace(last=action.u, infer=infer)
+    cycle.motion = SimpleNamespace(anchor_at_rest=lambda s: None, move=attempts.append, settle=settle)
+    cycle.io = SimpleNamespace(opts=opts, report={}, stationary=lambda s: s, record=lambda *a, **kw: None)
+    cycle._capture = capture
+    result = Alignment(start.pose[:2] + [.0008, 0.], False, 4.)
+    report = cycle.io.report
+    if dest:
+        result = Alignment(tool_xyz(start.pose)[:2] + [.0015, 0.], False, peak_m=.0015)
+        report = cycle.io.report.setdefault("dest_fine", {})
+    if outcome == "aligned":
+        cycle.refine(action, state, result, destination=dest)
+        assert (report["fine_attempts"], report["fine_rounds"]) == (7, 5)
+    elif outcome == "limit":
+        with pytest.raises(ValueError, match="6 轮有效精调"):
+            cycle.refine(action, state, result, destination=dest)
+        assert (report["fine_attempts"], report["fine_rounds"]) == (8, 6)
+    else:
+        with pytest.raises(TimeoutError, match="无有效响应"):
+            cycle.refine(action, state, result, destination=dest)
+        assert report["fine_rounds"] == 0
+        assert now[0] == cycle.capture_timeout
+        responses = report["fine_responses"]
+        assert [r["scale"] for r in responses] == pytest.approx([1., 1.8, 3.24, 5.832, 6., 6.])
+        steps_mm = [(a.target[0] - start.pose[0])*1000 for a in attempts]
+        assert steps_mm == pytest.approx([.2, .36, .648, 1.1664, 1.2, 1.2])
+    if dest:
+        assert bool(cycle.io.report.get("destination_verified")) == (outcome == "aligned")
 
 
 @pytest.fixture(scope="module")
@@ -106,7 +177,7 @@ class CameraPreview(Preview):
     def __init__(self, scene, reg, out, sequence):
         _, self.opts, profile, _, _, _, start = scene
         super().__init__(profile, start, reg, log=io.StringIO())
-        self.report = dict(fine_rounds=0, source_checks=[])
+        self.report = dict(fine_attempts=0, fine_rounds=0, source_checks=[])
         self.rig = SimpleNamespace(out=out, wrist=SimpleNamespace(serial="801212071416"))
         self.pitch = 58.5699452585671
         self.tracker = None
@@ -143,8 +214,8 @@ def run_test(scene, out, sequence):
     (1., .149, .15, False), (1., .15, .15, True),
     (.4, -.4, .1, False), (.4, 0., .1, False),
 ])
-def test_fine_response_uses_signed_projection(wrist_scene, command_mm, along_mm, threshold_mm, responded):
-    g = wrist_scene[1]["grasp"]
+def test_fine_response_uses_signed_projection(command_mm, along_mm, threshold_mm, responded):
+    g = live.settings()[1]["grasp"]
     command = np.array([command_mm, 0.]) / 1000
     start = np.array([.2813, .0813])
     actual = (start + np.array([along_mm, .5]) / 1000) - start
@@ -152,28 +223,38 @@ def test_fine_response_uses_signed_projection(wrist_scene, command_mm, along_mm,
     assert row["responded"] is responded
     assert row["threshold_m"] * 1000 == pytest.approx(threshold_mm)
     assert row["response_fraction"] == pytest.approx(along_mm / command_mm)
-    assert row["next_scale"] == (1. if responded else 1.8)
+    assert row["next_scale"] == pytest.approx(1. if responded else 3.24)
 
 
-def test_fine_gain_waits_for_consecutive_responses(wrist_scene):
-    g = wrist_scene[1]["grasp"]
+def test_fine_gain_waits_for_consecutive_responses():
+    g = live.settings()[1]["grasp"]
     delta = np.array([.0004, 0.])
     scale, previous = 1., False
-    for moved, expected in [(False, 1.8), (True, 1.8), (False, 1.8), (True, 1.8), (True, 1.)]:
+    for moved, expected in [(False, 1.8), (False, 3.24), (False, 5.832),
+                            (True, 5.832), (True, 3.24), (True, 1.8), (True, 1.)]:
         row = fine_response(g, delta, delta*moved, scale, 2*delta, delta, False,
                             previous_responded=previous)
         scale, previous = row["next_scale"], row["responded"]
-        assert scale == expected
+        assert scale == pytest.approx(expected)
 
 
-def test_fine_gain_resets_and_respects_step_bounds(wrist_scene):
-    g = wrist_scene[1]["grasp"]
+def test_fine_gain_resets_and_respects_step_bounds():
+    g = live.settings()[1]["grasp"]
     delta = np.array([.001, 0.])
     for remaining, aligned in [(-delta, False), (delta, True)]:
-        row = fine_response(g, delta, np.zeros(2), 1.8, delta, remaining, aligned)
+        row = fine_response(g, delta, np.zeros(2), 5.832, delta, remaining, aligned)
         assert row["next_scale"] == 1.
     assert fine_scale(g, delta, 2*delta, 1.8) == pytest.approx(1.2)
     assert fine_scale(g, delta, .55*delta, 1.8) == 1.
+    assert fine_scale(g, delta, 2*delta, 3.24) == pytest.approx(1.2)
+    assert fine_scale(g, .3*delta, .4*delta, 3.24) == pytest.approx(1.8)
+    assert fine_scale(g, .3*delta, .22*delta, 3.24) == 1.
+    assert fine_scale(g, .2*delta, .42*delta, 5.832) == pytest.approx(3.24)
+    diagonal = np.array([.00006, .00008])
+    gain = fine_scale(g, diagonal, 10*diagonal, 20.)
+    assert np.linalg.norm(gain * diagonal) == pytest.approx(.0012)
+    rounded = np.array([0., np.nextafter(.0012, np.inf)])
+    assert fine_scale(g, rounded, 2*rounded, 1.) == 1.
     with pytest.raises(ValueError, match="not bounded"):
         fine_scale(g, 2*delta, 3*delta, 1.8)
 
@@ -182,7 +263,7 @@ def test_fine_gain_resets_and_respects_step_bounds(wrist_scene):
 def test_source_refines_beyond_two_mm_before_descent(wrist_scene, tmp_path, monkeypatch, stalled_rounds):
     # Simulate a fixed mouth far enough away that even the final aligned
     # gripper axis is more than 2 mm from the original OBS3 prediction.
-    frames = [np.zeros((480, 640, 3), np.uint8) for _ in range(2*(MAX_FINE+2))]
+    frames = [np.zeros((480, 640, 3), np.uint8) for _ in range(2*(MAX_FINE+stalled_rounds+2))]
     cycle, plant = run_test(wrist_scene, tmp_path, frames)
     plant.observations.clear()
     reg = cycle.reg
@@ -203,23 +284,17 @@ def test_source_refines_beyond_two_mm_before_descent(wrist_scene, tmp_path, monk
         issue, settle = plant.issue, plant.settle
 
         def stalled_issue(k, q, p, pct, check):
-            if 0 < plant.report["fine_rounds"] <= stalled_rounds:
+            if 0 < plant.report["fine_attempts"] <= stalled_rounds:
                 q, p = plant.state.q, plant.state.pose
             issue(k, q, p, pct, check)
 
         def stalled_settle(p, q, check):
-            if 0 < plant.report["fine_rounds"] <= stalled_rounds:
+            if 0 < plant.report["fine_attempts"] <= stalled_rounds:
                 p, q = plant.state.pose, plant.state.q
             return settle(p, q, check)
 
         monkeypatch.setattr(plant, "issue", stalled_issue)
         monkeypatch.setattr(plant, "settle", stalled_settle)
-    if stalled_rounds == 6:
-        with pytest.raises(ValueError, match="6 轮精调"):
-            cycle.run()
-        assert [r["scale"] for r in plant.report["fine_responses"]] == [1.] + [1.8]*5
-        assert not cycle.gate.source_checked and "close" not in plant.events
-        return
     result = cycle.run()
     checks = plant.report["source_checks"]
     responses = plant.report["fine_responses"]
@@ -236,7 +311,8 @@ def test_source_refines_beyond_two_mm_before_descent(wrist_scene, tmp_path, monk
     else:
         assert all(r["scale"] == 1. for r in responses)
     assert not checks[0]["aligned"] and checks[-1]["aligned"]
-    assert len(checks) == plant.report["fine_rounds"] + 1
+    assert len(checks) == plant.report["fine_attempts"] + 1
+    assert plant.report["fine_rounds"] == len(responses) - stalled_rounds
     assert max(checks[-1]["residuals_px"]) <= plant.opts["grasp"]["tolerance_px"]
     assert np.linalg.norm(reg.axis[0] - reg.centres[0]) > .002
     assert result["events"]["source_verified"] < result["events"]["close"]
@@ -268,7 +344,7 @@ def test_real_failure_then_verified_retry(wrist_scene, tmp_path, photos):
 
 def test_repeated_error_stops_without_descent(wrist_scene, tmp_path, photos):
     cycle, plant = run_test(wrist_scene, tmp_path, photos[:2]+photos[2:4]*(MAX_FINE+1))
-    with pytest.raises(ValueError, match="6 轮精调"):
+    with pytest.raises(ValueError, match="6 轮有效精调"):
         cycle.run()
     assert plant.report["fine_rounds"] == 6
     assert "source_verified" not in cycle.events and "close" not in plant.events

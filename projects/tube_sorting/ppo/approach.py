@@ -74,10 +74,21 @@ class Optics:
         return rack @ plane[:2, :2].T + plane[:2, 3]
 
 
+def live_views(survey) -> tuple:
+    """Use occupied lip positions from this OBS3 inventory for moving updates."""
+    optics = Optics(survey)
+    predicted = []
+    for rack, box, plane in zip("AB", ("1", "2"), optics.planes):
+        lips = survey.slots[rack][survey.present[rack]].copy()
+        lips[:, 2] += survey.geometry["racks"][box]["tube_mouth_height_m"]
+        predicted.append(lips @ plane[:2, :3].T + plane[:2, 3])
+    return optics, predicted
+
+
 def reference_views(survey, *, pick_only: bool = False) -> tuple:
     """Extract once, during offline preflight only. Never decode a video mid-motion."""
     require(ga.digest(A / "wrist_d435.frames.csv") == FRAMES_SHA and
-            ga.digest(A / "wrist_d435.mp4") == ga.CALIBRATION["hashes"]["A/wrist_d435.mp4"],
+            ga.digest(A / "wrist_d435.mp4") == ga.archive_calibration()["hashes"]["A/wrist_d435.mp4"],
             "D435 approach recording changed")
     optics = Optics(survey)
     # V4 AG4 descent, then loaded horizontal approach to BE4. Use alternating
@@ -132,14 +143,15 @@ def displacement(ref: np.ndarray, seen: np.ndarray, expected: np.ndarray) -> tup
     return np.median(delta[good], axis=0), count
 
 
-def measure(optics: Optics, ref: Reference, j: int, expected: np.ndarray, p: np.ndarray,
+def measure(optics: Optics, ref: Reference | np.ndarray, j: int, expected: np.ndarray, p: np.ndarray,
             image: np.ndarray, path: Path | None = None) -> dict:
     """Runs on the vision worker. Never mutate the policy or the control log here."""
     points = optics.rims(image, p, j)
-    shift, count = displacement(ref.rims, points, expected)
+    archived = isinstance(ref, Reference)
+    shift, count = displacement(ref.rims if archived else ref, points, expected)
     if path is not None:
         require(cv2.imwrite(str(path), image), "Cannot save approach evidence")
-    return dict(shift_m=shift, matches=count, reference_index=ref.index, detected=len(points))
+    return dict(shift_m=shift, matches=count, reference_index=ref.index if archived else None, detected=len(points))
 
 
 def consistent(samples: list) -> np.ndarray | None:
@@ -182,7 +194,7 @@ class Approach:
         accepted = False
         if (meta["slot"] == reg.pair[j] and 0. <= age <= MAX_AGE_S and delta is not None
                 and np.isfinite(delta).all()):
-            xy = reg.taught[j]+delta
+            xy = (reg.centres[j] if reg.live else reg.taught[j]) + delta
             if reg.valid_slot(j, xy, moving=True):
                 self.samples[j].append(xy)
                 accepted = True
@@ -208,20 +220,24 @@ class Approach:
         p = interpolate(self.history, stamp)
         if p is None:
             return fused
-        # AG4 views vary primarily in height. BE4 is approached horizontally
-        # with a carried tube, so match the lateral station coordinate instead.
-        axis = 1 if j else 2
-        refs = self.refs[j]
-        positions = [r.pose[axis] for r in refs]
-        if not min(positions) <= p[axis] <= max(positions):
-            return fused
-        ref = min(refs, key=lambda r: abs(r.pose[axis]-p[axis]))
+        if reg.live:
+            ref, expected = self.refs[j], np.zeros(2)
+        else:
+            # AG4 views vary primarily in height. BE4 is approached horizontally
+            # with a carried tube, so match the lateral station coordinate instead.
+            axis = 1 if j else 2
+            refs = self.refs[j]
+            positions = [r.pose[axis] for r in refs]
+            if not min(positions) <= p[axis] <= max(positions):
+                return fused
+            ref = min(refs, key=lambda r: abs(r.pose[axis]-p[axis]))
+            expected = reg.delta[j, :2].copy()
         self.previous, self.previous_stamp = number, stamp
         self.tries[j] += 1
         self.last[j] = k
         name = f"approach_{reg.pair[j]}_{number}.png"
         meta = dict(slot=reg.pair[j], k=k, frame=number, exposure_s=stamp, pose=p, image=name)
-        future = self.worker.submit(measure, self.optics, ref, j, reg.delta[j, :2].copy(), p,
+        future = self.worker.submit(measure, self.optics, ref, j, expected, p,
                                     frame.color, self.output/name)
         self.pending = (future, meta)
         return fused

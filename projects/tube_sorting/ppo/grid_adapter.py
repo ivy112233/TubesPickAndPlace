@@ -9,10 +9,10 @@ import torch
 
 ROOT = Path(__file__).resolve().parent
 from .control import TIP, speed, LOCAL_SPEED, TRANSFER_SPEED
-from .policy import require, digest
+from .policy import require, digest, rgb
 from .replay import require_reference, A, PAIR, DATA, table, pair_frames, frames, save, encode
 from .vision import read, Survey, CALIBRATION, wrist, HAND_EYE
-from .station import settings
+from .station import archive_settings as settings
 from tube_sorting.common.kinematics.model import PiperModel
 from tube_sorting.common.motion.service import Transport
 from tube_sorting.common.calibration.camera.transforms import from_pose
@@ -22,8 +22,8 @@ from .grid_input import H, inputs
 
 from .weights import load
 # Optical survey and nominal AG4/BE4 centers in V5 world millimetres.
-SURVEY = np.array([232.5543566,-93.87111096,1104.1854679,548.12997225,18.85411541,24.29517063])
-SIM = np.array([[116.1838083361,-68.8170857942],[306.1802202539,-43.7248607007]])
+SURVEY = np.asarray(CALIBRATION["policy"]["survey_mm_mrad"], float)
+SIM = rgb.policy_xy_mm(PAIR)
 # Commissioned V4 references are used to veto unexpected movement of the racks.
 DRY_Z = .285
 RACK_DRIFT_LIMIT_M = .003
@@ -40,10 +40,15 @@ def centers(survey):
         pts.append((survey.poses[key[0]]@np.r_[p,1.])[:3])
     return np.asarray(pts)
 
+def archive_calibration() -> dict:
+    return read(ROOT / "calibration/registration.json")
+
+
 def recorded(out):
+    calibration = archive_calibration()
     for name in ('A/arm_state.csv','A/side_d415.mp4','A/handeye.json',
                  'A/wrist_d435.intrinsics.json','A/side_d415.intrinsics.json'):
-        require(digest(DATA/name)==CALIBRATION['hashes'][name],'A recording changed '+name)
+        require(digest(DATA/name)==calibration['hashes'][name],'A recording changed '+name)
     folder=A/'hover/destination/observation'
     frame=read(folder/'frame.json')
     w,s,states=map(table,('wrist_d435.frames','side_d415.frames','arm_state'))
@@ -58,7 +63,7 @@ def recorded(out):
     obs=frame['feedback'][0]
     anchor=np.array([read(A/'hover/pick/aligned_grasp_pose.json')['tcp_pose'][:2],
                      read(A/'hover/destination/aligned_pose.json')['flange_pose_m_rad'][:2]])
-    hist=np.array([CALIBRATION['events'][k]['flange_m'][:2] for k in ('after_close','at_upright')])
+    hist=np.array([calibration['events'][k]['flange_m'][:2] for k in ('after_close','at_upright')])
     require(np.linalg.norm(anchor-hist,axis=1).max()<.0015,'Unexpected taught flange center')
     ref=dict(rack=centers(survey),anchor=anchor,marks=marks,observation=obs,
              width=pair['width_m'],timestamps=pair)
@@ -139,12 +144,16 @@ class Mapping:
     def __init__(self, survey, ref, origin, *, rack_drift_limit_m=RACK_DRIFT_LIMIT_M,
                  reference_only=False, relative_limit_m=RELATIVE_RACK_DRIFT_LIMIT_M,
                  report_drift_only=False):
-        delta=centers(survey)-np.array(ref['rack'])
-        self.rack_drift = check_rack_drift(delta, rack_drift_limit_m, reference_only=reference_only,
-                                           relative_limit_m=relative_limit_m, report_only=report_drift_only)
-        self.xy=SIM+(1000*delta[:,:2])@BASIS
-        self.view=np.r_[self.xy.ravel(),survey.marks.uv.ravel(),0.]
-        self.real=np.array(ref['anchor'])+delta[:,:2]
+        if "live_cells_m" in ref:
+            self.xy = ref["sim_xy"].copy()
+            self.real = ref["live_cells_m"][:, :2].copy()
+        else:
+            delta=centers(survey)-np.array(ref['rack'])
+            self.rack_drift = check_rack_drift(delta, rack_drift_limit_m, reference_only=reference_only,
+                                               relative_limit_m=relative_limit_m, report_only=report_drift_only)
+            self.xy=SIM+(1000*delta[:,:2])@BASIS
+            self.real=np.array(ref['anchor'])+delta[:,:2]
+        self.view = np.r_[self.xy.ravel(), survey.marks.uv.ravel(), 0.]
         a=self.xy[1]-self.xy[0]
         b=self.real[1]-self.real[0]
         self.M=np.array([[b[0],-b[1]],[b[1],b[0]]])@np.linalg.inv(np.array([[a[0],-a[1]],[a[1],a[0]]]))

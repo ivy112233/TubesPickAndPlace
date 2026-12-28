@@ -15,17 +15,22 @@ from common.geometry import euler_xyz
 
 from ..hardware.piper_can import ARM_JOINTS
 from ..motion.fixture_kinematics import fixture_ik
-from ..motion.act_actions import ACT_REPRESENTATIONS, absolute_plan, ensemble_at
+from ..motion.act_actions import ACT_REPRESENTATIONS, absolute_plan, ensemble_at, pick_ensemble_at
 from ..motion.relative_tcp import PushYAggregation, decode_chunk, tcp_poses
 from ..motion.tool import TCP_TRANSLATION_M
 from ..motion.table_timing import HOME_JOINT_SPEED_RAD_S, PLACEMENT_SDK_SPEED_PERCENT
 from ..skills.fixture_pick import FixturePickup
+from . import roll_jepa
 from .act_trace import ActTick, ActTrace, TickTiming
 from .placement_finish import PostPushFinish
 from .release_switch import ReleaseSwitchACT
 
 CAMERAS = ("global_d455", "wrist_d435_1")
 FPS = 30
+PICK_HORIZON = 50
+PICK_ENSEMBLE_STEPS = dict.fromkeys(("pick-act", "pick-v8c", "pick-v8c-xyz"), PICK_HORIZON)
+PICK_ENSEMBLE_STEPS["pick-roll-jepa"] = roll_jepa.HORIZON
+CHUNK_REPRESENTATIONS = {**ACT_REPRESENTATIONS, "roll-jepa": "relative_tcp"}
 P5_BLEND_STEPS = 36
 # Authors' eval_real_robot.py defaults for policy control.
 DP_QUERY_STEPS = 6
@@ -66,6 +71,8 @@ def policy_process(project: Path, kind: str, checkpoint: Path, *, base_checkpoin
     upstream = Path.home() / ".cache/box_transfer"
     paths = [upstream / p for p in ("act", "act/detr", "diffusion_policy")]
     paths.extend([project / "src", project.parents[1] / "pyAgxArm"])
+    if kind in roll_jepa.TASKS:
+        paths.append(project.parent)  # common.diagnostics in the training environment
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, paths)))
     parent, child = socket.socketpair()
     with Connection(parent.detach()) as link:
@@ -79,7 +86,13 @@ def policy_process(project: Path, kind: str, checkpoint: Path, *, base_checkpoin
             if not link.poll(90):
                 raise TimeoutError("CUDA 权重加载和预热超时")
             horizon, latency, link.requires_goal_uv, link.goal_site = link.recv()
-            link.pick_inputs = kind in ("pick-act", "pick-v8c", "pick-v8c-xyz")
+            if kind in roll_jepa.TASKS:
+                if horizon != roll_jepa.HORIZON or not link.requires_goal_uv or link.goal_site is not None:
+                    raise ValueError("Roll-JEPA 推理进程规格不匹配")
+                link.roll_history = roll_jepa.FeedbackHistory()
+            link.pick_inputs = kind in PICK_ENSEMBLE_STEPS
+            link.pick_ensemble_steps = PICK_ENSEMBLE_STEPS.get(kind)
+            link.pick_phase_filter = kind == "pick-v8c-xyz"
             budget = (DP_QUERY_STEPS if kind == "dp" else 1) / FPS
             if latency >= budget:
                 raise TimeoutError(f"CUDA 预热耗时 {latency*1000:.0f} ms，超过推理周期 {budget*1000:.0f} ms")
@@ -121,12 +134,23 @@ class CommandLimits:
         return target, width
 
 
-def _receive_chunk(link: Connection, query_tick: int, horizon: int, *, dual=False) -> np.ndarray:
+def _receive_chunk(link: Connection, query_tick: int, horizon: int, *, dual=False):
     tag, chunk = link.recv()
+    routes = None
+    if getattr(link, "pick_phase_filter", False) is True:
+        if not isinstance(chunk, tuple) or len(chunk) != 2:
+            raise ValueError("V8-C-XYZ 缺少阶段和纠偏标记")
+        chunk, routes = chunk
+        # One phase ID followed by X, Y, Z, Rx, Ry, Rz and jaw correction flags.
+        if (not isinstance(routes, np.ndarray) or routes.dtype != np.uint8
+                or routes.shape != (horizon, 8) or (routes[:, 0] >= 11).any()
+                or (routes[:, 1:] > 1).any()):
+            raise ValueError("V8-C-XYZ 阶段或纠偏标记无效")
     expected = (2, horizon, 7) if dual else (horizon, 7)
-    if tag != query_tick or chunk.shape != expected or not np.isfinite(chunk).all():
+    if (tag != query_tick or not isinstance(chunk, np.ndarray) or chunk.shape != expected
+            or not np.isfinite(chunk).all()):
         raise ValueError("推理返回的动作块无效")
-    return chunk
+    return chunk if routes is None else (chunk, routes)
 
 
 def tcp_joint_action(target, solver, measured):
@@ -143,7 +167,9 @@ def _query_act(link, tag, deadline, marked_pair, state, box, horizon, hybrid, ti
     else:
         images = _rgb_inputs(marked_pair)[None]
     # Use exactly the final rectangle drawn on this frame, including a P5 re-selection.
-    request = (tag, images, state[None])
+    history = getattr(link, "roll_history", None)
+    states = history.append(tag, state, box) if isinstance(history, roll_jepa.FeedbackHistory) else state[None]
+    request = (tag, images, states)
     if getattr(link, "requires_goal_uv", False) is True:
         request += (tuple(box),)
     if timing is not None:
@@ -154,7 +180,7 @@ def _query_act(link, tag, deadline, marked_pair, state, box, horizon, hybrid, ti
         timing.starts["inference_wait"] = sent_at
     remaining = deadline - sent_at
     if remaining <= 0 or not link.poll(remaining):
-        raise TimeoutError("ACT 当前拍推理过期")
+        raise TimeoutError("策略当前拍推理过期")
     chunk = _receive_chunk(link, tag, horizon, dual=hybrid is not None)
     if timing is not None:
         timing.starts["decode_ensemble"] = time.monotonic()
@@ -182,8 +208,11 @@ def _act_step(link, tick, deadline, frames, state, box, plans, horizon, record=N
     # After advance, keep predicting at 30 Hz for the original quiet-window
     # detector. Only scheduled queries are admitted to the control ensemble.
     replan = not plans or tick - plans[-1][0] >= execution_steps
+    routes = None
     if replan or (finish is not None and "advance" in finish.events):
         chunk = _query_act(link, tag, deadline, marked_pair, state, box, horizon, hybrid, timing)
+        if getattr(link, "pick_phase_filter", False) is True:
+            chunk, routes = chunk
     else:
         chunk = None
         if finish is not None:
@@ -195,6 +224,7 @@ def _act_step(link, tick, deadline, frames, state, box, plans, horizon, record=N
             record.base_chunk = base_chunk
     if record is not None:
         record.chunk = chunk
+        record.pick_routes = routes
     if hybrid is not None:
         tcp = hybrid.step(tick, state, chunk, base_chunk)
     else:
@@ -218,11 +248,16 @@ def _act_step(link, tick, deadline, frames, state, box, plans, horizon, record=N
                         targets = plan[:, :3]
                     finish.update(tick, anchor, state[6], targets - anchor)
             if replan:
-                plans.append((tick, plan))
+                plans.append((tick, plan) if routes is None else (tick, plan, routes))
         if ensemble_steps is not None:
             while plans and tick - plans[0][0] >= ensemble_steps:
                 plans.popleft()
-        target = ensemble_at(plans, tick)
+        if routes is None:
+            target = ensemble_at(plans, tick)
+        else:
+            target, count = pick_ensemble_at(plans, tick)
+            if record is not None:
+                record.ensemble_count = count
         if solver is None:
             prediction = target
         else:
@@ -308,11 +343,23 @@ def rollout(arm, capture, box: tuple, link: Connection, kind: str, horizon: int,
             execution_steps: int = 1, ensemble_steps: int | None = None, pick_guard=None) -> None:
     if (getattr(link, "pick_inputs", False) is True) != (pick_guard is not None):
         raise ValueError("取盒推理必须使用独立的取盒控制检查")
-    if pick_guard is not None and (kind != "act-relative" or horizon != 50 or trace is None
-                                   or any((push_y, hybrid, finish, multistage, smooth_p5, ensemble_steps))
+    is_roll = kind == "roll-jepa"
+    if is_roll != isinstance(getattr(link, "roll_history", None), roll_jepa.FeedbackHistory):
+        raise ValueError("Roll-JEPA 策略和推理进程不匹配")
+    if is_roll and (horizon != roll_jepa.HORIZON or trace is None or trace.horizon != horizon
+                    or execution_steps != 1 or not link.requires_goal_uv or ensemble_steps is not None
+                    or any((push_y, hybrid, multistage, smooth_p5))):
+        raise ValueError("Roll-JEPA 需要 16 步单模型逐拍推理和完整记录")
+    relative = kind in ("act-relative", "roll-jepa")
+    pick_horizon = roll_jepa.HORIZON if is_roll else PICK_HORIZON
+    if pick_guard is not None and (not relative or horizon != pick_horizon or trace is None
+                                   or any((push_y, hybrid, finish, multistage, smooth_p5))
+                                   or ensemble_steps is not None
                                    or execution_steps != 1):
-        raise ValueError("取盒需要 50 步相对 TCP 逐拍推理和完整记录")
-    if ensemble_steps is not None and (kind != "act-relative" or not 1 <= ensemble_steps <= horizon
+        raise ValueError("取盒需要匹配的相对 TCP 逐拍推理和完整记录")
+    if pick_guard is not None:
+        ensemble_steps = link.pick_ensemble_steps
+    if ensemble_steps is not None and (not relative or not 1 <= ensemble_steps <= horizon
                                        or execution_steps != 1 or any((hybrid, multistage, push_y))):
         raise ValueError("短时间集成要求逐拍重规划的相对 TCP 单模型，集成长度不能超过预测长度")
     if execution_steps != 1 and (kind not in ACT_REPRESENTATIONS or not 1 < execution_steps <= horizon
@@ -323,16 +370,19 @@ def rollout(arm, capture, box: tuple, link: Connection, kind: str, horizon: int,
         raise ValueError("多阶段策略需要独立的 50 步相对 TCP 调度和完整记录")
     if smooth_p5 and (kind != "act" or horizon != 50):
         raise ValueError("P5 平滑仅适用于 50 步绝对关节角 ACT")
-    if finish is not None and (kind not in ACT_REPRESENTATIONS or hybrid is not None or horizon != finish.horizon):
-        raise ValueError("撤手自动结束要求 50 步单模型 ACT")
+    if finish is not None and (kind not in CHUNK_REPRESENTATIONS or hybrid is not None or horizon != finish.horizon):
+        raise ValueError("撤手自动结束要求匹配预测长度的单模型")
     if hybrid is not None and (kind != "act-relative" or push_y is not None or horizon != hybrid.horizon):
         raise ValueError("双模型要求 50 拍相对末端 ACT，不能与增量 Y 同时使用")
     if push_y is not None and kind != "act-relative":
         raise ValueError("增量 Y 集成仅适用于相对末端 ACT")
+    if is_roll:
+        # Discard the last stationary preview even if tick zero is missed.
+        link.roll_history = roll_jepa.FeedbackHistory()
     history_steps = 2 if kind == "dp" else 1
     dp = _DiffusionSchedule() if kind == "dp" else None
     plans = deque()
-    representation = ACT_REPRESENTATIONS.get(kind, "absolute_joints")
+    representation = CHUNK_REPRESENTATIONS.get(kind, "absolute_joints")
     solver = fixture_ik(arm.joint_limits) if representation.endswith("_tcp") else None
     limits = CommandLimits(arm, max_width_mm)
     p5_anchor = None

@@ -223,7 +223,7 @@ def _verify(devices, previous, ctx, width):
     return now
 
 
-def _move(devices, transport, ctx, start, z, width, evidence, name, output):
+def _move(devices, transport, ctx, start, z, width, evidence, name, output, *, timeout_s=None):
     plan = _plan(transport, start, ctx, z)
     goal = np.array(plan["tcp_path"][-1])
     inserting = bool(ctx.get("automatic")) and name.startswith("down_")
@@ -237,7 +237,10 @@ def _move(devices, transport, ctx, start, z, width, evidence, name, output):
     if ctx.get("automatic"):
         key = "insert_descent_speed_percent" if inserting else "post_release_speed_percent"
         speed = insertion_speeds(ctx["automatic"])[key]
-    plan["speed_percent"] = speed
+    if timeout_s is None:
+        key = "place_approach_timeout_s" if z < start.tcp_pose[2] else "motion_timeout_s"
+        timeout_s = transport.config["arm"][key]
+    plan.update(speed_percent=speed, timeout_s=timeout_s)
     atomic_json(output / f"{name}_plan.json", plan)
     low, high = sorted((start.tcp_pose[2], z))
 
@@ -268,10 +271,9 @@ def _move(devices, transport, ctx, start, z, width, evidence, name, output):
         if not low - ARRIVAL_M <= pose[2] <= high + ARRIVAL_M:
             raise ValueError("超出本步 Z 行程")
 
-    timeout_key = "place_approach_timeout_s" if z < start.tcp_pose[2] else "motion_timeout_s"
     try:
         transport.execute_prepared(plan, speed, tolerance_m=driver_tol,
-                                   timeout_s=transport.config["arm"][timeout_key], progress_callback=progress)
+                                   timeout_s=timeout_s, progress_callback=progress)
     except Exception as error:
         rows = [row for row in evidence.samples if row["phase"] == name]
         atomic_json(output / "motion_failure.json", dict(
@@ -321,9 +323,12 @@ def _press_context(transport, ctx, released, *, output=None):
     return post
 
 
-def _wait_for_empty_reset(evidence, target, profile, report):
+class EmptyResetTimeout(ValueError):
+    """Fresh feedback was available but did not settle within the reset window."""
+
+
+def _wait_for_empty_reset(evidence, target, profile, report, *, name="reopen_after_press"):
     """Extend only the post-press empty window, without resending the jaw command."""
-    name = "reopen_after_press"
     # Check pose now. Verify jaw width again in _verify after the rolling window.
     evidence.checkpoint(name, target)
     rows = evidence.samples[-CONTACT_SAMPLES:]
@@ -358,7 +363,7 @@ def _wait_for_empty_reset(evidence, target, profile, report):
         observe(evidence.samples[-1])
     stats["recheck_s"] = time.monotonic() - start
     if stats["consecutive"] < CONTACT_SAMPLES:
-        raise ValueError(f"按压回撤后空爪复位超时，未连续 {CONTACT_SAMPLES} 帧满足开度与接触力要求，停止批次")
+        raise EmptyResetTimeout(f"按压回撤后空爪复位超时，未连续 {CONTACT_SAMPLES} 帧满足开度与接触力要求")
 
 
 def _press_once(devices, transport, ctx, released, evidence, report, output):

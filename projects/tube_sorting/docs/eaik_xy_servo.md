@@ -94,11 +94,11 @@ MoveJ和MoveL的速度百分比含义不同，不能据百分比直接推算相�
   --frame /绝对路径/某次运行/destination/servo/step_009/current/frame.json
 ```
 
-检查结果单独写入 `output/tests/eaik_xy_servo/<时间>/report.json`。计算残差和耗时是离线模型结果，
+检查结果单独写入 `experiments/tests/eaik_xy_servo/<时间>/report.json`。计算残差和耗时是离线模型结果，
 不代表实机执行精度，也不表示已验证小步运动死区。
 
 追加 `--all-stages` 会同时检查接近、下降、抬升和按压的单次运动终点解，并标出MoveJ/MoveL，结果写入
-`output/tests/eaik_all_movej/<时间>/report.json`；仍不连接硬件。
+`experiments/tests/eaik_all_movej/<时间>/report.json`；仍不连接硬件。
 
 算法与接口来源：[EAIK作者项目](https://github.com/OstermD/EAIK)，
 Ostermeier、Külz、Althoff，*Automatic Geometric Decomposition for Analytical Inverse Kinematics*，2025。

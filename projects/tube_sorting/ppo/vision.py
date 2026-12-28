@@ -18,11 +18,9 @@ from tube_sorting.common.vision.observation.red_occupancy import estimate_occupa
 
 from .policy import ROOT, digest, order, require, rgb
 from .calibration import wrist
+from .calibration.settings import GEOMETRY, HAND_EYE, GRID as CALIBRATION
 
-GEOMETRY = Path("data/geometry/central_aruco/rack_geometry_m.json")
-HAND_EYE = Path("data/calibration/handeye_wrist_d435_20261015_circles_session_01_park_r02.json")
-CALIBRATION = json.loads((ROOT / "calibration/registration.json").read_bytes())
-SERIAL = ("801212071416", "211622069098")
+SERIAL = (CALIBRATION["wrist"]["serial"], CALIBRATION["side"]["serial"])
 
 
 def read(path: Path) -> dict:
@@ -108,8 +106,8 @@ class Survey:
         self.pair = order(*pair)
         self.camera = check_camera(camera, False)
         check_camera(side_camera, True)
-        require(digest(handeye) == CALIBRATION["hashes"]["A/handeye.json"], "Hand-eye changed")
-        require(digest(GEOMETRY) == "b0991c4658c88176409285b734344d8226e94b04b4226f9e9a63438d01600538",
+        require(digest(handeye) == CALIBRATION["handeye_sha256"], "Hand-eye changed")
+        require(digest(GEOMETRY) == CALIBRATION["geometry_sha256"],
                 "Geometry changed")
         self.hand = rigid(read(handeye)["T_flange_camera"])
         self.geometry = read(GEOMETRY)

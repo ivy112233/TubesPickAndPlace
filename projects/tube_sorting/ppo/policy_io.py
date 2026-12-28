@@ -80,34 +80,40 @@ class Registration:
         self.raised = ga.Mapping(survey, ref, origin, rack_drift_limit_m=rack_limit,
                                  relative_limit_m=relative_limit_m,
                                  report_drift_only=report_drift_only)
-        self.offset_m = np.zeros((2, 3))
-        self.delta = ga.centers(survey) - np.array(ref["rack"])
-        self.xy = self.raised.xy.copy()
-        self.column_shift_mm = np.zeros(2)
-        if self.pair != PAIR:
-            from .slots import locations
-            self.offset_m = np.asarray(ref["offset_m"])
-            self.delta = locations(survey, self.pair) - ref["selected_rack"]
-            if report_drift_only:
-                selected = ga.check_rack_drift(self.delta, rack_limit, relative_limit_m=relative_limit_m,
-                                               report_only=True, pair=self.pair)
-                self.raised.rack_drift["selected"] = selected
-            else:
-                require(np.isfinite(self.delta).all() and np.linalg.norm(self.delta, axis=1).max() <= rack_limit
-                        and np.linalg.norm(self.delta[0] - self.delta[1]) < .002, "Selected slot drift")
-            self.xy = ref["sim_xy"] + (1000 * self.delta[:, :2]) @ ga.BASIS
-            self.column_shift_mm = ref["sim_xy"][:, 0] - ga.SIM[:, 0]
+        self.live = "live_cells_m" in ref
+        if self.live:
+            self.xy = self.raised.xy.copy()
+            self.centres = self.raised.real.copy()
+            self.column_shift_mm = self.xy[:, 0] - ga.SIM[:, 0]
+        else:
+            self.offset_m = np.zeros((2, 3))
+            self.delta = ga.centers(survey) - np.array(ref["rack"])
+            self.xy = self.raised.xy.copy()
+            self.column_shift_mm = np.zeros(2)
+            if self.pair != PAIR:
+                from .slots import locations
+                self.offset_m = np.asarray(ref["offset_m"])
+                self.delta = locations(survey, self.pair) - ref["selected_rack"]
+                if report_drift_only:
+                    selected = ga.check_rack_drift(self.delta, rack_limit, relative_limit_m=relative_limit_m,
+                                                   report_only=True, pair=self.pair)
+                    self.raised.rack_drift["selected"] = selected
+                else:
+                    require(np.isfinite(self.delta).all() and np.linalg.norm(self.delta, axis=1).max() <= rack_limit
+                            and np.linalg.norm(self.delta[0] - self.delta[1]) < .002, "Selected slot drift")
+                self.xy = ref["sim_xy"] + (1000 * self.delta[:, :2]) @ ga.BASIS
+                self.column_shift_mm = ref["sim_xy"][:, 0] - ga.SIM[:, 0]
+            # Apply the taught close-view biases once. Slot spacing and today's
+            # residual rack drift are distinct quantities.
+            self.taught = np.array(ref["anchor"], dtype=float)
+            self.taught[1] = ga.archive_calibration()["events"]["at_upright"]["flange_m"][:2]
+            self.taught += self.offset_m[:, :2]
+            self.centres = self.taught + self.delta[:, :2]
         self.yaw_rad = np.deg2rad(yaw_for(self.pair))
         self.down = wrap(DOWN + [0., 0., self.yaw_rad])
         # Grid02 feature 9 is a turn flag. Its output already includes the
         # complete yaw trajectory in mrad, including the roll-in from OBS3.
         self.view = np.r_[self.xy.ravel(), survey.marks.uv.ravel(), float(self.yaw_rad != 0.)]
-        # Apply the taught close-view biases once. Slot spacing and today's
-        # residual rack drift are distinct quantities.
-        self.taught = np.array(ref["anchor"], dtype=float)
-        self.taught[1] = ga.CALIBRATION["events"]["at_upright"]["flange_m"][:2]
-        self.taught += self.offset_m[:, :2]
-        self.centres = self.taught + self.delta[:, :2]
         # Retain the OBS3 approach volume and include the selected two cells.
         edge = CELL_PITCH_M / 2
         self.xy_min = np.minimum([.153, -.094], self.centres.min(axis=0) - edge)
@@ -120,7 +126,7 @@ class Registration:
         # a larger fraction of the span. Check the cell spacing separately
         # from this bias. Mapping above checks the full reference baseline.
         error = b * 1000 - ga.BASIS @ a
-        if self.pair != PAIR:
+        if not self.live and self.pair != PAIR:
             baseline = self.taught - self.offset_m[:, :2]
             error -= (baseline[1] - baseline[0]) * 1000 - ga.BASIS @ (ga.SIM[1] - ga.SIM[0])
         require(np.sqrt(2.) * np.linalg.norm(error) < .055 * np.linalg.norm(a),
@@ -166,15 +172,15 @@ class Registration:
                 f"Actor out of range for {self.pair}: {raw}")
 
     def valid_slot(self, j: int, measured_xy_m: np.ndarray, *, moving: bool = False) -> bool:
-        """Check slot identity. At the source stop, fresh rim pixels decide alignment."""
+        """Keep stationary live measurements in the selected cell, including during refinement."""
         xy = np.asarray(measured_xy_m)
         if xy.shape != (2,) or not np.isfinite(xy).all():
             return False
         # The station localizes each rack at OBS3. A whole-rack translation
         # must not count as a wrist correction toward a neighbouring tube.
-        centre = self.centres[j] if self.station else self.taught[j]
+        centre = self.centres[j] if self.live or self.station else self.taught[j]
         in_cell = np.linalg.norm(xy - centre) < CELL_PITCH_M / 2 - .002
-        if j == 0 and not moving:
+        if not moving and (j == 0 or self.live):
             return bool(in_cell)
         return bool(in_cell and np.linalg.norm(xy - self.centres[j]) <= .002)
 

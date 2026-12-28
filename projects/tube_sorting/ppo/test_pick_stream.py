@@ -136,7 +136,7 @@ def test_pick_cli_from_actual_ag4_stop(pick_bench, tmp_path, monkeypatch):
     assert not (out / "high").exists() and not (out / "offline/dry").exists()
     assert (out / "entry/approach.jsonl").is_file() and not (out / "return.jsonl").exists()
     assert ga.read(out / "entry.json")["kind"] == "direct_obs3"
-    assert ga.read(out / "operator.json")["prior"] is None
+    assert "prior" not in ga.read(out / "operator.json")
     assert not plant.released and plant.loaded and plant.hold_requests == 1
     assert plant.jaws == [.010, .0051] and set(plant.speeds) == {10}
     assert not plant.vertical_moves and abs(plant.p[2]-.279) < .001
@@ -164,7 +164,7 @@ def test_pick_fault_never_releases_or_transfers(pick_bench, tmp_path, monkeypatc
     plant, calls = virtual_station(pick_bench, tmp_path, monkeypatch, source=AG4_STOP)
     plant.fault = fault
     with pytest.raises((ValueError, RuntimeError)):
-        deploy.manual("pick", None, tmp_path, pick_bench[0])
+        deploy.manual("pick", tmp_path, pick_bench[0])
     assert calls.count("move") == 1 and plant.hold_requests == 1
     assert not plant.released and not plant.vertical_moves and set(plant.speeds) == {10}
     assert plant.jaws == ([.010] if fault == "no_ag4" else [.010, .0051])

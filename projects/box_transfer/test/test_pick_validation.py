@@ -1,4 +1,7 @@
+from collections import deque
+import json
 from pathlib import Path
+import sqlite3
 import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -179,8 +182,9 @@ def test_preflight_and_cameras_never_call_execute_or_can(monkeypatch):
         monkeypatch.setattr(vp,attr,Mock(side_effect=AssertionError("motion in preflight")))
     monkeypatch.setattr(vp,"Setup",lambda *_:SimpleNamespace(target=make_target()))
     monkeypatch.setattr(vp,"verify_files",lambda p:[])
-    monkeypatch.setattr(vp,"policy_process",lambda *a:nullcontext((SimpleNamespace(
-        requires_goal_uv=True,goal_site=None),50)))
+    monkeypatch.setattr(vp,"policy_process",lambda _,kind,path:nullcontext((SimpleNamespace(
+        requires_goal_uv=True,goal_site=None,pick_ensemble_steps=live.PICK_ENSEMBLE_STEPS[kind],
+        pick_phase_filter=kind=="pick-v8c-xyz"),50)))
     monkeypatch.setattr(vp,"camera_session",lambda *_:nullcontext(SimpleNamespace(pair=lambda:[frame()])))
     monkeypatch.setattr(vp,"preflight",Mock())
     vp.main([])
@@ -195,6 +199,88 @@ def test_preflight_and_cameras_never_call_execute_or_can(monkeypatch):
 def test_no_rollout_without_guard():
     with pytest.raises(ValueError,match="取盒"):
         live.rollout(None,None,(),SimpleNamespace(pick_inputs=True),"act-relative",50,90,10,None)
+
+
+@pytest.mark.parametrize("kind", ["pick-act", "pick-v8c", "pick-v8c-xyz"])
+def test_pick_ensemble_keeps_full_forecasts_and_replans_every_tick(monkeypatch, kind):
+    records = []
+    # Advance the simulated clock one control period per saved tick.
+    clock = SimpleNamespace(time=lambda: 0., monotonic=lambda: (len(records)+.01)/live.FPS if records else 0.)
+    monkeypatch.setattr(live, "time", clock)
+    monkeypatch.setattr(live.FixturePickup, "check_gripper", lambda self: None)
+    arm = Mock(joint_limits=vp.offline_joint_limits())
+    arm.joints.msg = np.zeros(6)
+    arm.joints.timestamp = arm.grip.timestamp = 0.
+    arm.grip.msg.force = 0.
+    arm.gripper_width_mm.return_value = 40.
+    arm.motion_block.return_value = ""
+    monkeypatch.setattr(live, "fixture_ik", lambda _: Mock(solve=Mock(return_value=arm.joints.msg)))
+    link = Mock(pick_inputs=True, pick_ensemble_steps=live.PICK_ENSEMBLE_STEPS[kind],
+                pick_phase_filter=kind=="pick-v8c-xyz")
+    chunk = np.zeros((50, 7))
+    chunk[:, 6] = .04 + .0001*np.arange(50)
+    routes = np.zeros((50, 8), dtype=np.uint8)
+    link.recv.side_effect = lambda: (len(records), (chunk, routes) if link.pick_phase_filter else chunk)
+    trace = Mock(timings=[], submit=records.append)
+    pair = (frame(), frame())
+    capture = Mock(return_value=([0.], [pair], [(0., 0.)]))
+    live.rollout(arm, capture, (120,170,216,262), link, "act-relative", 50, 90, 52/live.FPS,
+                 Mock(), trace, pick_guard=PickGuard(None, arm.joint_limits))
+    assert len(records) == link.send.call_count == arm.send_joints.call_count == 52
+    for tick, record in enumerate(records):
+        assert record.tick == tick and record.chunk.shape == (50, 7)
+        n = min(tick+1, 50)
+        assert record.ensemble_count == (n if link.pick_phase_filter else None)
+        expected = np.average(chunk[:n, 6][::-1], weights=np.exp(-.01*np.arange(n)))
+        assert record.ensemble_tcp[7] == pytest.approx(expected)
+
+
+def test_xyz_filters_aligned_phase_and_actual_correction_axes_without_reset(tmp_path):
+    link = Mock(pick_inputs=True, pick_phase_filter=True, requires_goal_uv=True)
+    pair = (frame(), frame())
+    plans = deque()
+    # At tick 4: query 0 predicts push_clear with Y correction, 1 is still
+    # push_out with Y correction, 2 predicts push_clear without correction.
+    # The first and last match even though the first query started in push_out.
+    phases = np.array([[2,2,2,2,3], [2,2,2,2,2], [1,1,3,3,3], [3,3,3,3,3]])
+    result = []
+    for i, tick in enumerate((0, 1, 2, 4)):
+        routes = np.zeros((50, 8), dtype=np.uint8)
+        routes[:5, 0] = phases[i]
+        if i == 2:
+            routes[:2, 1:4] = 1
+        else:
+            routes[:5, 2] = 1
+        chunk = np.zeros((50, 7), dtype=np.float32)
+        chunk[:, 6] = .04 + tick*.001 + np.arange(50)*.0001
+        link.recv.return_value = tick, (chunk, routes)
+        record = live.ActTick(tick, 0., (0.,0.), 0., 0., pair, np.zeros(7))
+        live._act_step(link, tick, float("inf"), pair, record.state, (120,170,216,262),
+                       plans, 50, record, solver=Mock(solve=Mock(return_value=np.zeros(6))),
+                       representation="relative_tcp", ensemble_steps=50)
+        result.append(record)
+    assert [row.ensemble_count for row in result] == [1, 2, 1, 2]
+    assert result[2].ensemble_tcp[7] == pytest.approx(.042)
+    assert record.ensemble_tcp[7] == pytest.approx(np.average([.0404, .044], weights=[1., np.exp(-.03)]))
+    assert [entry[0] for entry in plans] == [0, 1, 2, 4]
+    path = tmp_path / "act_trace.sqlite3"
+    with live.ActTrace(path, 50, relative_tcp=True, pick_routes=True) as trace:
+        trace.submit(record)
+    with sqlite3.connect(path) as db:
+        raw, n = db.execute("SELECT phase_mask_u8, ensemble_count FROM pick_routes WHERE tick=4").fetchone()
+    assert n == 2
+    np.testing.assert_array_equal(np.frombuffer(raw, np.uint8).reshape(50, 8), routes)
+
+
+def test_xyz_rejects_missing_or_invalid_routes():
+    link = Mock(pick_phase_filter=True)
+    chunk = np.zeros((50, 7))
+    routes = np.zeros((50, 8), np.uint8)
+    for payload in (chunk, (chunk, None), (chunk, routes[:-1]), (chunk, routes.astype(float)),
+                    (chunk, routes+2), (chunk, routes+[11,0,0,0,0,0,0,0])):
+        link.recv.return_value = 0, payload
+        with pytest.raises(ValueError, match="纠偏标记"):
+            live._receive_chunk(link, 0, 50)
 
 
 def test_680_and_following_in_range_descent_do_not_require_demo_pose():
@@ -343,8 +429,13 @@ def test_execute_accepts_box_already_visible_at_launch(monkeypatch, entry_setup,
     monkeypatch.setattr(vp, "run_pick", Mock())
     for name in ("namedWindow", "destroyAllWindows", "imshow", "waitKey", "getWindowProperty"):
         monkeypatch.setattr(cv2, name, Mock(return_value=1))
-    vp.execute(entry_setup, None, "v8c")
+    vp.execute(entry_setup, SimpleNamespace(pick_ensemble_steps=50, pick_phase_filter=False), "v8c")
     vp.run_pick.assert_called_once()
+    folder = vp.run_pick.call_args.args[-1]
+    assert folder.parent == tmp_path / "output/pick_from_table"
+    config = json.loads((folder / "config_snapshot.json").read_text())
+    assert (config["policy"], config["horizon"], config["ensemble_steps"]) == ("v8c", 50, 50)
+    assert json.loads((folder / "result.json").read_text())["status"] == "interrupted"
     vp.table_boxes.assert_not_called()
 
 

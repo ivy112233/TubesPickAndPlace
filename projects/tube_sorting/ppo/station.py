@@ -47,7 +47,7 @@ def cap_speeds(options: dict) -> None:
             options[key] = min(LOCAL_SPEED, value)
 
 
-def settings() -> tuple:
+def archive_settings() -> tuple:
     """Use V4's observation 2 and taught offsets, with in-memory speed caps only."""
     print("读取原 V4 配置，随后应用部署限速。")
     cfg, grasp, height = grasp_settings(argparse.Namespace(

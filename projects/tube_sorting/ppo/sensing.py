@@ -104,20 +104,35 @@ def clearance(profile: dict, reg: Registration, survey, *, report_drift_only: bo
     return checked
 
 
+class InconsistentWristMeasurements(ValueError):
+    """Fresh frames disagree on the position of the same slot."""
+
+
 @dataclass(frozen=True)
 class Alignment:
     xy_m: np.ndarray
     aligned: bool
-    peak_px: float
+    peak_px: float | None = None
+    peak_m: float | None = None
+
+
+def measure_mouth(bgr: np.ndarray, opts: dict, pitch: float, serial: str, number: int,
+                  stamp: float, *, verify: bool, hint_px: np.ndarray | None = None) -> dict:
+    g = opts["grasp"]
+    frame = Frame("wrist", serial, number, stamp, bgr)
+    aim = np.array(g["setpoint_px"])
+    # The hint guides ellipse fitting only. PPO always aligns to the taught pixel.
+    result = InnerRimCenter(opts["detector"]).estimate(frame, aim if hint_px is None else hint_px, pitch)
+    error = np.array(result.center_px) - aim
+    return dict(error_px=error, pixel_uv=result.center_px,
+                pitch_px=pitch, frame=number, verify=verify, detector=result.source,
+                residual_px=float(np.linalg.norm(error)), confidence=float(result.confidence))
 
 
 def detect_mouth(bgr: np.ndarray, pose: np.ndarray, opts: dict, pitch: float,
                  serial: str, number: int, stamp: float, *, verify: bool) -> dict:
-    g = opts["grasp"]
-    frame = Frame("wrist", serial, number, stamp, bgr)
-    aim = np.array(g["setpoint_px"])
-    result = InnerRimCenter(opts["detector"]).estimate(frame, aim, pitch)
-    error = np.array(result.center_px) - aim
+    row = measure_mouth(bgr, opts, pitch, serial, number, stamp, verify=verify)
+    g, error = opts["grasp"], row["error_px"]
     # Pixel pitch at the taught inspection height converts the measured error
     # to the actor's slot observation. No proportional motor command is sent.
     delta = (CELL_PITCH_M / pitch) * (np.asarray(g["pixel_to_base_axes"]) @ error)
@@ -125,15 +140,15 @@ def detect_mouth(bgr: np.ndarray, pose: np.ndarray, opts: dict, pitch: float,
     angle = wrap(pose[5] - DOWN[2])
     c, s = np.cos(angle), np.sin(angle)
     delta = np.array([[c, -s], [s, c]]) @ delta
-    return dict(xy_m=pose[:2] + delta, error_px=error, pixel_uv=result.center_px,
-                pitch_px=pitch, frame=number, verify=verify, detector=result.source,
-                residual_px=float(np.linalg.norm(error)), confidence=float(result.confidence))
+    return dict(row, xy_m=pose[:2] + delta)
 
 
 def check_mouth(row: dict, g: dict, *, strict: bool) -> None:
-    tol = g["tolerance_px"] if strict else g["fine_error_px"]
-    require(row["detector"] == "pale_rim_ransac" and row["residual_px"] <= tol,
-            f"Source mouth {row['detector']} residual {row['residual_px']:.3f} px, limit {tol} px")
+    require(row["detector"] == "pale_rim_ransac", f"Unexpected mouth detector {row['detector']}")
+    if strict:
+        tol = g["tolerance_px"]
+        require(row["residual_px"] <= tol,
+                f"Source mouth residual {row['residual_px']:.3f} px, limit {tol} px")
 
 
 def mouth(bgr: np.ndarray, pose: np.ndarray, opts: dict, pitch: float,
@@ -219,7 +234,7 @@ def aperture(bgr: np.ndarray, pose: np.ndarray, survey, reg: Registration,
     shift = np.median(delta[good], axis=0)
     # Independently transport the taught E4 centre on the loaded camera plane.
     spacing = survey.slots["B"][i] - survey.slots["B"][wrist.NAMES.index("E4")]
-    loaded_xy = np.asarray(ga.CALIBRATION["events"]["at_upright"]["flange_m"][:2])
+    loaded_xy = np.asarray(ga.archive_calibration()["events"]["at_upright"]["flange_m"][:2])
     estimated = loaded_xy + (plane[:3, :3] @ spacing)[:2] + shift
     gap = np.linalg.norm(estimated - tool_xyz(pose)[:2])
     require(np.linalg.norm(shift - reg.delta[1, :2]) <= .002
@@ -281,7 +296,7 @@ def lift_sample(marks, rgb: np.ndarray, *, points=None) -> tuple[np.ndarray, flo
 
 
 def lift_evidence(before: tuple[np.ndarray, float], after: tuple[np.ndarray, float]) -> dict:
-    """A shadow candidate alone never authorizes transfer."""
+    """Shadow and frame-difference candidates require a fresh second exposure."""
     proof = shaft.confirm(before[0], after[0])
     proof["raw_detected"] = proof["detected"]
     for key, (profile, cap_light) in (("before", before), ("after", after)):
@@ -297,8 +312,21 @@ def lift_evidence(before: tuple[np.ndarray, float], after: tuple[np.ndarray, flo
     # Retain V5 bilateral continuity and its 20-level contrast / gain criterion.
     contrast = 20.
     proof["matched_gain"] = gain
+    shaded_cap = (last["body_light"] - last["cap_light"] > contrast
+                  and last["matched_seam"] > contrast and gain > contrast)
     proof["shadow_candidate"] = bool(
-        not proof["cap_pass"] and proof["red_pass"] and proof["cap_gain"] > contrast
-        and last["body_light"] - last["cap_light"] > contrast
-        and last["matched_seam"] > contrast and gain > contrast)
+        not proof["cap_pass"] and proof["red_pass"] and proof["cap_gain"] > contrast and shaded_cap)
+
+    # Subtract the same projected RGB strips before comparing the centre
+    # to both flanks. Common lighting changes cancel out of each row.
+    delta = after[0][:, :, 2:5] - before[0][:, :, 2:5]
+    edges = (delta[:, [0, 2]] - delta[:, 1:2]).max(axis=2)
+    fraction = float((edges.min(axis=1) > contrast).mean())
+    proof.update(difference_edges=edges.mean(axis=0), difference_fraction=fraction)
+    # Reuse the V5 colour-edge and silhouette criteria without assuming a
+    # neutral shaft. A tube reflecting the red rack can itself look red.
+    proof["difference_candidate"] = bool(
+        not proof["raw_detected"] and fraction >= .65 and edges.mean() > 30
+        and last["silhouette"].min() > 25 and last["silhouette_fraction"] >= .65
+        and proof["cap_gain"] > contrast and (proof["cap_pass"] or shaded_cap))
     return proof

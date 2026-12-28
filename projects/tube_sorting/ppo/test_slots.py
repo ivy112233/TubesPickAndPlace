@@ -51,7 +51,7 @@ def test_slot_prompts(monkeypatch):
     monkeypatch.setattr(deploy.legacy, "prompt", calls.append)
     for mode in ("pick", "single"):
         deploy.approve(mode, dict(channel="virtual", serial="test"), press=False,
-                       with_prior=False, pair=("AF5", "BF3"))
+                       pair=("AF5", "BF3"))
     assert calls == ["RUN STREAM PICK AF5 BF3", "RUN STREAM SINGLE AF5 BF3"]
 
 
@@ -177,7 +177,7 @@ def test_pick_does_not_need_placement_or_replay_evidence(recording, tmp_path, mo
     monkeypatch.setattr(deploy.legacy, "register", lambda *args: None)
     monkeypatch.setattr(deploy.legacy, "start_sample", lambda *args: initial)
     rig = SimpleNamespace(survey=survey, check=lambda: None)
-    deploy.preflight(setup, rig, None, initial, live, False, None, pick_only=True)
+    deploy.preflight(setup, rig, None, initial, live, False, pick_only=True)
     assert ga.read(live / "contact/result.json")["pick_only"]
 
 

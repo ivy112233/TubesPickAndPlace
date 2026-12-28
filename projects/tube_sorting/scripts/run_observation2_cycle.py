@@ -9,9 +9,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from common.diagnostics.run_record import record_run
 from tube_sorting.visual_servo.interface.grasp_cli import speed_percent
 from tube_sorting.common.recording.paths import output_directory
-from tube_sorting.common.recording.storage import json_value
+from tube_sorting.common.recording.storage import atomic_json, json_value
 from tube_sorting.common.workflow.config import Config, DEFAULT_ROOT
 from tube_sorting.visual_servo.workflow.grasp_observation_test import capture_observation_pose
 from tube_sorting.visual_servo.workflow.observation2_cycle import load_settings, run
@@ -92,8 +93,19 @@ def main(argv: list[str] | None = None) -> int:
     logger.debug(f"[grasp-reference] status={reference['reference_status']}; "
           f"target_px={reference['setpoint_px']}; flange_z={settings['target_flange_z_m']:.3f}m; "
           f"profile={reference.get('profile', reference['center_profile'])['path']}")
-    output = args.output or output_directory("tests" if args.align_only else "runs", "observation2_cycle",
-                                            root=config.root, label=f"box1_{slot}_{'align_only' if args.align_only else 'full_cycle'}")
+    if not args.align_only and args.output is None:
+        root = output_directory("runs", "observation2_cycle", root=config.root,
+                                label=f"A{slot}_B{args.target_slot.upper()}")
+        root.mkdir(parents=True)
+        with record_run(root, task="visual_servo", config={"args": vars(args), "settings": settings}):
+            logger.info("本次运行目录 %s", root)
+            return _execute(args, config, settings, slot, root / "attempts/attempt_001", episode=root)
+    output = args.output or output_directory("tests", "observation2_cycle", root=config.root,
+                                            label=f"box1_{slot}_align_only")
+    return _execute(args, config, settings, slot, output)
+
+
+def _execute(args, config, settings, slot, output, *, episode=None):
     logger.debug(f"[mode] {'ALIGN ONLY: no grasp or release' if args.align_only else 'FULL CYCLE: grasp and release'}; "
           f"start={'observation 2' if args.from_observation_2 else 'observation 1'}; "
           f"transit={settings['speed_percent']}%; tracking_approach={settings['grasp']['approach_speed_percent']}%; "
@@ -116,6 +128,8 @@ def main(argv: list[str] | None = None) -> int:
             result = run(config, settings, slot, output, **kwargs)
     finally:
         signal.signal(signal.SIGTERM, previous)
+    if episode is not None:
+        atomic_json(episode / "run_report.json", result)
     print(json.dumps(json_value({key: result[key] for key in (
         "status", "output", "phase", "error", "grasp_executed", "placement_executed") if key in result}),
         ensure_ascii=False, indent=2))

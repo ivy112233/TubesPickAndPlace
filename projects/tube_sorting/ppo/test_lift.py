@@ -11,7 +11,7 @@ from .policy_io import ga
 from .sensing import lift_evidence, lift_sample
 from .test_live import Plant, bench, run
 
-RUNS = [deploy.RUNS / name for name in (
+RUNS = [deploy.ROOT / "runs" / name for name in (
     "20261219T092139213993Z_pick", "20261219T093642718742Z_pick", "20261219T094522891076Z_single")]
 
 
@@ -36,6 +36,52 @@ def test_shaded_cap_requires_confirmation(path):
     for negative in (before, sample(path, "source_verified_0")):
         rejected = lift_evidence(before, negative)
         assert not rejected["detected"] and not rejected["shadow_candidate"]
+        assert not rejected["difference_candidate"]
+
+
+def test_new_red_tinted_shaft_needs_two_sides_and_a_cap():
+    # Use real RGB sampling on a synthetic red-reflecting tube and shaded cap.
+    x, y = np.meshgrid(np.arange(11), np.arange(20))
+    body = np.stack((x, y), axis=-1).astype("f")
+    points = body, body + np.array([0, 20], dtype="f")
+    image = np.full((40, 11, 3), 20, dtype=np.uint8)
+    before = lift_sample(None, image, points=points)
+
+    def detect():
+        return lift_evidence(before, lift_sample(None, image, points=points))
+
+    image[:] = [140, 80, 80]
+    assert not detect()["difference_candidate"]  # global change
+    image[:20, 3:8] = [90, 45, 45]
+    image[20:] = 20
+    assert not detect()["difference_candidate"]  # missing cap
+    image[20:, 3:8] = [70, 10, 10]
+    proof = detect()
+    assert proof["difference_candidate"] and proof["difference_fraction"] == 1.
+    assert not proof["detected"] and not proof["shadow_candidate"]
+    image[:20, :3] = [90, 45, 45]
+    assert not detect()["difference_candidate"]  # only one edge
+
+
+@pytest.mark.parametrize("second", [True, False])
+def test_difference_candidate_requires_new_exposure(tmp_path, monkeypatch, second):
+    labels = []
+    rig = SimpleNamespace(out=tmp_path)
+    adapter = SimpleNamespace(grip=SimpleNamespace(settle=lambda *_: None), baseline=None,
+                              reg=SimpleNamespace(pair=ga.PAIR), rig=rig, report={},
+                              lift_frame=lambda label, state: labels.append(label) or label,
+                              record=lambda *a, **kw: None)
+    monkeypatch.setattr(hardware, "lift_evidence", lambda before, label: dict(
+        detected=False, raw_detected=False, shadow_candidate=False,
+        difference_candidate=label == "lift" or second))
+    if second:
+        hardware.Live.confirm_lift(adapter, None)
+        assert adapter.report["lift_confirmation"] == "d415"
+    else:
+        with pytest.raises(ValueError, match="D415 未确认"):
+            hardware.Live.confirm_lift(adapter, None)
+    assert labels == ["lift", "lift_confirm"]
+    assert ga.read(tmp_path / "shaft.json")["detected"] is second
 
 
 def test_shadow_without_distinct_red_cap_fails():

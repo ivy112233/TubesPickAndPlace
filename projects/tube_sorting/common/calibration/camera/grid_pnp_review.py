@@ -304,8 +304,9 @@ def resolve_run(value):
     path = Path(value)
     if path.is_dir():
         return path.resolve()
-    matches = sorted((ROOT / 'output/runs/slot_approach').glob(
-        f'*_box2_{value.upper()}_coarse_projection_execute'))
+    matches = sorted((p for base in ('visual_servo', 'runs')
+                      for p in (ROOT / 'output' / base / 'slot_approach').glob(
+                          f'*_box2_{value.upper()}_coarse_projection_execute')), key=lambda p: p.name)
     if not matches:
         raise ValueError(f'No saved coarse-only run for {value}; pass its directory')
     return matches[-1]
@@ -322,7 +323,7 @@ def main():
     annotations = (json.loads(args.annotations.read_text()) if args.annotations else new_annotations(run))
     validate_annotations(annotations, run)
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-    output = ROOT / 'output/tests/grid_pnp_review' / f'{stamp}_{run["path"].name}'
+    output = ROOT / 'experiments/tests/grid_pnp_review' / f'{stamp}_{run["path"].name}'
     output.mkdir(parents=True, exist_ok=False)
     atomic_json(output / 'annotations.json', annotations)
     print(f'Saved source: {run["path"]}\nReview session: {output}', flush=True)

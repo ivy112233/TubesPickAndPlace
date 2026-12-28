@@ -1,0 +1,88 @@
+{
+  "method": "Mean B-rack frame offset between independent OBS3 localization and near-view placement verification at the station's vertical wrist orientation. XY tool aim only. No target slot override.",
+  "samples": [
+    {
+      "order": "20261225_222720_917379_AG4_BD4_single",
+      "survey": "20261225_222654_791625_inventory",
+      "world_bias": [
+        2.8353277401970445,
+        -0.3443160945067092
+      ],
+      "local_bias": [
+        -2.842505748703553,
+        0.27891262478448514
+      ],
+      "target_z_mm": 257.17648275834784,
+      "settled_z_mm": 257.57599999999996,
+      "live_sha256": "c20d18c8cdc0c50d2d9490ee768cc776a533458135afe2a8fb618e4761f6dbdb"
+    },
+    {
+      "order": "20261225_230704_882817_AG4_BD4_single",
+      "survey": "20261225_230639_129510_inventory",
+      "world_bias": [
+        2.0358831666363244,
+        -0.6961711871128102
+      ],
+      "local_bias": [
+        -2.0487111628493935,
+        0.6574465713251754
+      ],
+      "target_z_mm": 257.1765055720571,
+      "settled_z_mm": 257.697,
+      "live_sha256": "1a5adf5c4b54fe0794f37aebcaa80eb0a3d41e2f6c4dd728b3f0692ef6efa955"
+    },
+    {
+      "order": "20261225_233919_555528_AF4_BD3_single",
+      "survey": "20261225_233856_119951_inventory",
+      "world_bias": [
+        2.178232227833064,
+        -0.36692155472766075
+      ],
+      "local_bias": [
+        -2.185963878849191,
+        0.31762040320602075
+      ],
+      "target_z_mm": 257.1772475842049,
+      "settled_z_mm": 257.518,
+      "live_sha256": "91e123538d3b57542aaddc8778d64711da76c097834951c0103689f9787b93d7"
+    }
+  ],
+  "vertical_method": "Midrange of stopped dest_view_0 Z minus terminal command for the same upright held descents (mm). Applied inside the existing 0.26 mm stream envelope only.",
+  "turned_high": {
+    "order": "20261227_215349_828163_AE4_BD4_pick",
+    "frame": "place_00_K0",
+    "yaw_deg": -90,
+    "plane_mm": 279.0,
+    "method": "B-rack XY difference from OBS3 to high tool aim. Mean over supported training cells on one held turned-wrist image. Shared geometry, no independent physical validation.",
+    "image_sha256": "e7d3e04d3564713d72b8eb5a54abc421468404a72ee9f6238f2719b5060b4dac",
+    "live_sha256": "ee645d8e523c575bdaa2588c18c362ab13963257531abfa204b8d56ba7324da3",
+    "local_bias_mm": {
+      "BB6": [
+        -3.580503794839125,
+        -0.6007846133118957
+      ],
+      "BC3": [
+        -3.0108009467919183,
+        -0.4047088725789347
+      ],
+      "BC5": [
+        -3.3946994616908377,
+        -0.4120762968760268
+      ],
+      "BD3": [
+        -3.016945871093119,
+        -0.21968426829158139
+      ]
+    },
+    "support": [
+      "BB4",
+      "BB6",
+      "BC3",
+      "BC5",
+      "BC6",
+      "BD3",
+      "BD4",
+      "BD6"
+    ]
+  }
+}

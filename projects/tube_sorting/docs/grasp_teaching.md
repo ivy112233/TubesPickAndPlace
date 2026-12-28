@@ -48,7 +48,7 @@ R重新取景；冻结时不允许点动，需R后继续。冻结后保存检查
 
 该偏移包含高度/目标特征几何等因素，不称为纯光学视差。保存了抓取专用示教后，`run_observation2_cycle.py`自动读取抓取latest；未保存时暂用复用中心作为目标像素，并明确报告 `placement_center_reused_grasp_parallax_not_taught`。保存成功后状态为 `operator_taught_grasp_mouth`。相机、引用中心版本、固定193mm/13mm条件或证据哈希不匹配时拒绝加载。
 
-目录规范：代码在 `scripts/`、`visual_servo/` 和 `common/`，配置在 `config/`，可复用标定输入在 `data/calibration/image_servo/`，每次运行证据在 `output/runs/calibration/`，离线验证在 `output/tests/`。历史文件不移动、不覆盖。
+目录规范：代码在 `scripts/`、`visual_servo/` 和 `common/`，配置在 `config/`，可复用标定输入在 `data/calibration/image_servo/`，每次运行证据在 `output/visual_servo/calibration/`，离线验证在 `experiments/tests/`。历史文件不移动、不覆盖。
 
 ```text
 scripts/calibration/teach_placement_parallax.py     # 同一个CLI，--mode选择
@@ -69,7 +69,7 @@ data/calibration/image_servo/
     grasp_parallax/<时间>_box1_<槽>_grasp_parallax.json
     grasp_parallax_latest.json                    # 首次实际保存抓取示教后才生成
 
-output/runs/calibration/
+output/visual_servo/calibration/
     <时间>_box1_<槽>_grasp_teaching/                # 观察图、PnP、粗位、路径、XY记录
         aligned_frames/<时间纳秒>/                # 冻结原图、实际反馈、唯一口沿测量
     <时间>_box1_<槽>_grasp_parallax/                # 标定原图/标注/内参/calibration.json

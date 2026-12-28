@@ -1,7 +1,6 @@
 """V4 wall-clock benchmark against recorded frames and a virtual arm only."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import time
 
 import numpy as np
@@ -12,8 +11,7 @@ from ppo.policy_io import Reading, ga, require
 
 def main():
     print("模拟设备计时。所有运动和夹爪消息均发送给测试对象，不打开硬件。", flush=True)
-    base = deploy.RUNS / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "_bench")
-    base.mkdir(parents=True)
+    base = deploy.new_run("bench")
     print(base, flush=True)
     marker = dict(hardware_opened=False, virtual_plant=True, actor=deploy.versions()["actor"], pair=ga.PAIR)
     ga.save(base / "mock.json", marker)

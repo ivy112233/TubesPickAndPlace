@@ -4,6 +4,7 @@ from collections import deque
 import numpy as np
 
 from ..motion.relative_tcp import PushYAggregation
+from . import roll_jepa
 
 
 class PostPushFinish:
@@ -70,3 +71,8 @@ class PostPushFinish:
             self.report.update(advance_mm=(self.peak_y-self.start_y)*1000,
                                retreat_mm=retreat*1000, max_prediction_mm=max(distances)*1000,
                                max_span_mm=span*1000)
+
+
+class RollJepaFinish(PostPushFinish):
+    """Same feedback gates and quiet duration, using the full native 16-step forecast."""
+    horizon = roll_jepa.HORIZON

@@ -13,8 +13,6 @@ from tube_sorting.common.recording.storage import atomic_json
 
 def simulation_config(config):
     copied = Config(config.values, config.root, config.sources)
-    if copied.values["recording"]["root"] == "output/runs/full_cycle":
-        copied.values["recording"]["root"] = "output/tests/simulation"
     copied.values["inventory"]["path"] = "data/simulation/inventory.json"
     copied.values["transport"]["routes_path"] = "data/simulation/motion_routes.json"
     copied.values["teaching"]["records_path"] = "data/simulation/slot_teaching.json"

@@ -5,7 +5,6 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 import csv
-from datetime import datetime
 from functools import partial
 import hashlib
 from itertools import islice
@@ -16,13 +15,13 @@ import signal
 import sys
 from threading import Event, Timer
 import time
-from uuid import uuid4
 
 import cv2
 import numpy as np
 
 import box_cycle
 from collect_episode import PROJECT, load_task
+from common.diagnostics.run_record import event, model_info, record_run, run_path
 from expert_table import TABLE_RETREAT_M, check_joint_sweep, save
 from expert_table_pick import check_start
 from export_placement_video import export_video
@@ -33,8 +32,9 @@ from tube_box_transfer.hardware.expert_stop import ExpertStop, ExpertStopped
 from tube_box_transfer.hardware.piper_can import STILL_ANGLE_RAD, STILL_WINDOW_S, piper_session
 from tube_box_transfer.motion.fixture_kinematics import fixture_ik
 from tube_box_transfer.motion.teaching import Point
+from tube_box_transfer.policy import roll_jepa
 from tube_box_transfer.policy.act_trace import ActTrace
-from tube_box_transfer.policy.live import (CAMERAS, FPS, _act_step, draw_goal,
+from tube_box_transfer.policy.live import (CAMERAS, FPS, PICK_HORIZON, _act_step, draw_goal,
                                            policy_process, rollout)
 from tube_box_transfer.policy.pick import PickGuard, PickTarget, table_boxes
 from tube_box_transfer.skills.fixture_pick import (FixturePickup, offline_joint_limits,
@@ -46,15 +46,24 @@ DATA = PROJECT/"datasets/pick_from_table"
 WINDOW = "Piper B | D455 + D435i | PICK"
 CAMERA_RECOVERY_S = 10.  # Only while stationary at the pickup start.
 CHECKPOINTS = {"act": RUN/"act/best.pt", "v8c": RUN/"v8c/final.pt",
-               "v8c-xyz": RUN/"v8c_xyz/final.pt"}
+               "v8c-xyz": RUN/"v8c_xyz/final.pt",
+               "roll-jepa": roll_jepa.checkpoint(PROJECT, "pick")}
 
 
 def read(path):
     return json.loads(path.read_text())
 
 
+def pick_horizon(policy):
+    return roll_jepa.HORIZON if policy == "roll-jepa" else PICK_HORIZON
+
+
 def verify_files(policy):
-    summary = read(RUN/"evaluation/summary.json")
+    if policy == "roll-jepa":
+        summary = {"audit_sha256": "b3700fb4036054391f70a7d32d06d6c6a79dbedf60295f943a82cd42a5d9ae35",
+                   "roll-jepa_sha256": roll_jepa.CHECKSUMS["pick"]}
+    else:
+        summary = read(RUN/"evaluation/summary.json")
     if policy == "v8c-xyz":
         xyz = read(RUN/"v8c_xyz/evaluation/summary.json")
         if (xyz["audit_sha256"] != summary["audit_sha256"]
@@ -199,7 +208,7 @@ def infer_once(setup, link, frames, box, state):
     # A fresh deque is intentional. No stationary preview can contribute to execution.
     start = time.monotonic()
     plans = deque()
-    pred, _, _ = _act_step(link, 0, start+.5, frames, state, box, plans, 50,
+    pred, _, _ = _act_step(link, 0, start+.5, frames, state, box, plans, link.action_horizon,
                            solver=setup.solver, representation="relative_tcp")
     tcp = plans[0][1][0]
     setup.guard.check_joints(pred[:6], "取盒预推理")
@@ -219,16 +228,16 @@ def preflight(setup, link):
         for i in range(90):
             frames = tuple(stream.read()[1] for stream in streams)
             if any(frame is None for frame in frames):
-                raise RuntimeError("取盒留出视频读取失败")
+                raise RuntimeError("取盒示范视频读取失败")
             match = target.update(i/FPS, frames[0])
             if match:
                 break
         if (not match or match[0] != row["color"] or
                 np.max(abs(np.subtract(match[1],row["goal_xyxy"]))) > 5):
-            raise ValueError("留出示范 27 未能稳定识别目标")
+            raise ValueError("取盒示范 27 未能稳定识别目标")
         state = np.r_[setup.q, setup.width/1000].astype(np.float32)
         checks = [infer_once(setup, link, frames, match[1], state) for _ in range(5)]
-        print(f"留出录像 27 · {match} · 首拍 TCP mm {checks[-1]['first_xyz_mm']} · "
+        print(f"示范录像 27 · {match} · 首拍 TCP mm {checks[-1]['first_xyz_mm']} · "
               f"推理和逆解耗时 ms {[c['latency_ms'] for c in checks]}", flush=True)
         if max(c["latency_ms"] for c in checks[1:]) >= 1000/FPS:
             raise TimeoutError("模型推理和逆解未满足 30 Hz 周期")
@@ -377,11 +386,17 @@ def wait_for_box(arm, setup, cams, link, panel, control):
 
 def run_pick(setup, cams, link, panel, control, verify, directory):
     task = setup.task
+    horizon = pick_horizon(panel.policy)
     report = dict(policy=panel.policy, checkpoint=str(CHECKPOINTS[panel.policy]),
                   can_transport=task["can_transport"], cameras=task["selected_cameras"],
                   task="pick_from_table", fps=FPS, prompt="fixed_initial_d455_box",
+                  action_representation="relative_tcp", action_horizon=horizon,
+                  ensemble_window_steps=link.pick_ensemble_steps,
+                  match_phase_and_corrections=link.pick_phase_filter,
                   joint_limits_rad=setup.guard.bounds.tolist(),
                   outcome="interrupted", events=setup.guard.events)
+    if panel.policy == "roll-jepa":
+        report["feedback_history_steps"] = roll_jepa.HISTORY
     trace = None
     try:
         # Drain the trace only after the stop/hold and CAN session have unwound.
@@ -391,14 +406,17 @@ def run_pick(setup, cams, link, panel, control, verify, directory):
             arm.before_command = cams.pair
             panel.status = "DIRECT MOVEJ TO START | KEEP CLEAR"
             print("准备从当前位置直接 MoveJ 至取盒起点，请远离运动区域。", flush=True)
+            event(directory, "stage", name="approach")
             approach(arm, setup, report)
             report["start_rad"] = list(arm.joints.msg)
+            event(directory, "stage", name="wait_for_box", start_joints_rad=report["start_rad"])
             file = recording.enter_context((directory/"actions.csv").open("x", buffering=1))
             log = csv.writer(file)
             columns = [f"j{i}_rad" for i in range(1,7)] + ["gripper_m"]
             log.writerow(["tick", *(f"{prefix}_{k}" for prefix in ("actual","pred","sent")
                                    for k in columns), "latest_query_tick", "plan_step"])
-            trace = recording.enter_context(ActTrace(directory/"act_trace.sqlite3", 50, relative_tcp=True))
+            trace = recording.enter_context(ActTrace(directory/"act_trace.sqlite3", horizon,
+                                                     relative_tcp=True, pick_routes=link.pick_phase_filter))
             while True:
                 color, box, preview = wait_for_box(arm, setup, cams, link, panel, control)
                 panel.status = "CHECKING TARGET | KEEP CLEAR"
@@ -416,12 +434,14 @@ def run_pick(setup, cams, link, panel, control, verify, directory):
                 print("放行前目标发生变化，等待重新锁框并确认。", flush=True)
             panel.waiting = False
             report.update(color=color, goal_xyxy_px=box, preview=preview)
+            event(directory, "stage", name="policy", color=color, goal_xyxy_px=box)
             if not cv2.imwrite(str(directory/"goal_d455.png"), draw_goal(image,box)):
                 raise OSError("保存目标框失败")
             panel.status = "EXECUTING | FIXED START BOX | KEEP CLEAR"
             print("开始单次取盒，使用固定起始框。按空格或 Esc 停止并请求保持。", flush=True)
             rollout(arm, partial(cams.observation,include_frame_stamps=True), box, link,
-                    "act-relative", 50, 90, 115, log, trace, pick_guard=setup.guard)
+                    "roll-jepa" if panel.policy == "roll-jepa" else "act-relative",
+                    horizon, 90, 115, log, trace, pick_guard=setup.guard)
             if not setup.guard.done:
                 raise TimeoutError("取盒 115 秒内未到达 P5")
             report["outcome"] = "p5_reached"
@@ -447,11 +467,20 @@ def run_pick(setup, cams, link, panel, control, verify, directory):
 def execute(setup, link, policy):
     verify = box_cycle.bind_box_station(setup.task)
     setup.verify_camera_ids(setup.task["selected_cameras"])
-    root = PROJECT/"output/pick_validation"
+    root = PROJECT/"output/pick_from_table"
     root.mkdir(parents=True,exist_ok=True)
     if shutil.disk_usage(root).free < 8*1024**3:
         raise OSError("逐拍记录需要至少 8 GiB 可用空间")
-    directory = root/f"{datetime.now():%Y%m%d_%H%M%S}_{policy}_{uuid4().hex[:8]}"
+    directory = run_path(root, policy)
+    directory.mkdir()
+    config = dict(policy=policy, task_config=setup.task, model=model_info(CHECKPOINTS[policy]),
+                  horizon=pick_horizon(policy), ensemble_steps=link.pick_ensemble_steps,
+                  match_phase_and_corrections=link.pick_phase_filter)
+    with record_run(directory, task="pick_from_table", config=config):
+        _execute(setup, link, policy, verify, directory)
+
+
+def _execute(setup, link, policy, verify, directory):
     control, panel = ExpertStop(), Panel(policy)
     print("启动单次验证。确认空爪和运动路径净空。到位后识别盒子，等待 Enter 确认。", flush=True)
     with camera_session(setup) as cams, ExitStack() as ui:
@@ -473,7 +502,6 @@ def execute(setup, link, policy):
                 if key in (10,13):
                     panel.authorize()
                 if job is None:
-                    directory.mkdir()
                     job = pool.submit(run_pick, setup,cams,link,panel,control,verify,directory)
         except BaseException as exc:
             panel.ui_error = str(exc) or type(exc).__name__
@@ -502,8 +530,12 @@ def main(argv=None):
         return
     checkpoint = CHECKPOINTS[args.policy]
     with policy_process(PROJECT, "pick-"+args.policy, checkpoint) as (link, horizon):
-        if horizon != 50 or link.requires_goal_uv != (args.policy != "act") or link.goal_site is not None:
+        if (horizon != pick_horizon(args.policy) or link.requires_goal_uv != (args.policy != "act")
+                or link.goal_site is not None or link.pick_phase_filter != (args.policy == "v8c-xyz")):
             raise ValueError("取盒策略输入规格不匹配")
+        link.action_horizon = horizon
+        match = " · 仅同阶段且逐轴纠偏标记一致" if link.pick_phase_filter else ""
+        print(f"取盒预测 {horizon} 步 · 时间集成最近 {link.pick_ensemble_steps} 步{match} · 每拍执行 1 步", flush=True)
         if not args.execute:
             preflight(setup, link)
         if args.check_cameras:

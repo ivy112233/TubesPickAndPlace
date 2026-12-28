@@ -7,14 +7,14 @@ A 臂负责在试管架之间抓放单支试管，B 臂负责在固定盒座和�
 | 要做什么 | 先读哪份文档 | 代码位置 |
 | --- | --- | --- |
 | A 臂 · 视觉伺服抓放、扫码和库存复核 | [单管分拣操作指南](projects/tube_sorting/START_HERE.md) | [visual_servo](projects/tube_sorting/visual_servo/) |
-| A 臂 · Grid02 模型自检、更新 PPO 权重 | [更新权重](projects/tube_sorting/START_HERE.md#更新-ppo-权重) · [模型与工位参考](projects/tube_sorting/ppo/README.md) | [ppo](projects/tube_sorting/ppo/) |
+| A 臂 · Grid02 直指版 PPO 抓放、模型自检和更新权重 | [操作指南](projects/tube_sorting/START_HERE.md#grid02-实机流程) · [标定与控制](projects/tube_sorting/ppo/README.md) | [ppo](projects/tube_sorting/ppo/) |
 | B 臂 · 盒座取盒、白桌放盒和取回 | [整盒搬运](projects/box_transfer/README.md) · [示范采集](projects/box_transfer/docs/demonstrations.md) | [tube_box_transfer](projects/box_transfer/src/tube_box_transfer/) |
 | B 臂 · 训练和验证 ACT、Diffusion Policy | [训练说明](projects/box_transfer/training/README.md) | [training](projects/box_transfer/training/) |
 | 手动拖动示教、双相机采集 | [PiPER-X 示教](projects/piperx_teach/README.md) | [piperx_teach](projects/piperx_teach/) |
 | Quest 遥操作、三路 RGB 录像 | [遥操作说明](projects/teleop/README.md) | [teleop/src](projects/teleop/src/) |
 | 按单次任务同步录制相机与机械臂反馈 | [真机录制说明](scripts/record_real.md) | [record_real.py](scripts/record_real.py) |
 
-**Grid02 当前仅支持离线模型自检。** 原 A 臂同步录制已删除，缺少配准用的图像和位姿。更换权重不能恢复这些数据。详见[工位参考说明](projects/tube_sorting/ppo/README.md#为什么还需要工位参考)。
+Grid02 实机使用固定标定、本次双相机观测和机械臂反馈。**实机窗口启动时会自动调爪，可能移动机械臂。** 使用前请阅读[工位与试管尺寸说明](projects/tube_sorting/ppo/README.md#固定标定与现场测量)。
 
 ## 在已配置的工作站上离线检查
 
@@ -49,4 +49,20 @@ A 臂负责在试管架之间抓放单支试管，B 臂负责在固定盒座和�
 
 **从 GitHub 克隆后**，需另行准备 Python 环境和所用工位的本地资料。单管启动脚本使用根目录 `.venv/`。仓库包含 Grid02 当前权重和离线样例。TAPIR 检查点在本机 `projects/tube_sorting/models/`，B 臂训练数据和实验权重由 `projects/box_transfer/` 管理。
 
-子项目的 `data/` 存放运行输入，`output/` 存放运行结果，Grid02 的结果单独写入 `ppo/runs/`。跨项目真机录制默认写入根目录 `datasets/real_station/`。部分历史输出仍是示教参考，清理前请核对读取方。文档中标为本地的路径可能只在原工作站上存在。
+## 运行结果
+
+在对应子项目下找 `output/`。每次真机验证单独建目录，按北京时间排序。例如，`projects/tube_sorting/output/ppo/20261225_143012_123456_AG4_BE4_single/` 表示一次从 A 架 G4 到 B 架 E4 的单管抓放。
+
+| 子项目 | 任务 | 默认目录 |
+| --- | --- | --- |
+| `box_transfer` | 放盒到白桌 · `box-arm validate` | `output/place_on_table/` |
+| `box_transfer` | 从白桌取盒 · `box-arm validate-pick` | `output/pick_from_table/` |
+| `box_transfer` | 放回基座、完整流程（预留） | `output/place_in_fixture/`、`output/full_cycle/` |
+| `tube_sorting` | Grid02 实机观测、空跑、抓取、抓放 | `output/ppo/` |
+| `tube_sorting` | 视觉伺服 GUI 与单管抓放 | `output/visual_servo/` |
+
+**复查一轮运行**　先打开 `result.json` 查看状态，再看 `console.log`、`events.jsonl` 和 `config_snapshot.json`。整盒验证保留原生 `outcome` 和保持反馈，PPO 的完整凭据见 `complete.json`，视觉伺服 GUI 的每次尝试见 `attempts/`。批量验证在批次目录中每轮分开保存。流程结束不代表已验证实物落座。
+
+**离线和训练**　单管模型自检、轨迹检查及回放基准写入 `experiments/ppo/`，模拟与诊断写入 `experiments/tests/`。新训练和分析任务指定输出路径时优先使用各子项目的 `experiments/`。可复用输入放在 `data/`，专门采集的样本放在 `datasets/`。跨项目录制仍写入根目录 `datasets/real_station/`。显式指定的输出目录优先。
+
+**历史数据**　原有 `ppo/runs/`、`output/runs/`、旧验证记录和训练权重均保留原位。部分文件仍用于示教、部署校验、回放或防重复执行。不要按目录名批量删除。运行结果默认只保存在本机，空目录在首次使用时创建。

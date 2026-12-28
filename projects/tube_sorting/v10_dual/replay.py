@@ -1,0 +1,78 @@
+"""Fixed-history diagnostics. A different decision never changes a recorded next frame."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+from ppo import live
+from ppo.policy_io import tool_xyz
+from ppo.vision import read
+from v5_dual.route import turn
+from v5_dual.servo import confirm_close, confirm_insert
+
+from .archive import events, read_start, read_survey, rgb
+from .controller import prepare
+from .policy import History, Policy
+
+
+def replay(folder: Path, policy: Policy) -> dict:
+    rows = events(folder)
+    decisions = [r for r in rows if r["kind"] in ("v5_rgb", "v10_rgb")]
+    if not decisions:
+        raise ValueError("No paired V5/V10 decisions. PPO images require separate phase analysis.")
+    pair = tuple(read(folder / "config_snapshot.json")["pair"])
+    survey = read_survey(folder, pair, policy)
+    cfg, _, profile = live.settings()
+    plan = prepare(cfg, survey, read_start(folder), profile)
+    history = History(policy, plan.order, low=plan.planes.low)
+    captures = {r["label"]: r for r in rows if r["kind"] == "rgb"}
+    trace = []
+    for e in decisions:
+        part, k, label = e["part"], e["k"], e["label"]
+        if part != history.part:
+            if part != 1:
+                raise ValueError("Unexpected reversal of stage")
+            history.handoff()
+        pose = np.asarray(e["pose"])
+        frames = [rgb(folder / f"{label}_{name}.png") for name in ("wrist", "side")]
+        x = plan.decision(history, pose, k, *frames)
+        if k == 2:
+            confirm = confirm_insert if part else confirm_close
+            after = np.asarray(e.get("after_inference_pose", pose))
+            x["confirmation_height_mm"] = plan.planes.height_mm(part, k, after)
+            x["frame_confirmation_only"] = confirm(x["raw_mm"], x["confirmation_height_mm"])
+            if not part and trace and trace[-1]["k"] == 1 and x["frame_confirmation_only"]:
+                x["p1_extra_correction"] = bool(trace[-1]["bounded_mm"][:2] @ x["bounded_mm"][:2] > 0)
+        x.update(
+            label=label,
+            flange_pose_m_rad=pose,
+            q_rad=e["q"],
+            recorded_raw_mm=e["raw_mm"],
+            recorded_stage=e["kind"],
+            pair_time_difference_ms=captures[label]["separation_ms"],
+        )
+        if trace and part == trace[-1]["part"]:
+            last = trace[-1]
+            delta = tool_xyz(pose) - tool_xyz(np.asarray(last["flange_pose_m_rad"]))
+            last["recorded_tcp_delta_mm"] = 1000 * delta
+            last["recorded_local_delta_mm"] = 1000 * (turn(pair[part]).T @ delta)
+        trace.append(x)
+    counts = [sum(x["part"] == i for x in trace) for i in range(2)]
+    return {
+        "kind": "recorded_rgb_only",
+        "record": folder.name,
+        "pair": pair,
+        "counts": counts,
+        "predictions": trace,
+        "nominal_planes_m": plan.planes.flange_m,
+        "source_status": read(folder / "result.json")["status"],
+        "source_io": {
+            k: v
+            for k, v in read(folder / "io.json").items()
+            if k in ("grip_attempted", "release_attempted", "press_executed", "seating_verified")
+        },
+        "hardware_operated": False,
+        "closed_loop_outcome": None,
+        "note": "Only the recorded controller moved. Predicted corrections are not physical errors.",
+    }

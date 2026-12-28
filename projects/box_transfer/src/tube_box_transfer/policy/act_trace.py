@@ -56,17 +56,24 @@ class ActTick:
     base_chunk: np.ndarray | None = None
     policy_stage: str | None = None
     native_tcp: np.ndarray | None = None
+    pick_routes: np.ndarray | None = None
+    ensemble_count: int | None = None
 
 
 class ActTrace:
-    def __init__(self, path: Path, horizon: int, *, relative_tcp=False, hybrid=False, multistage=False):
+    def __init__(self, path: Path, horizon: int, *, relative_tcp=False, hybrid=False, multistage=False,
+                 pick_routes=False):
         if hybrid and not relative_tcp:
             raise ValueError("双模型记录要求末端位姿")
         if multistage and (hybrid or not relative_tcp):
             raise ValueError("多阶段记录要求独立的相对末端 ACT")
+        if pick_routes and (hybrid or multistage or not relative_tcp):
+            raise ValueError("取盒阶段记录要求独立的相对末端 ACT")
         self.path = path
         self.horizon = horizon
         self.schema_version = 4 if multistage else 3 if hybrid else 2 if relative_tcp else 1
+        if pick_routes:
+            self.schema_version = 5
         self.pending = deque()
         self.saved = 0
         self.timings = []
@@ -93,6 +100,9 @@ class ActTrace:
             if self.schema_version == 4:
                 self.db.execute("""CREATE TABLE native_act (
                     tick INTEGER PRIMARY KEY, stage TEXT NOT NULL, xyz_quat_width_f64 BLOB NOT NULL)""")
+            if self.schema_version == 5:
+                self.db.execute("""CREATE TABLE pick_routes (
+                    tick INTEGER PRIMARY KEY, phase_mask_u8 BLOB NOT NULL, ensemble_count INTEGER)""")
             self.db.execute(f"PRAGMA user_version={self.schema_version}")
             self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="act-trace")
         except BaseException:
@@ -143,6 +153,9 @@ class ActTrace:
             if self.schema_version == 4 and row.native_tcp is not None:
                 self.db.execute("INSERT INTO native_act VALUES (?,?,?)", (
                     row.tick, row.policy_stage, blob(row.native_tcp, "<f8")))
+            if self.schema_version == 5 and row.pick_routes is not None:
+                self.db.execute("INSERT INTO pick_routes VALUES (?,?,?)", (
+                    row.tick, blob(row.pick_routes, "u1"), row.ensemble_count))
         self.saved += 1
 
     def __exit__(self, exc_type, exc_value, traceback):

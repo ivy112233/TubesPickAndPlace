@@ -71,6 +71,10 @@ def _robust_effort_spread(values) -> float:
     return float(1.4826 * median_absolute_deviation)
 
 
+class TCPArrivalTimeout(RuntimeError):
+    """A TCP command reached its deadline without an arrival confirmation."""
+
+
 class XYStoppedWithResidual(RuntimeError):
     """An executed XY step stopped near its goal and needs fresh vision."""
 
@@ -1429,7 +1433,8 @@ class PiperHardware:
                             raise
             else:
                 time.sleep(0.05)
-        raise RuntimeError(
+        error_type = TCPArrivalTimeout if callback_error is None and latest is not None else RuntimeError
+        raise error_type(
             f"{label} timed out: target={target.tolist()} "
             f"latest={None if latest is None else latest.tolist()} "
             f"position_error_m={position_error:.6f} "

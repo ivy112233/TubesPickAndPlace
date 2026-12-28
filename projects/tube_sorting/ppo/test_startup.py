@@ -177,7 +177,7 @@ def test_dry_reaches_obs3_before_ppo_and_returns(bench, tmp_path, monkeypatch, s
     out = tmp_path / "sim_dry"
     out.mkdir()
     plant, calls = virtual_station(bench, out, monkeypatch, source=source)
-    deploy.manual("dry", None, out, bench[0])
+    deploy.manual("dry", out, bench[0])
     assert calls == ["RUN STREAM DRY AG4 BE4 RETURN OBS3", "read", "enable", "move",
                      "register", "move"]
     assert ga.read(out / "entry.json")["kind"] == "direct_obs3"
@@ -186,14 +186,14 @@ def test_dry_reaches_obs3_before_ppo_and_returns(bench, tmp_path, monkeypatch, s
     assert ga.read(out / "initial.json")["obs3_distance_m"] > .38
     assert ga.read(out / "start.json")["tcp"][2] > .51
     assert len(plant.poses) > 1988 and plant.hold_requests == 1 and not plant.jaws
-    assert deploy.prior_dry(out.name, bench[0].code)[1].shape == (497, 6)
+    assert ga.read(out / "complete.json")["steps"] == 497
 
 
 @pytest.mark.parametrize("fault", ["", "already", "feedback", "stall_j3", "joint_limit", "camera"])
 def test_observe_or_abort_without_ppo(bench, tmp_path, monkeypatch, fault):
     plant, calls = virtual_station(bench, tmp_path, monkeypatch, fault)
     if fault in ("", "already"):
-        deploy.manual("observe", None, tmp_path, bench[0])
+        deploy.manual("observe", tmp_path, bench[0])
         result = ga.read(tmp_path / "complete.json")
         assert result["status"] == "observation_completed"
         assert calls[0] == "RUN OBS3"
@@ -202,7 +202,7 @@ def test_observe_or_abort_without_ppo(bench, tmp_path, monkeypatch, fault):
         assert "register" not in calls
     else:
         with pytest.raises((ValueError, RuntimeError)):
-            deploy.manual("dry", None, tmp_path, bench[0])
+            deploy.manual("dry", tmp_path, bench[0])
         assert (tmp_path / "initial.json").is_file()
         assert not (tmp_path / "complete.json").exists()
         if fault == "joint_limit":
@@ -232,7 +232,7 @@ def test_park_to_obs3_is_one_movej_without_motor_state_query(
     plant, calls = virtual_station(bench, tmp_path, monkeypatch, initial=(p, q, width))
     monkeypatch.setattr(startup.obs, "parked_reference", lambda: pytest.fail("historical pose lookup"))
     plant.get_driver_states = lambda *_: pytest.fail("unexpected rest status query")
-    deploy.manual("observe", None, tmp_path, bench[0])
+    deploy.manual("observe", tmp_path, bench[0])
     assert calls == ["RUN OBS3", "read", "enable", "move"]
     assert not plant.jaws and not plant.poses
     entry = ga.read(tmp_path / "entry.json")
@@ -261,7 +261,7 @@ def test_park_does_not_require_a_recorded_joint_pair(bench, j2, j3):
 def test_ag7_restart_one_movej_through_live_callbacks(bench, tmp_path, monkeypatch):
     plant, calls = virtual_station(bench, tmp_path, monkeypatch, initial=ag7_stop())
     monkeypatch.setattr(startup.obs, "check_space", lambda *a, **kw: pytest.fail("legacy park box"))
-    deploy.manual("observe", None, tmp_path, bench[0])
+    deploy.manual("observe", tmp_path, bench[0])
     assert calls == ["RUN OBS3", "read", "enable", "move"]
     assert not plant.jaws and not plant.poses
     ga.verify_start(bench[0].cfg, plant.p, plant.q, plant.w)
@@ -284,7 +284,7 @@ def test_partial_unfold_checks_tag_after_arrival(bench, tmp_path, monkeypatch):
 
     monkeypatch.setattr(deploy.legacy, "register", missing_tag)
     with pytest.raises(ValueError, match="观察位 3 的 D415"):
-        deploy.manual("pick", None, tmp_path, bench[0])
+        deploy.manual("pick", tmp_path, bench[0])
     assert calls == ["RUN STREAM PICK AG4", "read", "enable", "move", "survey"]
     assert ga.read(tmp_path / "entry.json")["kind"] == "direct_obs3"
     assert plant.hold_requests == 1 and not plant.poses and not plant.jaws
@@ -327,8 +327,9 @@ def simulate_startup_jaw(plant, calls, *, stuck=False):
 
 def prepare_grid(bench, out, plant):
     setup = bench[0]
-    grid = deploy.GridStartup(setup.cfg, setup.opts, setup.profile, setup.code)
-    return deploy.on_device("inventory", out, grid, plant, plant, deploy.binding(), None, None, False)
+    plant.survey.station = True
+    grid = deploy.LiveSetup(setup.cfg, setup.opts, setup.profile, setup.code)
+    return deploy.on_device("inventory", out, grid, plant, plant, deploy.binding(), False)
 
 
 @pytest.mark.parametrize("case,width", [

@@ -6,14 +6,15 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .settings import GRID, HAND_EYE as HAND_EYE_PATH
 from .close import _project, _spacing, red_support, refine_close_rack
 from .inner_rim import measure
 from .rgb import PICK, PLACE, ROWS, PITCH, RIM, CELL, InvalidMarks
 
 ROOT = Path(__file__).parent
 SETTINGS = json.loads((ROOT/"reference.json").read_text())["detector"]
-WRIST = json.loads((ROOT/"registration.json").read_text())["wrist"]
-HAND_EYE = np.asarray(WRIST["flange_from_cv_m"])
+WRIST = GRID["wrist"]
+HAND_EYE = np.asarray(json.loads(HAND_EYE_PATH.read_text())["T_flange_camera"])
 K = np.asarray(WRIST["K"], float)
 # In the simulator arrays and OpenCV drawing routines the pixel origin
 # is the centre of the upper-left texel. Real data uses its recorded K.

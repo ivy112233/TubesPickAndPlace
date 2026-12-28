@@ -87,9 +87,11 @@ def versions():
         ("config", ROOT.parent / "config", ("*.yaml", "*.json")),
     ):
         paths = {str(p.relative_to(directory)): digest(p)
-                 for pat in patterns for p in directory.rglob(pat)}
+                 for pat in patterns for p in directory.rglob(pat) if p.name != "registration.json"}
         require(paths, "Missing " + name)
         result[name] = hashlib.sha256(json.dumps(paths, sort_keys=True).encode()).hexdigest()
+    from .vision import GEOMETRY
+    result["optics"] = [digest(HAND_EYE), digest(GEOMETRY)]
     return dict(source=result, actor=identity())
 
 

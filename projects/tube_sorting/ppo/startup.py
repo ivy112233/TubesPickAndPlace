@@ -89,7 +89,9 @@ def plan(cfg, state: tuple, profile: dict) -> dict:
     obs.check_start_joints(cfg, q)
     inspection_tip_z = SERVO_Z_M - ga.TIP[2]
     jaw = {}
-    if grid_startup:
+    if profile.get("after_press"):
+        require(abs(width - obs.NARROW_M) <= profile["width_tol_m"], "按压后空爪复位状态已改变")
+    elif grid_startup:
         # Do not close wide fingers around a tube at inspection height.
         for pose in (p, model.fk(q)):
             check_clearance(pose, inspection_tip_z - TOL, profile, adjust_jaw=True)
@@ -149,21 +151,22 @@ def execute(cfg, rig, device, link: dict, start: tuple, profile: dict, out: Path
     ga.save(out / "enabled_plan.json", route)
     model = ga.PiperModel(cfg)
     driver = device.arm.driver
-    if "jaw_target_m" in route:
-        target = route["jaw_target_m"]
-        force = device.settings["gripper_force_n"]
-        tolerance = device.settings["gripper_tolerance_m"]
-        require(force == 1. and tolerance == .001, "Unexpected V4 jaw settings")
+    if profile.get("grid_startup"):
         rig.check()
         device.guard.raise_if_failed()
         # A previous pick-only run may still be holding a tube. Use contact
         # feedback, independent of the initial opening, before changing it.
         jaw = driver.gripper.get_gripper_status()
         stamp = _feedback_stamp(jaw)
-        require(stamp is not None and -.02 <= time.time()-stamp <= .25, "调爪前夹爪反馈过期")
+        require(stamp is not None and -.02 <= time.time()-stamp <= .25, "回位前夹爪反馈过期")
         effort = getattr(jaw.msg, "force", None)
         require(effort is not None and abs(effort) < CONTACT_MIN_N,
                 "未确认空爪，夹爪有接触力或力反馈无效，请核实持管状态")
+    if "jaw_target_m" in route:
+        target = route["jaw_target_m"]
+        force = device.settings["gripper_force_n"]
+        tolerance = device.settings["gripper_tolerance_m"]
+        require(force == 1. and tolerance == .001, "Unexpected V4 jaw settings")
         device.arm.move_gripper(target, force, tolerance_m=tolerance)
         driver.wait_for_gripper_still(target, tolerance_m=tolerance)
         current = legacy.read_state(rig, device)

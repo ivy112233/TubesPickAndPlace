@@ -1,0 +1,265 @@
+{
+  "camera_geometry": "native 640x480 straight wrist, open approach, no motor width used as physical spacing",
+  "description": "Fitted on earlier in-height preclose images followed by paired lift and carry evidence. Left and right red transitions and shoulder midpoint. December 15 lift labels are image review only.",
+  "vertical_edges": [
+    [
+      306,
+      406,
+      330,
+      427
+    ],
+    [
+      366,
+      406,
+      390,
+      427
+    ]
+  ],
+  "shoulders": [
+    [
+      280,
+      381,
+      295,
+      414
+    ],
+    [
+      405,
+      381,
+      420,
+      414
+    ]
+  ],
+  "references": [
+    {
+      "id": "20261225_221327_227453_AG4_BD4_single",
+      "folder": "output/ppo/20261225_221327_227453_AG4_BD4_single/pick_evidence",
+      "support": "d415",
+      "z_mm": 220.396,
+      "grip_command_mm": 5.1000000000000005,
+      "rim_uv": [
+        347.95237731933594,
+        408.02435302734375
+      ],
+      "edges": [
+        319.5289548022599,
+        377.1076388888889,
+        396.0665859564165,
+        399.0422535211268
+      ],
+      "offsets_uv": [
+        [
+          28.423422517076062,
+          10.469933288572122
+        ],
+        [
+          -29.155261569552977,
+          10.469933288572122
+        ]
+      ],
+      "sha256": {
+        "after_descent.png": "f46fe1e65e9604730b883d96f3925db6b4777312bc0c155a8733eb05a9bc31ab",
+        "after_descent.json": "33b50e6b7d7593e8f8597d18a65509c15705112b3885f66287d5ae53702cc464",
+        "after_lift.png": "a97c172c25830432a53eec1b422e2f2c5eb02a13cf70720253a3f68794b97588",
+        "at_hover.png": "934632fd36acd32b15551be5532254680b636aeac5028a5c3a4cc90633c7d6e5"
+      }
+    },
+    {
+      "id": "20261225_230704_882817_AG4_BD4_single",
+      "folder": "output/ppo/20261225_230704_882817_AG4_BD4_single/pick_evidence",
+      "support": "d415",
+      "z_mm": 220.128,
+      "grip_command_mm": 5.1000000000000005,
+      "rim_uv": [
+        347.81693267822266,
+        408.62525939941406
+      ],
+      "edges": [
+        319.1701127819549,
+        377.2813559322034,
+        396.115763546798,
+        399.1528301886792
+      ],
+      "offsets_uv": [
+        [
+          28.646819896267743,
+          10.99096253167545
+        ],
+        [
+          -29.464423253980726,
+          10.99096253167545
+        ]
+      ],
+      "sha256": {
+        "after_descent.png": "beb273db2ee174b34ff1d34d7cdfd9bf5ef9be28e10528b6ebe4b5fa7efeb428",
+        "after_descent.json": "50321d3249eb80b8a69beae1c1bd412d8aad762ab8cafb237dfa0883f14e1d4d",
+        "after_lift.png": "de0a3b63055ef8f207da5392461e64089efba422a1bcfa76d45ce62450fd76f9",
+        "at_hover.png": "63eb7262c900c78eacf6788548cea6e314bf516dbf888e7e5c19bf556afcd2ea"
+      }
+    },
+    {
+      "id": "20261225_233919_555528_AF4_BD3_single",
+      "folder": "output/ppo/20261225_233919_555528_AF4_BD3_single/pick_evidence",
+      "support": "d415",
+      "z_mm": 220.196,
+      "grip_command_mm": 5.1000000000000005,
+      "rim_uv": [
+        348.0298614501953,
+        407.66381072998047
+      ],
+      "edges": [
+        319.02712264150944,
+        377.1233766233766,
+        396.26557863501483,
+        399.3191489361702
+      ],
+      "offsets_uv": [
+        [
+          29.002738808685876,
+          9.871446944387912
+        ],
+        [
+          -29.093515173181288,
+          9.871446944387912
+        ]
+      ],
+      "sha256": {
+        "after_descent.png": "b7700203240e42a9f3b49db0b1237ee9cf677b507e26ca876d989eaa9d6f38b1",
+        "after_descent.json": "3e86b96fbd687b6b9cbc9dfa6da258fa810bdaed710d14f4729940cf400db347",
+        "after_lift.png": "267dcc352feefa13cf6984ae087a49dfdb28567c24693270b9bf7c79a60ba246",
+        "at_hover.png": "888c1babd015567c81a62cbfa50ec2bdad6ad53c5f3577b3fea59cd974d5dd70"
+      }
+    },
+    {
+      "id": "20261215_164745_789734_G4_E4",
+      "folder": "output/runs/central_hover/20261215_164745_789734_G4_E4/pick/pick_evidence",
+      "support": "visual_lift_and_hover",
+      "z_mm": 220.024,
+      "grip_command_mm": 5.5,
+      "rim_uv": [
+        351.1181411743164,
+        409.85337829589844
+      ],
+      "edges": [
+        321.38513513513516,
+        378.932,
+        399.5791556728232,
+        398.62582781456956
+      ],
+      "offsets_uv": [
+        [
+          29.733006039181248,
+          10.750886552202019
+        ],
+        [
+          -27.81385882568361,
+          10.750886552202019
+        ]
+      ],
+      "sha256": {
+        "after_descent.png": "6277a13bfea54ebb4d179ba894d9ee2a27d2e058e259757510fae2a5d7aba9d1",
+        "after_descent.json": "a450f83758a507b8bea6e47b7a119986d78421d3988a7892f678fae67dbe9b3f",
+        "after_lift.png": "82d5b5dcfd4e191acb1a21b9d02a09f4c7e9ba3dd7fd7bf052fcb26f5b9e24f0",
+        "at_hover.png": "c766ad5c9313624378a7e19551970de08f9e7bc739540c4c01543cada33f0d31"
+      }
+    },
+    {
+      "id": "20261215_172043_676523_G4_E4",
+      "folder": "output/runs/central_hover/20261215_172043_676523_G4_E4/pick/pick_evidence",
+      "support": "visual_lift_and_hover",
+      "z_mm": 220.31699999999998,
+      "grip_command_mm": 5.5,
+      "rim_uv": [
+        349.96326446533203,
+        412.714599609375
+      ],
+      "edges": [
+        320.79605263157896,
+        379.0480167014614,
+        399.57605985037407,
+        398.9486301369863
+      ],
+      "offsets_uv": [
+        [
+          29.167211833753072,
+          13.452254615694812
+        ],
+        [
+          -29.08475223612936,
+          13.452254615694812
+        ]
+      ],
+      "sha256": {
+        "after_descent.png": "f1f54b3009200a0702f49c9bbecd020223c4315126e087fa035e8c44f5174c6c",
+        "after_descent.json": "9cd674cfd2a0e8086b4dd027a63f1080699735f1da7ec52d75848a9d6d6d0b15",
+        "after_lift.png": "066c8fb726edda1536a149bc89c841725467ca8ac01f2efefdb743c858545805",
+        "at_hover.png": "fa2004a01b31e7ff1d963ff18319738319b65b085956a07335125a7f3c3f82f5"
+      }
+    },
+    {
+      "id": "20261215_174050_727790_G4_E4",
+      "folder": "output/runs/central_hover/20261215_174050_727790_G4_E4/pick/pick_evidence",
+      "support": "visual_lift_and_hover",
+      "z_mm": 220.254,
+      "grip_command_mm": 5.5,
+      "rim_uv": [
+        350.7424774169922,
+        413.40064239501953
+      ],
+      "edges": [
+        320.5343137254902,
+        379.5559895833333,
+        399.249299719888,
+        398.5293103448276
+      ],
+      "offsets_uv": [
+        [
+          30.208163691501966,
+          14.51133736266172
+        ],
+        [
+          -28.813512166341127,
+          14.51133736266172
+        ]
+      ],
+      "sha256": {
+        "after_descent.png": "f8a0184f26e854411f49f69a50c732d706c3bf5ee3bbfad58ce559c0db80ccc9",
+        "after_descent.json": "7abb98708375eee0c321b966e3bd789d092ab73420e5aba48581287be7a9c28f",
+        "after_lift.png": "a5485f9262422426d317c6cce5a4c73b81c9855f423bbc6bf5e2666c4ec0a58e",
+        "at_hover.png": "5f530be1dd0869a83ed49f51e50666601cd61bf808b7736d40f0311d57964284"
+      }
+    },
+    {
+      "id": "20261215_184153_878026_H3_D9",
+      "folder": "output/runs/central_hover/20261215_184153_878026_H3_D9/pick/pick_evidence",
+      "support": "visual_lift_and_hover",
+      "z_mm": 220.61899999999997,
+      "grip_command_mm": 5.3,
+      "rim_uv": [
+        349.1931915283203,
+        406.77313232421875
+      ],
+      "edges": [
+        321.7490272373541,
+        377.50733752620545,
+        399.5192307692308,
+        398.75471698113205
+      ],
+      "offsets_uv": [
+        [
+          27.444164290966228,
+          7.636158449037339
+        ],
+        [
+          -28.314145997885134,
+          7.636158449037339
+        ]
+      ],
+      "sha256": {
+        "after_descent.png": "a8151bf1a8b8a9de1ed1aaaa574a9e36ad700636fe25a98d2bee5aa58a6a863c",
+        "after_descent.json": "c67d7ab485c75d9ac5c49ca3e84720bbe676ac04366b6d786bd506b8a33c6c7a",
+        "after_lift.png": "4a66bbe046f62345f27d0777615e30c9366a25e252de14213993e90be867ffca",
+        "at_hover.png": "1ee680bf400189940da80cdb45133f20343ce372d931ec6c817c24ea36eaa3d7"
+      }
+    }
+  ]
+}

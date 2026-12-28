@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -28,7 +29,7 @@ MODES = {
 }
 NOTES = {
     "check": "用录制数据预演抓放和按压路径，不连接设备。孔位占用需现场核实。",
-    "single": "对孔后原位松爪，自由落管。抬升后按压至 Z 236 mm。无二次确认，无法验证入孔。\n请先核实管高、空爪、源孔有管、目标孔为空、双架开盖、路径净空、人员隔离及急停可用。",
+    "single": "按压后自动回观察位并核对两孔。正常流程无二次确认，检测存疑时可人工复核。\n请先核实管高、空爪、源孔有管、目标孔为空、双架开盖、路径净空、人员隔离及急停可用。",
     "pick": "仍需核实目标孔为空。抬升后保持夹持，请在场接管，不会自动放置。",
     "inventory": "确认后可能移动至观察位 3，拍摄两架共 200 孔，不操作夹爪。",
 }
@@ -39,6 +40,24 @@ RESULTS = {
     "inventory": ("inventory_completed", "双架库存已更新，未执行抓放。"),
 }
 SLOTS = {f"{row}{col}" for row in ROWS for col in range(1, 11)}
+REFRESH_MS = 200
+PNG_END = b"\x00\x00\x00\x00IEND\xaeB\x60\x82"
+
+
+def _preview_image(path: Path, size: tuple[int, int], *, crop=None) -> Image.Image | None:
+    """Decode one snapshot only after the camera writer has emitted PNG's IEND chunk."""
+    try:
+        data = path.read_bytes()
+        if not data.endswith(PNG_END):
+            return None
+        with Image.open(BytesIO(data)) as image:
+            if crop is not None:
+                return image.crop(crop).resize(size)
+            image.thumbnail(size)
+            return image.copy()
+    except (OSError, SyntaxError, ValueError, EOFError):
+        # Pillow can first encounter a broken chunk during crop/thumbnail.
+        return None
 
 
 def available_slots(rack: str) -> set[str]:
@@ -48,10 +67,13 @@ def available_slots(rack: str) -> set[str]:
 
 def start_process(project: Path, mode: str, pair: tuple[str, str]) -> subprocess.Popen:
     pythonpath = os.pathsep.join(map(str, (project.parent, project)))
-    if mode == "prepare":
+    if mode in ("prepare", "after_press"):
         parent = str(os.getpid())
+        args = [sys.executable, "-u", "-m", "ppo.grid_station", "--gui-parent", parent]
+        if mode == "after_press":
+            args.extend(["--after-press", *pair])
         return subprocess.Popen(
-            [sys.executable, "-u", "-m", "ppo.grid_station", "--gui-parent", parent],
+            args,
             cwd=project, env=dict(os.environ, PYTHONPATH=pythonpath, PPO_GRID02_START=parent),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, encoding="utf-8", errors="replace",
@@ -87,7 +109,8 @@ def read_output(process: subprocess.Popen, events: Queue) -> None:
 
 
 def read_inventory(out: Path) -> dict:
-    racks = json.loads((out / "inventory.json").read_text())
+    confirmed = out / "confirmed_inventory.json"
+    racks = json.loads((confirmed if confirmed.exists() else out / "inventory.json").read_text())
     for rack in "AB":
         if not isinstance(racks[rack], dict) or set(racks[rack]) != SLOTS or any(
                 value is not None and type(value) is not bool for value in racks[rack].values()):
@@ -114,6 +137,9 @@ def result_text(out: Path, mode: str, pair: tuple[str, str]) -> str:
     if mode == "inventory":
         read_inventory(out)
     if mode == "single" and data.get("press_executed") is not True:
+        if (data.get("press_executed") is False and data.get("operator_confirmed_seated") is True
+                and data.get("press_retracted") is True):
+            return "按压超时，已人工确认落座并完成撤离、张爪。"
         raise ValueError("未核实放置后的按压动作")
     return message
 
@@ -124,10 +150,10 @@ class PpoApplication:
         self.ready = False
         self.station_error = ""
         self.modes, self.notes = MODES.copy(), NOTES.copy()
-        self.model_only = not physical and not (project / "ppo/reference/A/arm_state.csv").is_file()
+        self.model_only = not physical
         if self.model_only:
             self.modes = {"check": "离线模型自检"}
-            self.notes["check"] = "缺少 A 臂视觉参考。仅用 AG4 → BE4 固定样例检查权重，不能验证轨迹或运行实机。"
+            self.notes["check"] = "用 AG4 → BE4 固定样例检查权重。实机准备请使用 --physical，启动时可能移动机械臂。"
         if self.auto_prepare:
             del self.modes["check"]
             for mode in ("single", "pick"):
@@ -137,6 +163,7 @@ class PpoApplication:
         self.project = project
         self.events = Queue()
         self.process = None
+        self.review_dialog = None
         self.stopping = self.closing = False
         self.out = None
         self.photos = {}
@@ -245,16 +272,11 @@ class PpoApplication:
             self.status.set("准备就绪 · 仅检查模型输入和输出")
             self.inventory_time.set("未连接设备")
             self.set_busy(False)
-        else:
-            runs = project / "ppo" / "runs"
-            latest = max((p.parent for p in runs.glob("*/inventory.json")
-                          if p.parent.name.endswith(("_single", "_pick", "_inventory"))), default=None)
-            if latest:
-                self.refresh_inventory(latest)
 
-    def prepare(self) -> None:
+    def prepare(self, *, after_press: bool = False) -> None:
         if self.process is not None or not self.auto_prepare:
             return
+        previous_pair = self.pair
         self.stopping = self.ready = False
         self.station_error = ""
         self.out = self.inventory_key = None
@@ -268,9 +290,11 @@ class PpoApplication:
         self.inventory_time.set("正在获取现场库存")
         self.change_mode()
         self.set_busy(True)
-        self.status.set("正在核验工位参考，通过后空爪将调至 10 mm，按需以 10% 速度回观察位 3")
+        self.status.set("按压后空爪已复位，正在检查回位路径" if after_press else
+                        "正在核验工位配置，通过后空爪将调至 10 mm，按需以 10% 速度回观察位 3")
         try:
-            self.process = start_process(self.project, "prepare", self.pair)
+            self.process = start_process(self.project, "after_press" if after_press else "prepare",
+                                         previous_pair if after_press else self.pair)
         except OSError as exc:
             self.finish(1)
             self.status.set(f"启动失败 · {exc}")
@@ -349,23 +373,14 @@ class PpoApplication:
         self.note.set(self.notes[self.mode])
         self.update_selection()
         try:
-            args = (self.project, "model" if self.model_only else self.mode, self.pair)
-            self.process = start_process(*args)
+            self.process = start_process(self.project, "model", self.pair)
         except (OSError, ValueError) as exc:
             self.status.set(f"启动失败 · {exc}")
             return
         self.stopping = False
         self.set_busy(True)
         self.write(f"—— {self.modes[self.mode]} · {self.selection.get()} ——")
-        if self.mode == "single":
-            action = "抓放并按压"
-            self.status.set(f"{self.selection.get()} · 正在预演，检查通过后自动开始{action}")
-        elif self.model_only:
-            self.status.set("正在离线检查模型输出")
-        elif self.mode == "check":
-            self.status.set("正在离线预演 · 仅显示基准录制图像")
-        else:
-            self.status.set("正在离线预演 · 通过后将弹出实机确认")
+        self.status.set("正在离线检查模型输出")
         Thread(target=read_output, args=(self.process, self.events), daemon=True).start()
 
     def send_selection(self) -> None:
@@ -392,7 +407,94 @@ class PpoApplication:
             self.write(f"工作站通信失败 · {exc}")
             self.stop()
 
+    def dismiss_review(self) -> None:
+        if self.review_dialog is not None:
+            self.review_dialog.destroy()
+            self.review_dialog = None
+
+    def _review_image(self, view, path: Path, crop) -> None:
+        if not view.winfo_exists():
+            return
+        image = _preview_image(path, (288, 288), crop=crop)
+        if image is None:
+            self.root.after(REFRESH_MS, self._review_image, view, path, crop)
+            return
+        view.photo = ImageTk.PhotoImage(image)
+        view.configure(image=view.photo)
+
+    def show_review(self, event: str) -> None:
+        kind, run, token, x, y, seconds = event.split()
+        phase = kind.split("_")[1].lower()
+        if phase != "lift" and self.mode != "single":
+            return
+        if (self.process is None or self.out is None or self.out.name != run or self.ready
+                or self.mode not in ("single", "pick") or self.review_dialog is not None):
+            return
+        dialog = self.review_dialog = tk.Toplevel(self.root)
+        title = {"lift": "D415 未确认抬升", "press": "按压到位超时",
+                 "reset": "空爪复位反馈不稳定", "result": "库存未能确认抓放完成"}[phase]
+        dialog.title(title + " · 人工复核")
+        dialog.transient(self.root)
+        dialog.protocol("WM_DELETE_WINDOW", self.stop)
+        dialog.bind("<Escape>", lambda _: self.stop())
+        self.status.set(title + "，等待人工复核")
+        if phase == "result":
+            action = "确认已完成，继续选孔"
+            message = (f"刚才抓放的两孔识别结果\n\n{x}  →  {y}\n\n"
+                       "机械臂已回观察位。请从安全位置确认源孔已空、试管已在目标孔落座。\n"
+                       "确认后仅修正这两个孔的库存，等待手选下一组，不会自动抓取。\n"
+                       f"不确定或未完成请停止。{seconds} 秒内未确认将停止。")
+        elif phase == "reset":
+            action = "确认已完成，复检空爪后回位"
+            message = (f"{self.selection.get()}  ·  已按压并撤离，空爪反馈未连续达标\n\n"
+                       f"当前开度  {float(x)*1000:.2f} mm     接触力  {float(y):.3f} N\n\n"
+                       "请从安全位置确认试管已在目标孔落座、夹爪为空且已脱离架体。\n"
+                       "确认后仅复查空爪反馈，通过后自动回观察位，不会重复按压或调爪。\n"
+                       f"不确定或未完成请停止。{seconds} 秒内未确认将停止。")
+        elif phase == "press":
+            target, actual = float(x) * 1000, float(y) * 1000
+            action = "确认已落座，仅撤离"
+            message = (f"{self.selection.get()}  ·  按压到位超时，已请求原位保持\n\n"
+                       f"目标 Z  {target:.3f} mm     实测 Z  {actual:.3f} mm     高差  {actual-target:+.3f} mm\n\n"
+                       "请从安全位置确认试管已在目标孔落座，夹爪未卡住。\n"
+                       "确认后复核撤离路径，垂直抬升、张爪，再自动回观察位。不会再次下压。\n"
+                       f"看不清或不确定请停止。{seconds} 秒内未确认将停止。")
+        else:
+            x, y = int(x), int(y)
+            action = "继续转运、放置并按压" if self.mode == "single" else "继续抬升并保持"
+            ttk.Label(dialog, text=f"{self.selection.get()}  ·  请从安全位置现场确认试管已离架且夹稳。\n"
+                      f"下图为抓拍。看不清或不确定请停止。{seconds} 秒内未确认将停止，不自动松爪。",
+                      justify="center").grid(row=0, columnspan=2, padx=12, pady=12)
+            latest = "lift_confirm" if (self.out / "lift_confirm_side.png").exists() else "lift"
+            for col, (label, stem) in enumerate((("抬升前", "before_lift"), ("抬升后", latest))):
+                view = ttk.Label(dialog, text=label, compound="top")
+                view.grid(row=1, column=col, padx=8)
+                self._review_image(view, self.out / f"{stem}_side.png", (x-72, y-72, x+72, y+72))
+
+            action = "确认已夹稳，" + action
+        if phase != "lift":
+            ttk.Label(dialog, text=message, justify="center").grid(row=0, columnspan=2, padx=20, pady=18)
+
+        def confirm():
+            if self.review_dialog is not dialog or self.stopping:
+                return
+            self.dismiss_review()
+            try:
+                self.process.stdin.write(f"{run} confirm_{phase} {token}\n")
+                self.process.stdin.flush()
+                self.status.set({"press": "正在复核撤离路径", "lift": "正在复核夹持状态",
+                                 "reset": "正在复检空爪反馈", "result": "正在更新两孔库存"}[phase])
+            except (OSError, ValueError):
+                self.stop()
+
+        cancel = ttk.Button(dialog, text="未完成或不确定，停止" if phase in ("reset", "result")
+                            else "停止任务，不松爪", command=self.stop)
+        cancel.grid(row=2, column=0, pady=14)
+        cancel.focus_set()
+        ttk.Button(dialog, text=action, command=confirm).grid(row=2, column=1, pady=14)
+
     def stop(self) -> None:
+        self.dismiss_review()
         if self.process is not None and not self.stopping:
             self.stopping = True
             self.ready = False
@@ -443,17 +545,22 @@ class PpoApplication:
             try:
                 path = max((p for pat in patterns for p in folder.glob(pat)),
                            key=lambda p: p.stat().st_mtime_ns, default=None)
-                if path is None or self.photos.get(col, ())[:2] == (path, size):
+                if path is None:
                     continue
-                with Image.open(path) as image:
-                    image.thumbnail(size)
-                    photo = ImageTk.PhotoImage(image)
+                key = (path, size, path.stat().st_mtime_ns)
             except OSError:
-                continue  # A capture may still be in the process of being written.
-            self.photos[col] = (path, size, photo)
+                continue
+            if col in self.photos and self.photos[col][0] == key:
+                continue
+            image = _preview_image(path, size)
+            if image is None:
+                continue
+            photo = ImageTk.PhotoImage(image)
+            self.photos[col] = (key, photo)
             view.configure(image=photo, text="")
 
     def finish(self, code: int) -> None:
+        self.dismiss_review()
         self.ready = False
         self.process = None
         self.set_busy(False)
@@ -475,7 +582,12 @@ class PpoApplication:
                 self.write(str(exc))
                 text = "无法核实完成记录"
             else:
-                self.status.set(self.selection.get() + " · " + text)
+                message = self.selection.get() + " · " + text
+                if self.auto_prepare and self.mode == "single" and not self.closing:
+                    self.write(message + " 自动回观察位并刷新库存，请等待下一次选孔。")
+                    self.prepare(after_press=True)
+                else:
+                    self.status.set(message)
                 return
         if self.mode != "check":
             if self.out is None or self.inventory_key is None or self.inventory_key[0] != self.out:
@@ -497,16 +609,23 @@ class PpoApplication:
                     return
                 break
             self.write(event)
-            if self.out is None and event.startswith(str(self.project / "ppo" / "runs") + "/"):
+            if self.out is None and event.startswith("/") and Path(event).parent in (
+                    self.project / "output/ppo", self.project / "experiments/ppo"):
                 self.out = Path(event)
             if self.auto_prepare and not self.stopping:
                 if event.startswith("[工作站停止]"):
+                    self.dismiss_review()
                     self.station_error = event
                     self.ready = False
                     self.set_busy(True)
                 if event.startswith("[准备]"):
                     self.status.set(event)
+                if event.startswith(("GRID02_LIFT_REVIEW ", "GRID02_PRESS_REVIEW ",
+                                     "GRID02_RESET_REVIEW ", "GRID02_RESULT_REVIEW ")):
+                    self.show_review(event)
                 if self.out is not None and event == f"GRID02_READY {self.out.name}":
+                    if (self.out / "confirmed_inventory.json").exists():
+                        self.inventory_key = None
                     self.refresh_images()
                     if self.inventory_key != (self.out, False):
                         self.write("未读取到本次库存，停止准备")
@@ -527,7 +646,7 @@ class PpoApplication:
                     self.status.set(event)
         if self.process is not None:
             self.refresh_images()
-        self.root.after(200, self.poll)
+        self.root.after(REFRESH_MS, self.poll)
 
 
 def launch(config: Config, *, backend: str = "simulation") -> None:
@@ -540,7 +659,7 @@ def launch(config: Config, *, backend: str = "simulation") -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Grid02 直指版 PPO，默认离线。旧扫码界面请从 tube_sorting 运行 ./scripts/run_visual_servo.sh。")
-    parser.add_argument("--physical", action="store_true", help="参考核验通过后自动调爪，按需回观察位 3 并更新库存")
+    parser.add_argument("--physical", action="store_true", help="配置核验通过后自动调爪，按需回观察位 3 并更新库存")
     parser.add_argument("--grid02", action="store_true", help="兼容原 Grid02 启动命令")
     args = parser.parse_args(argv)
     launch(Config.load(), backend="physical" if args.physical else "simulation")

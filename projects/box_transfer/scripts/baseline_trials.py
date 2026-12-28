@@ -1,18 +1,17 @@
 """Randomized ACT comparisons and screened withdrawal from the measured end pose."""
 from contextlib import ExitStack
-from datetime import datetime
 import hashlib
 import json
 import random
 import secrets
 import shutil
 from types import SimpleNamespace
-from uuid import uuid4
 
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 from collect_episode import PROJECT
+from common.diagnostics.run_record import run_path
 from expert_table import (RELEASE_RECORD, TABLE_RETREAT_M, check_home_sweep, load_points,
                           plan_home_retreat, return_home, save, supplement_clearance)
 from tube_box_transfer.motion.act_actions import ACT_REPRESENTATIONS, BASELINE_WINDOWS
@@ -156,8 +155,8 @@ def run_batch(args, task, plan, vision, panel_class, make_box, operate, save_vid
         if not args.execute:
             print(f"选定的 {len(models)} 组 ACT 权重、动作定义、GPU 推理与取盒路径预检通过。未驱动机械臂。")
             return
-        root = getattr(args, "batch_root", None) or PROJECT/"output/placement_validation"
-        directory = root/f"{datetime.now():%Y%m%d_%H%M%S}_baselines_{uuid4().hex[:8]}"
+        root = getattr(args, "batch_root", None) or PROJECT/"output/place_on_table"
+        directory = run_path(root, "baselines")
         directory.mkdir(parents=True)
         summary = dict(seed=seed, side=args.side, start_trial=args.start_trial, end_trial=end, paired=paired, trials=trials)
         save(directory/"batch.json", summary)

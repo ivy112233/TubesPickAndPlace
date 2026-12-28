@@ -1,0 +1,69 @@
+{
+  "method": "Back-project K1 aim from the next pre-grip measurement and the observed TCP change. No physical lift labels or new-order coordinates enter this intermediate aim.",
+  "references": [
+    {
+      "order": "20261227_174918_058367_AF4_BE3_pick",
+      "frames": [
+        "pick_02_K1",
+        "pick_03_K2"
+      ],
+      "uv": [
+        343.38778702017635,
+        364.33851364803456
+      ],
+      "hashes": [
+        "7ef01fe4da4d2fc44f94c3cfc569d15f9a8cd1ca8198d05d0817eefa38e88341",
+        "f0c9f1fba438761e20dcb30da3b950876a816403a13a5125858fae1d7263dabb"
+      ],
+      "live_sha256": "6064bbba4e4c55c23a252233bb8e69395375ad69f65b236cd38ad83eeb30469d"
+    },
+    {
+      "order": "20261227_174918_058367_AF4_BE3_pick",
+      "frames": [
+        "pick_04_K1",
+        "pick_05_K2"
+      ],
+      "uv": [
+        342.62431083920825,
+        362.8329250684835
+      ],
+      "hashes": [
+        "8aa3165b410c124e623421a44874bfce503792f6f7c4510d45c0d0ef89411498",
+        "a227af9ea312adfb1a4e4e6e56904ec6f75f8501e4550e498345c72fb18da7c4"
+      ],
+      "live_sha256": "6064bbba4e4c55c23a252233bb8e69395375ad69f65b236cd38ad83eeb30469d"
+    },
+    {
+      "order": "20261227_165515_224735_AF4_BE4_pick",
+      "frames": [
+        "pick_02_K1",
+        "pick_03_K2"
+      ],
+      "uv": [
+        339.6479591652375,
+        364.15315629145925
+      ],
+      "hashes": [
+        "442f902db3f3548baf28ef1fee927b8c2162fa66b9ba1e8d8ffd29833c2e679d",
+        "8d37153ec2f117361a7cddeee3a676ae8fbb56886b728b5145b4e851f186a005"
+      ],
+      "live_sha256": "eb3784f3500841faae111f56f7f3eb4ad62359ca61aa10313ddf39ff16bb3bb6"
+    },
+    {
+      "order": "20261227_165515_224735_AF4_BE4_pick",
+      "frames": [
+        "pick_04_K1",
+        "pick_05_K2"
+      ],
+      "uv": [
+        342.16847868960895,
+        364.75366640939455
+      ],
+      "hashes": [
+        "7bce25789885fd1a1de969f84c52ef426018c56cce01fa52c8d7e6b347a8418c",
+        "b052c6c7842624de544412940eb20411f54b7725612af08b3dd1c113b5ea23b0"
+      ],
+      "live_sha256": "eb3784f3500841faae111f56f7f3eb4ad62359ca61aa10313ddf39ff16bb3bb6"
+    }
+  ]
+}

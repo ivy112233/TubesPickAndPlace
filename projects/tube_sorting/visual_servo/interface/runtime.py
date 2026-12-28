@@ -2,13 +2,14 @@
 
 import json
 
+from tube_sorting.common.recording.paths import recording_root
 from tube_sorting.common.recording.service import TaskRecorder
 from tube_sorting.common.workflow.errors import ExecutionCancelled
 
 
 def physical_run(config, request, cancel=None, on_frame=None, on_phase=None):
     """This is an operator-invoked entry point; tests use the simulator."""
-    recorder = TaskRecorder(config.path(config["recording"]["root"]), config, request, backend="physical")
+    recorder = TaskRecorder(recording_root(config, "physical"), config, request, backend="physical")
     hardware = cameras = lease = None
     delegated = False
     try:

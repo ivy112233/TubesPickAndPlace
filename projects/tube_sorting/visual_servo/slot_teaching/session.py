@@ -3,6 +3,7 @@
 from contextlib import nullcontext
 
 from .service import SlotStore, SlotTeaching
+from tube_sorting.common.recording.paths import recording_root
 from tube_sorting.common.recording.service import TaskRecorder
 from tube_sorting.common.motion.service import Transport
 from tube_sorting.common.workflow.errors import ExecutionCancelled
@@ -21,7 +22,7 @@ class TeachingSession:
 
     def start(self, slot, width_m):
         self.request = TeachingRequest(slot, width_m)
-        self.recorder = TaskRecorder(self.config.path(self.config["recording"]["root"]),
+        self.recorder = TaskRecorder(recording_root(self.config, self.backend),
                                      self.config, self.request, backend=self.backend)
         self.context = TaskContext(self.request, self.recorder, self.cancel)
         self.context.phase = "TEACH_INITIALIZE"

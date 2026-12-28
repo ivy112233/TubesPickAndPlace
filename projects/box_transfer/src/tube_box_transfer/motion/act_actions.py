@@ -14,17 +14,33 @@ BASELINE_WINDOWS = {"absolute_joints": 50, "relative_joints": 30,
                     "absolute_tcp": 50, "relative_tcp": 30}
 
 
-def ensemble_at(plans, tick):
-    """Use only absolute plans covering this tick, ordered oldest to newest."""
+def _ensemble_weights(plans, tick):
+    """Expire uncovered plans and assign weights in the original oldest-to-newest order."""
     while plans and tick - plans[0][0] >= len(plans[0][1]):
         plans.popleft()
     if not plans or tick < plans[-1][0]:
         raise ValueError("当前控制拍没有有效 ACT 动作")
+    return np.exp(-.01*np.arange(len(plans)))
+
+
+def ensemble_at(plans, tick):
+    weights = _ensemble_weights(plans, tick)
     actions = np.stack([p[tick-t] for t, p in plans])
-    weights = np.exp(-.01*np.arange(len(plans)))
     if actions.shape[1] == 8:
         return mean_target(actions, weights)
     return np.average(actions, axis=0, weights=weights)
+
+
+def pick_ensemble_at(plans, tick):
+    """Match each aligned step's phase and correction flags to the current query's first step."""
+    weights = _ensemble_weights(plans, tick)
+    if plans[-1][0] != tick:
+        raise ValueError("阶段集成缺少当前拍预测")
+    routes = np.stack([route[tick-t] for t, _, route in plans])
+    keep = (routes == routes[-1]).all(axis=1)
+    # Do not renumber ages after filtering. The current prediction always survives.
+    actions = np.stack([plan[tick-t] for (t, plan, _), match in zip(plans, keep) if match])
+    return mean_target(actions, weights[keep]), len(actions)
 
 
 ABSOLUTE_ORIGIN = Rotation.from_euler("x", -90, degrees=True)

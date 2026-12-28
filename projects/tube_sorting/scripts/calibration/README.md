@@ -87,8 +87,8 @@ desired_target_feature_uv          = [u_a, v_a]
 - 入口脚本：`scripts/calibration/`；中心标定/图像保存：`visual_servo/interface/pixel_calibration.py`；独立示教：`visual_servo/interface/placement_teaching.py`、`visual_servo/workflow/placement_teaching.py`（界面与示教模块位于 `visual_servo/`）。
 - 标定输入：`data/calibration/image_servo/gripper_center/<时间>_gripper_center.json`、`placement_parallax/<时间>_box2_F3_placement_parallax.json`。
 - 最近保存版本指针：`data/calibration/image_servo/gripper_center_latest.json`、`placement_parallax_latest.json`。只有点击保存才更新，历史版本保留。
-- 每次保存的证据：`output/runs/calibration/<北京时间>_<标定类型>/`，含 `wrist_original.png`、`overlay.png`、`camera_intrinsics.json`、`calibration.json`。
-- 整个示教运行：`output/runs/calibration/<时间>_box2_F3_placement_teaching/`，含观察原图、双码位姿、占用/定位、完整路径、`xy_steps.json`、`aligned_frames/` 静止图像/反馈配对及 `run_report.json`。标定版本固定引用此槽号、对应冻结帧、锁定姿态与路径来源。
+- 每次保存的证据：`output/visual_servo/calibration/<北京时间>_<标定类型>/`，含 `wrist_original.png`、`overlay.png`、`camera_intrinsics.json`、`calibration.json`。
+- 整个示教运行：`output/visual_servo/calibration/<时间>_box2_F3_placement_teaching/`，含观察原图、双码位姿、占用/定位、完整路径、`xy_steps.json`、`aligned_frames/` 静止图像/反馈配对及 `run_report.json`。标定版本固定引用此槽号、对应冻结帧、锁定姿态与路径来源。
 - 测试证据：`output/tests/pytest/20261017_placement_teaching/`（V4 全量 284 passed、2 skipped）。
 
 标定 JSON 保存图片/内参 SHA256、相机签名、源帧号/时间戳、人工声明的适用条件；视差记录还固定引用所使用的夹爪中心版本及其哈希。最新指针只是便捷入口，后续任务应固定记录实际使用的版本。保存后更新视差latest指针；主程序后续启动会读取新视差。主程序仍是193mm/40mm伺服，会沿用其显式开度迁移配置。

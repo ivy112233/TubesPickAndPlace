@@ -23,6 +23,10 @@ TRANSFER_MIN = MIN_TRANSFER_Z_M
 XY_TOL = .0015
 
 
+class StationaryMotion(ValueError):
+    """The arm moved relative to the last verified stop."""
+
+
 @dataclass
 class Gates:
     started: bool = False
@@ -33,6 +37,7 @@ class Gates:
     arrived: bool = False
     dest_checked: bool = False
     released: bool = False
+    withdrawal_tol_m: float = XY_TOL
 
 
 def upright(p: np.ndarray, reg: Registration) -> None:
@@ -87,7 +92,10 @@ def workspace(p: np.ndarray, reg: Registration, gate: Gates, *, measured=False, 
         require(p[2] >= TRANSFER_MIN + reg.extra_m and np.linalg.norm(tip[:2] - nearest) <= .002,
                 "Low or off-axis loaded transfer")
         return
-    require(d[1] <= XY_TOL, "Outside destination axis")
+    # The open-jaw lift uses V4's vertical travel tolerance for feedback only.
+    # The commanded path and the settled endpoint still use the tighter limits.
+    limit = gate.withdrawal_tol_m if gate.released and measured and not projection else XY_TOL
+    require(d[1] <= limit, f"Outside destination axis: {d[1]*1000:.3f} mm > {limit*1000:g} mm")
     if projection:
         # Only the virtual actor curve of an empty high dry run includes insertion.
         require(p[2] >= RELEASE_Z_M - ARRIVAL_M and

@@ -42,7 +42,7 @@ GUI 的记录继续覆盖松爪、抬升、按压前正确槽位确认、一次�
 在 `config/observation2_cycle.yaml` 把 `insertion_capture_mode` 设为 `routine` 可采正常试插；
 自然受阻会加入本组的人工恢复记录。设为 `induced_offset` 可采随机偏移与恢复。
 首轮可用 `insertion_capture_target_slot: J5` 固定目标槽，留空时从满足占用条件的槽中随机选取。
-原始轮次路径见 `output/insertion_training/episodeN/run_status.json`。
+原始轮次路径见 `experiments/insertion_training/episodeN/run_status.json`。
 
 ## 独立采10次正常与10次受阻力矩
 
@@ -81,7 +81,7 @@ GUI 的记录继续覆盖松爪、抬升、按压前正确槽位确认、一次�
 当前模式依赖人工观察和Enter及时停止，不能在无人看管下对受阻点持续下降。
 
 ```text
-output/insertion_torque/both/时间戳/    # 单类启动则为normal/或blocked/
+experiments/insertion_torque/both/时间戳/    # 单类启动则为normal/或blocked/
   session.json / confirmed_trials.json
   attempts/attempt_001/
     samples.csv                 # J1..J6力矩/电流/速度、关节角、实际法兰Z、时间戳及检测特征
@@ -144,7 +144,7 @@ F6正常/受阻各10次的离线检查通过，`hardware_operated=false`。未�
 使用记录的J3特征与源时间戳，按现有实际下降门控、80ms持续和停顿规则回放，
 选择各特征在正常组回放不触发的最低候选阈值，再报告受阻组触发/漏检次数。
 这是标定集回放结果，不是独立验证准确率；若两类分不开，会如实报告漏检，不强行认定标定成功。
-报告写入新目录`output/obstruction_calibration/时间戳/calibration.json`，不改原数据或默认配置。
+报告写入新目录`experiments/obstruction_calibration/时间戳/calibration.json`，不改原数据或默认配置。
 
 下一次用同控制参数验证候选阈值时，显式追加：
 
@@ -269,7 +269,7 @@ J3 窗口差、快慢 EWMA 差和本次装夹的无接触校准仍用于记录�
 每次任务结束，关闭记录和设备后自动生成`training/`，原始数据全部保留：
 
 ```text
-output/insertion_teaching/北京时间/
+experiments/insertion_teaching/北京时间/
   session.json / events.jsonl
   preparation/aligned_pose.json ...
   batch_plan.json                # 批次seed、各轮噪声、实际偏移、尝试配对及当场确认状态
@@ -349,11 +349,11 @@ B的输入 → [X_C-X_B, Y_C-Y_B]
 
 ```bash
 ../../scripts/python.sh V4 scripts/export_insertion_dataset.py \
-  output/insertion_teaching
+  experiments/insertion_teaching
 ```
 
 也可传一个任务目录，或多个任务目录；`--output`指定尚不存在的新目录。
-默认生成新的`output/insertion_datasets/北京时间/`，含`regression.jsonl`、`success.jsonl`、`pairs.jsonl`、`unlabeled.jsonl`及对应快照。
+默认生成新的`experiments/insertion_datasets/北京时间/`，含`regression.jsonl`、`success.jsonl`、`pairs.jsonl`、`unlabeled.jsonl`及对应快照。
 同一原始任务不能在一次合并中重复导入。
 
 ## 如何训练
@@ -563,7 +563,7 @@ XY诊断开关离线验证：以下六模块167项通过，追加高度/姿态/�
 `record`模式仍只记录、不自动停车。Enter/q停止、无Z进展、反馈时效、姿态及关节限位保护继续有效。
 没有触发不表示实际无受阻；请按实物状态及时停止。
 
-输出独立保存在`output/insertion_signal_test/both/时间戳/`，不混入原力矩采集目录。
+输出独立保存在`experiments/insertion_signal_test/both/时间戳/`，不混入原力矩采集目录。
 `session.json`的`collection_mode=insertion_signal_test`，逐次保存：
 
 - `samples.csv`：原始反馈和`signal_test_*`列，包括均值、斜率、累计偏移、归一化分数、

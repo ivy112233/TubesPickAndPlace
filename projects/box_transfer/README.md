@@ -13,16 +13,19 @@
 
 [box-arm](box-arm) 的采集和验证子命令使用仓库根目录的 `.venv/`。部分采集模式还会加载 ROS 和本机 Conda 环境。训练环境见[训练说明](training/README.md)。数据集、训练权重和报告按本机路径列出，需单独准备。
 
+两个单次验证入口均可加 `--policy roll-jepa` 选择对应的 50 条全量模型。见[放盒](docs/placement_validation.md#roll-jepa-白桌放盒)和[取盒](docs/pick_validation.md#roll-jepa-取盒)。用 `./box-arm replay-roll-jepa --trial 27` 离线回放两项任务，不连接设备。切回 ACT 请在上次验证结束后重新选择策略。
+
 ## 文件位置
 
 - `src/tube_box_transfer/` 存放设备接口、感知和搬运流程，`scripts/` 存放操作入口。
 - `config/` 存放运行配置，`data/` 存放盒体几何和工位标定。
 - `training/` 存放训练代码，`datasets/` 存放本地数据集，`models/` 存放部署模型及版本清单。
-- `output/` 保存本地训练和运行结果，`test/` 存放离线测试。
+- `output/place_on_table/` 和 `output/pick_from_table/` 分别按次保存放盒、取盒真机验证。回基座的 `place_in_fixture/` 和完整流程的 `full_cycle/` 先预留。`box-arm cycle` 仍是采集入口。
+- `experiments/` 用于新规划和离线实验，`test/` 存放离线测试。已有 `output/placement_policies/` 和 `output/pick_policies/` 中的权重仍由验证程序读取。
 
 ## 示教与任务接口
 
-[坐标与单位](docs/frames.md)说明基座、工具和相机的关系。运行 `python3 scripts/teach_points.py` 打开离线示教与回放窗口。真机连接、坐标和退出行为见 [示教说明](docs/teaching.md)。四个子任务与两条工作流见 [接口说明](docs/skills.md)，采集策略示范见 [示范约定](docs/demonstrations.md)。已接受的标定放在 data/calibration，示教点位放在 data/teaching，策略运行和训练产物按次写入 output。
+[坐标与单位](docs/frames.md)说明基座、工具和相机的关系。运行 `python3 scripts/teach_points.py` 打开离线示教与回放窗口。真机连接、坐标和退出行为见 [示教说明](docs/teaching.md)。四个子任务与两条工作流见 [接口说明](docs/skills.md)，采集策略示范见 [示范约定](docs/demonstrations.md)。已接受的标定放在 data/calibration，示教点位放在 data/teaching，新结果的分类见[运行结果](../../README.md#运行结果)。
 
 ## 基座抓盒
 

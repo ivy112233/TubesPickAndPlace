@@ -16,7 +16,7 @@
 在 单管分拣目录回放保存的全局观察位 3 图像，无需连接设备。换图时同步更换 ROI 和观察目录。
 
 ```bash
-out="output/runs/central_grasp/replay_$(date +%Y%m%d_%H%M%S)"
+out="experiments/tests/central_grasp/replay_$(date +%Y%m%d_%H%M%S)"
 ../../scripts/python.sh V4 scripts/run_slot_approach.py --observe-only \
   --replay-observation output/runs/central_grasp/global_20261213_152616/observation \
   --observation-position 3 --center-marker-roi 280 180 120 120 \
@@ -136,7 +136,7 @@ Episode总报告也关联编号。GUI“扫码入库记录”查看最近200条�
 采集入口不运行TAPIR或视觉回退；仅连续保存观察位2投影初始化至粗位置的原图，不保存到观察位2之前的连续图像。
 支持曝光范围/回读验证、跟踪段完整记录及离线LK回放，不执行XY伺服、夹爪收窄或下降抓取。
 采集只需 `--exposure 100 --slot G3`；省略槽号只做静态预览。
-新数据自动保存到 `output/tests/exposure_capture/exposure_100/<时间戳>_G3/`。
+新数据自动保存到 `experiments/tests/exposure_capture/exposure_100/<时间戳>_G3/`。
 三档曝光各两次的可复制命令与停止顺序见 短曝光实验指南（`docs/exposure_capture.md`）。
 
 ## 终端日志
@@ -239,7 +239,7 @@ TAPIR接近阶段的跟踪失效保护及硬件反馈、限位、路径、步长
 
 ## 独立抓取观察位1测试（2026-10-20）
 
-新增 `scripts/test_grasp_observation.py <盒1槽号> --execute`：到新增抓取观察位1 → 仅左ID4四点PnP → 保存管顶基座坐标 → 默认10%速度到粗接近位 → 用实际反馈姿态投影并标记管顶后保持。`--speed-percent 20` 可统一调整观察位MoveJ及粗接近MoveL速度（整数1～100）。原全局观察位 `survey_seed` 保留。已只读保存当前观察位至 `data/grasp_observation_1.json`；结果统一位于 `output/tests/grasp_observation_1/`。本次53项专项测试通过，已保存历史图像离线回放；新实机采图被 `realsense-viewer` 占用阻止，未发送运动命令。命令、坐标约定、证据与限制见 独立测试说明（`docs/grasp_observation_test.md`）。
+新增 `scripts/test_grasp_observation.py <盒1槽号> --execute`：到新增抓取观察位1 → 仅左ID4四点PnP → 保存管顶基座坐标 → 默认10%速度到粗接近位 → 用实际反馈姿态投影并标记管顶后保持。`--speed-percent 20` 可统一调整观察位MoveJ及粗接近MoveL速度（整数1～100）。原全局观察位 `survey_seed` 保留。已只读保存当前观察位至 `data/grasp_observation_1.json`；结果统一位于 `experiments/tests/grasp_observation_1/`。本次53项专项测试通过，已保存历史图像离线回放；新实机采图被 `realsense-viewer` 占用阻止，未发送运动命令。命令、坐标约定、证据与限制见 独立测试说明（`docs/grasp_observation_test.md`）。
 
 ## 抓取仅替换跟踪（2026-10-20）
 
@@ -292,7 +292,7 @@ TAPIR接近阶段的跟踪失效保护及硬件反馈、限位、路径、步长
 
 上述命令会实际运动，替换 `H2` 可选择盒2当前空槽。默认实时窗口提示等待装配时，点击该窗口并按Enter继续；提前按键无效。`servo.live_preview: false` 时改在交互终端按Enter，重定向输入/EOF不会自动确认。等待期间持续检查反馈、观察位及15mm开度；窗口Q/Esc/关闭或终端Ctrl+C停止并执行原保持/清理流程。总预算 `run_timeout_s: 600` 包含人工等待。
 
-每次运行目录为 `output/runs/slot_approach/<时间>_box2_<槽号>_execute/`：
+每次运行目录为 `output/visual_servo/slot_approach/<时间>_box2_<槽号>_execute/`：
 
 - `aligned_pose.json` 保留0.193m对准阶段的实际法兰XYZ/RPY、六关节rad/deg（joint1～joint6顺序）、物理TCP XYZ、开度、反馈时间戳、槽号和最终对准证据。保存失败不离开对准位；返回0.200m后不覆盖该文件。关闭 `placement_demo.enabled` 仍保存对准位。
 - `placement_demo.json` 记录回观察位、开15mm、等待Enter、闭7mm、返回保存XY/RPY及200mm高度各阶段，`return_target_flange_pose_m_rad` 是200mm返回目标，`final_flange_pose_m_rad` 是最终实测位姿，`descent_executed: false`。回观察位的MoveL＋MoveJ步骤保存在 `return_to_observation_plan.json`，Enter后的返回路径保存在 `return_to_alignment_plan.json`。
@@ -347,12 +347,12 @@ TAPIR接近阶段的跟踪失效保护及硬件反馈、限位、路径、步长
 ../../scripts/python.sh V4 scripts/run_slot_approach.py G5 --coarse-only
 ```
 
-该命令会实际运动至观察位和粗位置；本次代码验证只使用离线数据，未操作硬件。输出按现有规范保存在 `output/runs/slot_approach/<本次运行>/`，两套姿态和每张投影的码ID/来源均记录在JSON中。下方历史记录若仍描述“所有流程共用双码姿态”，以本节为准。
+该命令会实际运动至观察位和粗位置；本次代码验证只使用离线数据，未操作硬件。输出按现有规范保存在 `output/visual_servo/slot_approach/<本次运行>/`，两套姿态和每张投影的码ID/来源均记录在JSON中。下方历史记录若仍描述“所有流程共用双码姿态”，以本节为准。
 
 
 ## 已保存图片的格栅标注 / 三种 PnP 对照（2026-10-17）
 
-新增独立离线工具 `scripts/diagnostics/review_grid_pnp.py H2`，用已保存的观察位与粗位置原图标注隔板顶面的十字中心，对照仅码4、仅码3和双码联合 PnP。它不连接硬件，也不修改生产定位或标定文件。操作、坐标约定、输出和恢复方法见 离线对照说明（`scripts/diagnostics/README.md`）。结果位于 `output/tests/grid_pnp_review/`，人工标注也保存在对应测试会话内。
+新增独立离线工具 `scripts/diagnostics/review_grid_pnp.py H2`，用已保存的观察位与粗位置原图标注隔板顶面的十字中心，对照仅码4、仅码3和双码联合 PnP。它不连接硬件，也不修改生产定位或标定文件。操作、坐标约定、输出和恢复方法见 离线对照说明（`scripts/diagnostics/README.md`）。结果位于 `experiments/tests/grid_pnp_review/`，人工标注也保存在对应测试会话内。
 
 
 当前已实现模块化软件和离线运行入口，正式设计见 [plan.md](../docs/history/plan.md)，研究依据见 research.md（`docs/history/research.md`）。实现覆盖模拟抓放、实机适配、空夹爪示教、学习中心接口、TAPIR 连续跟踪、CAD/标记槽位定位、路径准备和失败记录。
@@ -374,7 +374,7 @@ TAPIR接近阶段的跟踪失效保护及硬件反馈、限位、路径、步长
 ../../scripts/python.sh V4 scripts/calibration/teach_placement_parallax.py F3
 ```
 
-中心标定点击即冻结；视差示教先 D/A、W/S 微调基座 XY（默认每步0.5mm，Z/RPY固定），空格采静止配对图后点击目标下边界中点，确认后 Enter 保存；R 重新取景，Q/Esc 退出。标定版本在 `data/calibration/image_servo/`，每次图像证据在 `output/runs/calibration/`。第一项只采图；第二项有独立的双码粗接近和人工 XY 示教流程及配置，不调用 `run_slot_approach.py` 的运行入口。保存的是人工对准的图像参考，后续自动伺服仍需显式加载。
+中心标定点击即冻结；视差示教先 D/A、W/S 微调基座 XY（默认每步0.5mm，Z/RPY固定），空格采静止配对图后点击目标下边界中点，确认后 Enter 保存；R 重新取景，Q/Esc 退出。标定版本在 `data/calibration/image_servo/`，每次图像证据在 `output/visual_servo/calibration/`。第一项只采图；第二项有独立的双码粗接近和人工 XY 示教流程及配置，不调用 `run_slot_approach.py` 的运行入口。保存的是人工对准的图像参考，后续自动伺服仍需显式加载。
 
 ## 标记平面Z=−37mm独立试验
 
@@ -424,7 +424,7 @@ T_camera_now_rack = inv(T_base_flange_now · T_flange_camera) · T_base_rack
 
 当前槽口Z=0中心在此矩阵下转换为相机坐标，再按内参投影。架体从观察到近景不能移动，手眼误差会影响跨位姿投影，即使观察位投影本身准确。
 
-输出目录：`output/runs/slot_approach/<时间>_box2_G5_coarse_projection_execute/`。查看 `target_view/projection/target_overlay.png`（投影图）、`projection.json`（像素和当前变换）；到位原图、实际法兰反馈及内参在 `target_view/current/`，观察位双码来源在 `observation/` 和 `rack_pose.json`。总报告 `operation=coarse_slot_projection`，`projection_only` 明确记录Z=0及跳过伺服/演示。失败保留证据并沿用保持/清理。
+输出目录：`output/visual_servo/slot_approach/<时间>_box2_G5_coarse_projection_execute/`。查看 `target_view/projection/target_overlay.png`（投影图）、`projection.json`（像素和当前变换）；到位原图、实际法兰反馈及内参在 `target_view/current/`，观察位双码来源在 `observation/` 和 `rack_pose.json`。总报告 `operation=coarse_slot_projection`，`projection_only` 明确记录Z=0及跳过伺服/演示。失败保留证据并沿用保持/清理。
 
 注意：**只有加 `--coarse-only` 才是此诊断模式**；不带该参数仍会执行完整伺服与闭爪下降。不可与 `--observe-only` 或观察位离线回放混用。
 
@@ -484,7 +484,7 @@ base_delta_Y = -pd_u
 - 2026-10-17 版本的二维误差门槛为1.5px。连续3帧新图均满足且中心最大两两距离≤1px才报告 `aligned`；确认期间不发送运动命令，保存放置位前复核。最多40轮、180秒。错槽嫌疑（检测点相对随相机运动更新的搜索先验跳变>18px）、检测拒绝/缺边、反馈异常、Z/姿态/开度偏离、超范围/IK失败均停止，不使用诊断中点代替有效检测、不自动换槽。
 - 图像筛选通过仍不代表物理放置成功。检测器原有 `slot_identity_verified=false`、`plane_verified=false` 保留；运行结果仅表示按示教参考完成图像对准，物理结果 `unverified`。
 
-结果仍在 `output/runs/slot_approach/<时间>_box2_<槽号>_execute/`。每轮 `servo/step_000/` 保存 `current/` 原图/内参/反馈、`projection/`、`boundary/` 中间图及结果、`servo_overlay.png`（绿：检测点，黄：夹爪中心，红：期望目标）。总记录 `servo/servo_report.json` 保存全部像素误差、实测位移、PD目标、步长放大和回退；`run_report.json` 保存引用与最终状态。正常结束保持位置；失败请求健康新鲜反馈下的位置保持，释放相机/CAN，不自动回零或失能。
+结果仍在 `output/visual_servo/slot_approach/<时间>_box2_<槽号>_execute/`。每轮 `servo/step_000/` 保存 `current/` 原图/内参/反馈、`projection/`、`boundary/` 中间图及结果、`servo_overlay.png`（绿：检测点，黄：夹爪中心，红：期望目标）。总记录 `servo/servo_report.json` 保存全部像素误差、实测位移、PD目标、步长放大和回退；`run_report.json` 保存引用与最终状态。正常结束保持位置；失败请求健康新鲜反馈下的位置保持，释放相机/CAN，不自动回零或失能。
 
 ## 粗接近基础记录与输出目录（自动伺服更新见上节）
 
@@ -500,15 +500,15 @@ base_delta_Y = -pd_u
 
 **夹爪中心定义已核对：**此粗定位入口的中心是配置中的名义工具点：法兰局部 `[0,0,0.113] m`，无横向偏移、无额外旋转，由实际法兰反馈计算 `p_TCP = p_flange + R_base_flange · offset`。它没有从图像检测两指并取中点，也不把画面中心当夹爪中心。113 mm 是已有几何约定，代码没有独立 TCP 标定验证；手眼标定只确定相机与法兰的关系。SDK TCP 偏移保持零。竖直姿态下，法兰 Z=193 mm、TCP Z=80 mm、夹爪开度40 mm（旧值12 mm），粗接近只令 TCP XY 对准几何槽中心；下边界检测点与该三维 TCP 是不同的参考点。
 
-生成文件统一入口见 `output/README.md`：
+生成文件分类见[运行结果](../../../README.md#运行结果)：
 
 | 内容 | 目录 |
 | --- | --- |
-| 实机粗接近、观察 | `output/runs/slot_approach/<北京时间>_box2_F3_execute/`（仅观察为 `_observation_execute`） |
-| 实机完整抓放 | `output/runs/full_cycle/` |
-| 离线粗接近回放 | `output/tests/slot_approach/<北京时间>_box2_F3_replay/` |
-| 模拟抓放记录 | `output/tests/simulation/` |
-| 检测对照/锐化/步骤实验 | `output/tests/<实验名称>/<北京时间>.../` |
+| 实机粗接近、观察 | `output/visual_servo/slot_approach/<北京时间>_box2_F3_execute/`（仅观察为 `_observation_execute`） |
+| 实机完整抓放 | `output/visual_servo/full_cycle/` |
+| 离线粗接近回放 | `experiments/tests/slot_approach/<北京时间>_box2_F3_replay/` |
+| 模拟抓放记录 | `experiments/tests/simulation/` |
+| 检测对照/锐化/步骤实验 | `experiments/tests/<实验名称>/<北京时间>.../` |
 | 已有检测实验归档 | `output/tests/slot_detection/slot_corner_experiments_20261016/` |
 | 旧的其他测试结果 | `output/tests/legacy/` |
 | 文档导出 | `output/docs/` |
@@ -546,8 +546,8 @@ base_delta_Y = -pd_u
 查看已有任务、检查图像能否读取；以下路径换成程序实际输出的任务目录：
 
 ```bash
-../../scripts/python.sh V4 scripts/v4.py replay output/runs/full_cycle/实际任务目录 --output output/tests/v4-replay.json
-../../scripts/python.sh V4 scripts/v4.py rebuild-index output/runs/full_cycle
+../../scripts/python.sh V4 scripts/v4.py replay output/visual_servo/full_cycle/实际任务目录 --output experiments/tests/v4-replay.json
+../../scripts/python.sh V4 scripts/v4.py rebuild-index output/visual_servo/full_cycle
 ```
 
 带 `--model /绝对路径/center.onnx` 的 `replay` 可在保存的腕部图像上重新推理中心；输出到另一个文件，不改变原任务证据。
@@ -571,7 +571,7 @@ GUI接入两观察位完整抓放流程，跟踪方法默认 `lk`，也可选择
 回撤到同一高度后记录最终落座判定，再返回观察位复核占用。
 
 盒2复核有管后自动开始下一轮。无合格组合时正常结束，复核不明确或流程失败时结束本次连续任务，
-运行中可点击“停止”。每支试管的训练数据保存在 `output/insertion_training/episodeN/training/`，
+运行中可点击“停止”。每支试管的训练数据保存在 `experiments/insertion_training/episodeN/training/`，
 编号从 1 开始。成功、失败和停止的轮次均保留原始记录，路径记录在对应 `episodeN/run_status.json`。
 用 `config/observation2_cycle.yaml` 的 `insertion_capture_mode: routine` 采正常插入，
 用 `induced_offset` 采随机偏移与恢复。详见 [整组原始数据说明](../docs/insertion_teaching.md)。
@@ -609,7 +609,7 @@ LK跟踪叠加图显示在GUI检测图窗：青色椭圆和中心为光流传播
 `lk_capture/`保存从观察位2初始化到粗位置交接的连续原图、帧号/时间及检测/纠偏/失败事件，复用同一个相机采集线程；失败也保留已写数据。
 新增失败事件保存每个点的前后向误差和去留，便于区分计算过期和特征丢失。
 
-点击“到观察位1 / 更新占用”可独立刷新：先闭合空夹爪至0mm，按GUI的观察速度直接MoveJ到观察位1，采集新的D435图像和反馈，用ID4＋ID3定位两盒后重新检测全部200个槽位。两盒均检测完成才刷新网格，带复核标记的结果显示灰色。此操作不依赖所选源槽/目标槽，也无需等待TAPIR加载；与抓放共用任务互斥及停止按钮。完成后机械臂停在观察位1；报告、原图、双盒投影和占用叠加图保存在 `output/runs/gui_observation_refresh/<北京时间>/`。simulation模式只演示按钮操作，不改变真实占用。
+点击“到观察位1 / 更新占用”可独立刷新：先闭合空夹爪至0mm，按GUI的观察速度直接MoveJ到观察位1，采集新的D435图像和反馈，用ID4＋ID3定位两盒后重新检测全部200个槽位。两盒均检测完成才刷新网格，带复核标记的结果显示灰色。此操作不依赖所选源槽/目标槽，也无需等待TAPIR加载；与抓放共用任务互斥及停止按钮。完成后机械臂停在观察位1；报告、原图、双盒投影和占用叠加图保存在 `output/visual_servo/episodes_observation/<北京时间>/`。simulation模式只演示按钮操作，不改变真实占用。
 
 选择TAPIR后才后台加载权重、初始化CUDA并以合成图预热，右上角显示加载、GPU就绪或失败状态；默认LK无需加载TAPIR或等待GPU。
 TAPIR预加载线程常驻，后续视觉跟踪也在同一个GPU线程执行。选择TAPIR的实机任务仍要求模型已就绪，每次任务只重建查询点及因果状态，不重复加载和预热。
@@ -633,7 +633,7 @@ TAPIR预加载线程常驻，后续视觉跟踪也在同一个GPU线程执行。
 
 与 V1.6 的区别：当前固定盒1抓取、盒2放置；只连接腕部D435，第二图窗显示最近一次检测的原测量帧；不使用V1.6预设的试管编号库存。灰色槽表示尚未确认，占用来自本次观察；红色有管、白色空槽。停止按钮或Esc请求取消并保持，不自动松爪或重试。运行中禁止再次启动和更换槽位。
 
-GUI实机结果保存在 `output/runs/episodes/<北京时间>_box1_<源槽>_to_box2_<目标槽>/attempts/attempt_001/`，包含放置位、抓取伺服记录、持管返回观察位1记录、放置复核及总报告。模拟结果在 `output/tests/episode_demo/`。GUI代码为 `visual_servo/interface/cycle_gui.py`，任务桥接为同目录 `cycle_controller.py`。本次已完成离线流程和界面检查，未操作硬件。旧逐槽示教入口继续保留独立使用。
+GUI实机结果保存在 `output/visual_servo/<北京时间>_A<源槽>_B<目标槽>/attempts/attempt_001/`，包含放置位、抓取伺服记录、持管返回观察位1记录、放置复核及总报告。模拟结果在 `experiments/tests/episode_demo/`。GUI代码为 `visual_servo/interface/cycle_gui.py`，任务桥接为同目录 `cycle_controller.py`。本次已完成离线流程和界面检查，未操作硬件。旧逐槽示教入口继续保留独立使用。
 
 ## 3. 实机输入准备
 
@@ -753,7 +753,7 @@ data/
 ../../scripts/python.sh V4 scripts/v4.py project-boxes \
   data/observation_20261014_01/wrist_original.png \
   --camera data/observation_20261014_01/camera_intrinsics.json \
-  --output output/tests/dual_aruco_old_image_review_01
+  --output experiments/tests/dual_aruco_old_image_review_01
 ```
 
 结果目录已经存在时，确认需要重新生成后可加 `--overwrite`；该选项只替换同名四个投影结果。历史记录绑定的文件继续保留原值。两张图均以绿色标盒 1、青色标盒 2，标题注明高度。`observe --box 1/2 --plane grid/mouth` 仍可输出单盒表供调试，正式核对统一使用 `project-boxes` 的双盒文件。
@@ -811,7 +811,7 @@ gripper_width_m: 0.0
   data/observation_20261014_01/wrist_original.png \
   --points data/observation_20261014_01/boxes_tube_top_z15mm_pixels.json --box 1 \
   --settings data/occupancy_20261014_01/box1_red_occupancy_settings.json \
-  --output output/tests/red_occupancy_review_01
+  --output experiments/tests/red_occupancy_review_01
 ```
 
 上一批盒 1 结果是 `box1_red_occupancy.json` 与 `box1_red_occupancy_overlay.png`，均在 `data/occupancy_20261014_01/`。迁移后复算仍为 **73 个占用、27 个空槽、0 个未知**。绿圈表示占用、蓝圈表示空槽、橙色表示未知；白色十字是原投影点。保存的 JSON 包含每槽红色比例、采样位置、判断、输入哈希及全部有效参数。
@@ -896,7 +896,7 @@ p_TCP = p_flange + R_base_flange · [0, 0, 0.113]
   --execute --observe-only
 ```
 
-`--observe-only` 不需要指定槽号。停稳采图后，使用 ID 4＋ID 3 联合 PnP，在原图分别绘制槽面 `Z=0 mm` 和管口层 `Z=15 mm` 的投影点（盒 1 绿色，盒 2 青色，不显示每槽文字）。这里 Z 属于盒体几何坐标系。结果自动保存在新的 `output/runs/slot_approach/<时间>_observation_execute/`，包括原图、实际反馈、内参、`rack_pose.json` 和 `projection/boxes_*_overlay.png`、对应像素 JSON。此模式在投影后结束，不检查占用、不执行槽位接近、不调整夹爪宽度；结束或失败均不急停、不失能。失败保留诊断原图；码不全时不输出有效双码投影。
+`--observe-only` 不需要指定槽号。停稳采图后，使用 ID 4＋ID 3 联合 PnP，在原图分别绘制槽面 `Z=0 mm` 和管口层 `Z=15 mm` 的投影点（盒 1 绿色，盒 2 青色，不显示每槽文字）。这里 Z 属于盒体几何坐标系。结果自动保存在新的 `output/visual_servo/slot_approach/<时间>_observation_execute/`，包括原图、实际反馈、内参、`rack_pose.json` 和 `projection/boxes_*_overlay.png`、对应像素 JSON。此模式在投影后结束，不检查占用、不执行槽位接近、不调整夹爪宽度；结束或失败均不急停、不失能。失败保留诊断原图；码不全时不输出有效双码投影。
 
 已有有效观察目录也可用 `--replay-observation <目录> --observe-only` 重新生成纯点位图，全程不连接设备。
 
@@ -931,7 +931,7 @@ p_TCP = p_flange + R_base_flange · [0, 0, 0.113]
 
 `--show-target` 在运行结束、相机/CAN 清理后显示保存图，按 Esc/Q 或关闭窗口退出；关闭窗口不回零或失能。无桌面环境时仍保存图片并打印路径，省略该选项即可只保存。每次执行都重新到观察位采集并计算所选槽，结果目录按北京时间自动区分，可重复执行同一命令；测试其他目标只需更换位置参数槽号（或兼容的 `--slot`），被判断占用或未知的槽会在接近前拒绝。普通 `--replay-observation` 没有到达位配对图像，因此明确跳过第 6 步，不生成模拟到位照片。
 
-结果默认按北京时间创建到 `output/runs/slot_approach/<时间>_box2_<槽号>_execute/`（回放到 `output/tests/slot_approach/`）；可用 `--output` 指定新目录。包括 `observation/`（实机双码同步采样）、**`rack_pose.json`（双码共同位姿、8 角点、逐码误差及图像/内参/几何哈希）**、`projection/`（两种高度双盒投影）、`occupancy/box1/` 与 `occupancy/box2/`、`localization/`、`target_pose.json`、`target_prior.json`（同步观察时）、`approach_plan.json`、`run_report.json` 及 `target_view/`（实机到位原图、预测及 `boundary/` 下边界检测）。占用、未知或有复核标记的目标槽会终止接近；两盒完整占用报告保留。到位近景不再要求看见标记，继续使用观察位双码得到的基座目标与到位实际反馈投影。
+结果默认按北京时间创建到 `output/visual_servo/slot_approach/<时间>_box2_<槽号>_execute/`（回放到 `experiments/tests/slot_approach/`）；可用 `--output` 指定新目录。包括 `observation/`（实机双码同步采样）、**`rack_pose.json`（双码共同位姿、8 角点、逐码误差及图像/内参/几何哈希）**、`projection/`（两种高度双盒投影）、`occupancy/box1/` 与 `occupancy/box2/`、`localization/`、`target_pose.json`、`target_prior.json`（同步观察时）、`approach_plan.json`、`run_report.json` 及 `target_view/`（实机到位原图、预测及 `boundary/` 下边界检测）。占用、未知或有复核标记的目标槽会终止接近；两盒完整占用报告保留。到位近景不再要求看见标记，继续使用观察位双码得到的基座目标与到位实际反馈投影。
 
 本次运行配置继续使用 HSV 红色阈值和两盒各自采样偏移：盒 1 `(+5,+3) px`，盒 2 `(0,0) px`；原始投影点不改变。历史单码图曾复现 73/27、15/85 的占用/空槽数，该历史图不用于双码验收。新图独立生成占用、ROI 参数和图像来源；双码求解与观察位变化后的实图采样偏移仍应以新叠加图核对，可在独立配置 `occupancy` 中调整。单独运行 `detect-occupancy` 的默认零偏移行为保持不变。
 
@@ -948,7 +948,7 @@ p_TCP = p_flange + R_base_flange · [0, 0, 0.113]
 ```bash
 ../../scripts/python.sh V4 scripts/project_target_slot.py \
   --localization results/slot_approach/20261016_144233_654904_box2_F3_execute/localization/box2_empty_slots.json \
-  --capture-current --output output/tests/target_projection/new_F3_view_01
+  --capture-current --output experiments/tests/target_projection/new_F3_view_01
 ```
 
 只保存步骤 1：将 `--capture-current` 换成 `--prior-only`。离线回放步骤 2：将它换成 `--frame results/target_projection/20261016_box2_F3_01/current/frame.json`，仍使用新输出目录；离线模式不创建相机或 CAN 对象。
@@ -967,10 +967,10 @@ p_TCP = p_flange + R_base_flange · [0, 0, 0.113]
 
 ```bash
 ../../scripts/python.sh V4 scripts/review_slot_boundaries.py \
-  --check-perturbations --output output/tests/slot_boundary_review/new_review_01
+  --check-perturbations --output experiments/tests/slot_boundary_review/new_review_01
 ```
 
-省略 `--run` 会处理 `output/runs/slot_approach/` 中全部带到位原图/投影的记录；可用一次或多次 `--run /完整运行目录` 指定样本。输出目录必须是新的。每个样本输出 `boundary.json`、`overlay.png`、`rectified.png`、`usable_pixels.png`，选用扰动检查后另有 `perturbations.json`；总目录输出 `summary.json` 和 `contact_sheet.png`。青色为拟合线，绿色为通过当前证据门限的候选截断边及中点，橙色为被拒绝的诊断拟合，黄色叉为原粗预测。拒绝时有效 `midpoint_uv/endpoints_uv` 为 `null`，可能的拟合仅保留为 `diagnostic_*`，不能作为有效目标使用。
+省略 `--run` 会处理 `output/visual_servo/slot_approach/` 中全部带到位原图/投影的记录；可用一次或多次 `--run /完整运行目录` 指定样本。输出目录必须是新的。每个样本输出 `boundary.json`、`overlay.png`、`rectified.png`、`usable_pixels.png`，选用扰动检查后另有 `perturbations.json`；总目录输出 `summary.json` 和 `contact_sheet.png`。青色为拟合线，绿色为通过当前证据门限的候选截断边及中点，橙色为被拒绝的诊断拟合，黄色叉为原粗预测。拒绝时有效 `midpoint_uv/endpoints_uv` 为 `null`，可能的拟合仅保留为 `diagnostic_*`，不能作为有效目标使用。
 
 2026-10-16 现有 8 张原图结果保存在 `results/slot_boundary_review/20261016_04/`：
 
@@ -991,7 +991,7 @@ p_TCP = p_flange + R_base_flange · [0, 0, 0.113]
 ```bash
 ../../scripts/python.sh V4 scripts/review_slot_boundaries.py \
   --method corners --compare-sides --check-perturbations \
-  --output output/tests/slot_corner_review/new_review_01
+  --output experiments/tests/slot_corner_review/new_review_01
 ```
 
 2026-10-16 的 14 张图（原 8 张＋新增 C2/F3/G2/G5/E7/D4）结果位于 `results/slot_corner_review/20261016_01/`。每组除 `boundary.json`/`overlay.png` 外，还有 `side_baseline.json/png`，直接对照同一原图的长侧边法。蓝灰框是角点搜索窗口，粉色点为通过局部检查的单角点响应，不代表配对有效；绿色表示通过单图检查的角点对及截取边界，橙色是被拒绝的诊断配对。`new_samples_contact_sheet.png` 仅显示新增 6 组，`contact_sheet.png` 显示全部 14 组。
@@ -1051,7 +1051,7 @@ Gray＋CLAHE 的九步诊断图位于包内 `experiments/gray_clahe_stages_01/in
 ../../scripts/python.sh V4 scripts/review_slot_sharpening.py \
   --dataset datasets/slot_corner_experiments_20261016 \
   --baseline datasets/slot_corner_experiments_20261016/experiments/three_methods_no_mask_01 \
-  --output output/tests/slot_sharpening/sharpening_no_mask_02
+  --output experiments/tests/slot_sharpening/sharpening_no_mask_02
 ```
 
 当前规范化离线入口为 `scripts/compare_slot_endpoint_methods.py`，共同检测实现为 `common/vision/observation/slot_detection.py`。按以下顺序处理，每步输入输出一致：
@@ -1068,7 +1068,7 @@ Gray＋CLAHE 的九步诊断图位于包内 `experiments/gray_clahe_stages_01/in
   --dataset datasets/slot_corner_experiments_20261016
 ```
 
-当前仓库脚本默认在 `output/tests/endpoint_methods/` 下创建新的时间戳目录。支持 `--output 新目录` 和 `--config 参数.json`；配置字段为 `preprocessing`、`boundary_options`、`corner_options`、`local_side_options`。输出记录所有参数，并保存本轮代码快照。现有数据、原始三路信号实验和旧结果保持原哈希；本轮入口统一使用新预处理。
+当前仓库脚本默认在 `experiments/tests/endpoint_methods/` 下创建新的时间戳目录。支持 `--output 新目录` 和 `--config 参数.json`；配置字段为 `preprocessing`、`boundary_options`、`corner_options`、`local_side_options`。输出记录所有参数，并保存本轮代码快照。现有数据、原始三路信号实验和旧结果保持原哈希；本轮入口统一使用新预处理。
 
 已完成结果：endpoint_methods_01/index.html（`datasets/slot_corner_experiments_20261016/experiments/endpoint_methods_01/index.html`）。每张图均保存两列完整原图标记、端点附近上下短边的放大对照、共同预处理中间图、左右局部证据及拒绝原因、4 项人工扰动和精确浮点梯度数组。新旧两路在全部原图及扰动中逐字段核对下边界完全一致，无内容 MASK。
 
@@ -1094,7 +1094,7 @@ Gray＋CLAHE 的九步诊断图位于包内 `experiments/gray_clahe_stages_01/in
   --dataset datasets/slot_corner_experiments_20261016 --sample E5 --check-perturbations
 ```
 
-省略 `--sample E5` 可遍历全部样本，当前仓库脚本默认写入 `output/tests/global_slot_sides/` 下新的时间戳目录；支持 `--output 新目录`。原始输入及既有结果保持不变，本轮保存独立代码快照。新增 9 项全局测试覆盖远处不连续边缘补足局部遮挡、散乱强梯度鲁棒性、缺边不补全、水平隔板排除、亮暗反转、透视中点及无内容形态学；检测专项共 **62 passed**。
+省略 `--sample E5` 可遍历全部样本，当前仓库脚本默认写入 `experiments/tests/global_slot_sides/` 下新的时间戳目录；支持 `--output 新目录`。原始输入及既有结果保持不变，本轮保存独立代码快照。新增 9 项全局测试覆盖远处不连续边缘补足局部遮挡、散乱强梯度鲁棒性、缺边不补全、水平隔板排除、亮暗反转、透视中点及无内容形态学；检测专项共 **62 passed**。
 
 ### 3.2 工具与试管几何
 
@@ -1199,7 +1199,7 @@ Gray＋CLAHE 的九步诊断图位于包内 `experiments/gray_clahe_stages_01/in
 每个任务只有一层媒体子目录：
 
 ```text
-output/runs/full_cycle/任务ID/
+output/visual_servo/full_cycle/任务ID/
   manifest.json
   summary.json
   events.jsonl
@@ -1220,7 +1220,7 @@ output/runs/full_cycle/任务ID/
 人工观察结果可以另行补录，保持原动作状态和首个错误不变，例如：
 
 ```bash
-../../scripts/python.sh V4 scripts/v4.py label-result output/runs/full_cycle/实际任务目录 --outcome failed --category placement --code manual_unseated --note "人工观察：试管未完全入槽"
+../../scripts/python.sh V4 scripts/v4.py label-result output/visual_servo/full_cycle/实际任务目录 --outcome failed --category placement --code manual_unseated --note "人工观察：试管未完全入槽"
 ```
 
 人工标签不会自动恢复库存盘点或成功位姿学习。
@@ -1375,7 +1375,7 @@ GUI及 `run_observation2_cycle.py --full-cycle` 默认在放置后按压一次�
 ```
 
 `--trials 10`为每类10次，共20次；只测一类时将`both`换成`normal`或`blocked`。
-结果保存在`output/insertion_torque/both/时间戳/`；`confirmed_trials.json`按类别列出确认次数、类内编号及CSV路径。
+结果保存在`experiments/insertion_torque/both/时间戳/`；`confirmed_trials.json`按类别列出确认次数、类内编号及CSV路径。
 异常时另存`feedback_diagnostics.json`，记录反馈源年龄、SDK异常、线程和CAN错误计数，保留250ms反馈保护。
 新MoveJ数据采集后，用`../../scripts/python.sh V4 scripts/calibrate_insertion_obstruction.py /绝对路径/采集目录`
 离线生成阈值候选及正常/受阻回放结果；拒绝混用旧MoveL及不同控制参数的数据，不自动改动默认阈值。
@@ -1391,7 +1391,7 @@ GUI及 `run_observation2_cycle.py --full-cycle` 默认在放置后按压一次�
 ../../scripts/python.sh V4 scripts/adjustment_test.py --execute --show
 ```
 
-结果保存到`output/torque_test/adjustment_test/时间戳/`。检测仍可能漏检，未触发不表示确认无遮挡；
+结果保存到`experiments/torque_test/adjustment_test/时间戳/`。检测仍可能漏检，未触发不表示确认无遮挡；
 旧采集入口行为见下文，新入口的停止、松爪及探索边界见完整说明。
 
 `scripts/torque_test.py`启动后自动回观察位1，张爪装管；闭爪后选择本次采集是否每轮微调XY。
@@ -1405,7 +1405,7 @@ GUI及 `run_observation2_cycle.py --full-cycle` 默认在放置后按压一次�
 # 有阻挡实验将no改为yes
 ```
 
-无阻挡与有阻挡分别保存到`output/torque_test/without_obstruction/`和`with_obstruction/`，
+无阻挡与有阻挡分别保存到`experiments/torque_test/without_obstruction/`和`with_obstruction/`，
 每次启动有独立时间戳目录，其中各轮为`round_001/`、`round_002/`。回升与微调不写入实验CSV。
 完整操作、停止方式和夹爪诊断见 `docs/torque_test.md`。
 
@@ -1417,7 +1417,7 @@ XY十字探索：微调一次中心（初始步长0.5mm），依次定位中心�
 ../../scripts/python.sh V4 scripts/torque_test.py --execute --xy-cross --show
 ```
 
-结果保存到`output/torque_test/xy_cross_comparison/时间戳/`，下含`center/`、`x_plus/`、
+结果保存到`experiments/torque_test/xy_cross_comparison/时间戳/`，下含`center/`、`x_plus/`、
 `x_minus/`、`y_plus/`、`y_minus/`五组数据。未到位时继续发修正命令；连续两次无响应增大补偿，
 有响应后恢复原目标修正。单次修正限1mm，超时或达到上限仍无响应时停止，不进入采集。
 等待Enter后若位置漂移则重新定位并再次确认。0.5mm为指令间距，实际反馈偏移另存供对照；
@@ -1429,4 +1429,4 @@ XY十字探索：微调一次中心（初始步长0.5mm），依次定位中心�
 ../../scripts/python.sh V4 scripts/obstruction_test.py --execute --show
 ```
 
-仅用本轮高位下降数据估计两项J3特征的阈值，任一特征连续超限80ms记录“疑似遮挡”；输出至`output/obstruction_test/`。未触发不代表确认无遮挡。详见遮挡测试说明（`docs/obstruction_test.md`）。
+仅用本轮高位下降数据估计两项J3特征的阈值，任一特征连续超限80ms记录“疑似遮挡”；输出至`experiments/obstruction_test/`。未触发不代表确认无遮挡。详见遮挡测试说明（`docs/obstruction_test.md`）。

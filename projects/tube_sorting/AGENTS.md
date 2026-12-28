@@ -6,7 +6,7 @@
 - Import modules directly from `tube_sorting.common` and `tube_sorting.visual_servo`. Use real source directories without symlinks. Keep both directories in the source fingerprint. The separate `projects/common/` package serves multiple projects.
 - `scripts/` contains operator-facing entry points and offline diagnostics. Calibration and diagnostic helpers have their own subdirectories and READMEs.
 - `config/` stores YAML/JSON run profiles. `data/` and `datasets/` hold calibration inputs, geometry, captured frames, and experiment corpora; treat them as provenance-sensitive evidence.
-- `test/` contains pytest tests and fixtures. `output/` stores generated reports and run evidence; do not edit historical results in place.
+- `test/` contains pytest tests and fixtures. New live runs go under `output/ppo/` or `output/visual_servo/`. Use `experiments/ppo/` and `experiments/tests/` for offline work. Preserve historical records and their paths.
 
 ## Build, Test, and Development Commands
 
