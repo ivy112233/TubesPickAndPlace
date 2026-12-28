@@ -1,6 +1,24 @@
 # 白桌抓放 · 轻量 Roll-JEPA
 
-实验编号 **E0** 对应本页原始 Roll-JEPA。**[E1 · 关键帧加权](E1.md)** 提供同一数据划分下的三种子对照、历史记录回放和复现命令。当前真机 Roll-JEPA 仍使用 E0。
+## 实验索引
+
+当前真机 `--policy roll-jepa` 仍加载 **E0**，ACT 路由保持原样。Y MAE 是推送结束附近 30 拍的集成指令平均绝对误差，单位 mm。每种方法按相同的 5 条验证轨迹和 3 个种子计算。50 条全量模型单独保存，未用于这张表的精度比较。
+
+| 编号与方法 | 放盒 Y MAE ↓ | 取盒 Y MAE ↓ | 本机结果 | 50 条全量模型目录 |
+|---|---:|---:|---|---|
+| [E0 原始 Roll-JEPA](#实验设计) | 0.3263 | 0.1392 | [原报告](../../output/roll_jepa/20261227_white_table/report/README.md) · [接口核验](../../output/roll_jepa/20261228_integration/README.md) | [放盒](../../output/roll_jepa/20261227_white_table/place/full50_42/) · [取盒](../../output/roll_jepa/20261227_white_table/pick/full50_42/) |
+| [E1 动作预测误差加权](E1.md) | 0.4670 | 0.1403 | [实验报告](../../output/roll_jepa/20261228_E1_keyframes/README.md) | [放盒](../../output/roll_jepa/20261228_E1_keyframes/place/full50_42/) · [取盒](../../output/roll_jepa/20261228_E1_keyframes/pick/full50_42/) |
+| [E2 阶段事件加权](e2/README.md) | **0.1238** | **0.1263** | [实验报告](../../experiments/roll_jepa/e2_events_20261228/README.md) · [四组配对比较](../../experiments/roll_jepa/e2_events_20261228/eval/README.md) | [放盒](../../experiments/roll_jepa/e2_events_20261228/models/place/full50_42/) · [取盒](../../experiments/roll_jepa/e2_events_20261228/models/pick/full50_42/) |
+
+E2 放盒在全部五条验证轨迹上改善。取盒差值区间跨零，历史停滞段仍未触发闭爪。表格使用统一重放口径，无法代替盒子实际位移和成功率测量。
+
+### 文件管理
+
+- 实现和复现方法放在本目录，测试放在 [test](../../test/)。E2 起，每轮新离线实验使用 `experiments/roll_jepa/<方法>_<日期>/`。权重、事件清单、统计、回放、日志分别位于 `models/`、`events/`、`eval/`、`live/`、`logs/`。随机窗口仅存于 `control/`，不参与部署。每次新增结果在本表加一行。
+- `output/roll_jepa/` 里的 E0、E1 和接口核验保留原址，E0 的 `cache/` 被各轮训练、核验和重放共同读取。原 ACT 导出和真机反馈仍在 `output/`。不复制历史权重或原始图像到新实验。模型目录中保留 `policy.pt` 与 `complete.json` 的配对关系。
+- `output/` 与 `experiments/` 由 Git 忽略。备份实验需要单独保留本地数据。E0 的校验清单从项目目录解析，源码对应 E0 原 ZIP 快照。E1、E2 的 `SHA256SUMS` 均从该轮目录解析。不要用当前工作区变化覆盖历史清单。
+
+## E0 原始实验
 
 [训练首页](../README.md) · [本机实验报告](../../output/roll_jepa/20261227_white_table/report/README.md) · [交互回放](../../output/roll_jepa/20261227_white_table/report/replay.html)
 
