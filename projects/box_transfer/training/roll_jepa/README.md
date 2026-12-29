@@ -2,21 +2,33 @@
 
 ## 实验索引
 
-当前真机 `--policy roll-jepa` 仍加载 **E0**，ACT 路由保持原样。Y MAE 是推送结束附近 30 拍的集成指令平均绝对误差，单位 mm。每种方法按相同的 5 条验证轨迹和 3 个种子计算。50 条全量模型单独保存，未用于这张表的精度比较。
+真机 `--policy roll-jepa` 加载 **E0**，`--policy roll-jepa-e2` 加载 **E2**，`--policy roll-jepa-e3-c` 加载 **E3-C**。三个版本均按任务分别用 50 条全量权重，ACT 路由保持原样。见[放盒](../../docs/placement_validation.md)和[取盒](../../docs/pick_validation.md)。Y MAE 是推送结束附近 30 拍的集成指令平均绝对误差，单位 mm。每种方法按相同的 5 条验证轨迹和 3 个种子计算。50 条全量模型单独保存，未用于这张表的精度比较。
 
 | 编号与方法 | 放盒 Y MAE ↓ | 取盒 Y MAE ↓ | 本机结果 | 50 条全量模型目录 |
 |---|---:|---:|---|---|
 | [E0 原始 Roll-JEPA](#实验设计) | 0.3263 | 0.1392 | [原报告](../../output/roll_jepa/20261227_white_table/report/README.md) · [接口核验](../../output/roll_jepa/20261228_integration/README.md) | [放盒](../../output/roll_jepa/20261227_white_table/place/full50_42/) · [取盒](../../output/roll_jepa/20261227_white_table/pick/full50_42/) |
 | [E1 动作预测误差加权](E1.md) | 0.4670 | 0.1403 | [实验报告](../../output/roll_jepa/20261228_E1_keyframes/README.md) | [放盒](../../output/roll_jepa/20261228_E1_keyframes/place/full50_42/) · [取盒](../../output/roll_jepa/20261228_E1_keyframes/pick/full50_42/) |
-| [E2 阶段事件加权](e2/README.md) | **0.1238** | **0.1263** | [实验报告](../../experiments/roll_jepa/e2_events_20261228/README.md) · [四组配对比较](../../experiments/roll_jepa/e2_events_20261228/eval/README.md) | [放盒](../../experiments/roll_jepa/e2_events_20261228/models/place/full50_42/) · [取盒](../../experiments/roll_jepa/e2_events_20261228/models/pick/full50_42/) |
+| [E2 阶段事件加权](e2/README.md) | 0.1238 | 0.1263 | [实验报告](../../experiments/roll_jepa/e2_events_20261228/README.md) · [四组配对比较](../../experiments/roll_jepa/e2_events_20261228/eval/README.md) | [放盒](../../experiments/roll_jepa/e2_events_20261228/models/place/full50_42/) · [取盒](../../experiments/roll_jepa/e2_events_20261228/models/pick/full50_42/) |
+| [E3-A 仅保留短历史](e3/README.md) | 0.2387 | 0.1289 | [实验报告](../../experiments/roll_jepa/e3_history_20261228/README.md) · [五组配对比较](../../experiments/roll_jepa/e3_history_20261228/eval/README.md) | [放盒](../../experiments/roll_jepa/e3_history_20261228/models/E3-A/place/full50_42/) · [取盒](../../experiments/roll_jepa/e3_history_20261228/models/E3-A/pick/full50_42/) |
+| [E3-B 随机遮蔽运动历史](e3/README.md) | 0.2447 | 0.1611 | [实验报告](../../experiments/roll_jepa/e3_history_20261228/README.md) · [五组配对比较](../../experiments/roll_jepa/e3_history_20261228/eval/README.md) | [放盒](../../experiments/roll_jepa/e3_history_20261228/models/E3-B/place/full50_42/) · [取盒](../../experiments/roll_jepa/e3_history_20261228/models/E3-B/pick/full50_42/) |
+| [E3-C 按转折调节历史梯度](e3/README.md) | 0.1163 | 0.1261 | [实验报告](../../experiments/roll_jepa/e3_history_20261228/README.md) · [五组配对比较](../../experiments/roll_jepa/e3_history_20261228/eval/README.md) | [放盒](../../experiments/roll_jepa/e3_history_20261228/models/E3-C/place/full50_42/) · [取盒](../../experiments/roll_jepa/e3_history_20261228/models/E3-C/pick/full50_42/) |
+| [E4-0 统一启动提示](e4/README.md) | 0.1132 | 0.1313 | [实验报告](../../experiments/roll_jepa/e4_d455_20261229/README.md) · [五组配对比较](../../experiments/roll_jepa/e4_d455_20261229/eval/README.md) | 仅留出对照 |
+| [E4-A 停止目标框](e4/README.md) | 0.1166 | 0.1312 | [实验报告](../../experiments/roll_jepa/e4_d455_20261229/README.md) · [五组配对比较](../../experiments/roll_jepa/e4_d455_20261229/eval/README.md) | [放盒](../../experiments/roll_jepa/e4_d455_20261229/models/E4-A/place/full50_42/) · [取盒](../../experiments/roll_jepa/e4_d455_20261229/models/E4-A/pick/full50_42/) |
+| [E4-B 加当前盒框](e4/README.md) | 0.1170 | 0.1291 | [实验报告](../../experiments/roll_jepa/e4_d455_20261229/README.md) · [五组配对比较](../../experiments/roll_jepa/e4_d455_20261229/eval/README.md) | [放盒](../../experiments/roll_jepa/e4_d455_20261229/models/E4-B/place/full50_42/) · [取盒](../../experiments/roll_jepa/e4_d455_20261229/models/E4-B/pick/full50_42/) |
+| [E4-C 加距离与速度](e4/README.md) | 0.1239 | 0.1650 | [实验报告](../../experiments/roll_jepa/e4_d455_20261229/README.md) · [五组配对比较](../../experiments/roll_jepa/e4_d455_20261229/eval/README.md) | [放盒](../../experiments/roll_jepa/e4_d455_20261229/models/E4-C/place/full50_42/) · [取盒](../../experiments/roll_jepa/e4_d455_20261229/models/E4-C/pick/full50_42/) |
 
-E2 放盒在全部五条验证轨迹上改善。取盒差值区间跨零，历史停滞段仍未触发闭爪。表格使用统一重放口径，无法代替盒子实际位移和成功率测量。
+E2 相比 E0 的放盒在全部五条验证轨迹上改善。取盒差值区间跨零，历史停滞段仍未触发闭爪。表格使用统一重放口径，无法代替盒子实际位移和成功率测量。
+
+E3 的取盒主指标为伸爪绝对时差，表中保留反推 Y MAE 方便纵向比较。E2、E3-A、E3-B、E3-C 的伸爪时差分别为 3.73、3.87、3.27、3.73 拍。四版在[复位后停滞片段](../../experiments/roll_jepa/e3_history_20261228/live/README.md)均未触发伸爪。另有独立的 [D455 反推停止框演示](../../experiments/roll_jepa/e3_history_20261228/goal_box/viewer.html)，未输入 E3。
+
+E4 训练与逐帧推理共用取框程序。E4-0、A、B、C 的取盒伸爪绝对时差分别为 3.73、3.73、3.73、3.80 拍。C 在放盒历史片段里较早减弱前推，随后仍有前推指令。取盒复位后均未恢复伸爪。[打开 E4 画面及指令对照](../../experiments/roll_jepa/e4_d455_20261229/live/viewer.html) · [画框前跟踪补充实验](../../experiments/roll_jepa/e4_d455_20261229/clean/README.md)
 
 ### 文件管理
 
-- 实现和复现方法放在本目录，测试放在 [test](../../test/)。E2 起，每轮新离线实验使用 `experiments/roll_jepa/<方法>_<日期>/`。权重、事件清单、统计、回放、日志分别位于 `models/`、`events/`、`eval/`、`live/`、`logs/`。随机窗口仅存于 `control/`，不参与部署。每次新增结果在本表加一行。
+- 实现和复现方法放在本目录，测试放在 [test](../../test/)。E2 起，每轮新离线实验使用 `experiments/roll_jepa/<方法>_<日期>/`。权重、事件清单、统计、回放、日志分别位于 `models/`、`events/`、`eval/`、`live/`、`logs/`。E2 随机窗口存于 `control/`。E3 复用 E2 事件，转折分数存于 `phase/`，错位对照位于 `models/C-random/`，两种对照均不参与部署。每次新增结果在本表加一行。
 - `output/roll_jepa/` 里的 E0、E1 和接口核验保留原址，E0 的 `cache/` 被各轮训练、核验和重放共同读取。原 ACT 导出和真机反馈仍在 `output/`。不复制历史权重或原始图像到新实验。模型目录中保留 `policy.pt` 与 `complete.json` 的配对关系。
-- `output/` 与 `experiments/` 由 Git 忽略。备份实验需要单独保留本地数据。E0 的校验清单从项目目录解析，源码对应 E0 原 ZIP 快照。E1、E2 的 `SHA256SUMS` 均从该轮目录解析。不要用当前工作区变化覆盖历史清单。
+- E4 的 `cache/` 只存重建的 D455 特征、坐标和索引，腕部特征复用 E0。`clean/` 保存先跟踪后画框的独立补充实验。`verify/` 为单帧推理与整段输入复核。
+- `output/` 与 `experiments/` 由 Git 忽略。备份实验需要单独保留本地数据。E0 的校验清单从项目目录解析，源码对应 E0 原 ZIP 快照。E1 至 E4 的 `SHA256SUMS` 均从该轮目录解析。不要用当前工作区变化覆盖历史清单。
 
 ## E0 原始实验
 

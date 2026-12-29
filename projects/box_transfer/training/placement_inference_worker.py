@@ -4,8 +4,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 from multiprocessing.connection import Connection
 from pathlib import Path
+import sys
 import time
 
 import numpy as np
@@ -15,6 +17,7 @@ from tube_box_transfer.policy import roll_jepa
 from tube_box_transfer.motion.act_actions import ACTION_SPECS, ACT_REPRESENTATIONS
 from train_placement import CAMERAS, SIZE, act_inputs, load_checkpoint, normalized_goal_center, predict
 
+logger = logging.getLogger("tube_box_transfer.placement_inference_worker")
 PICK_KINDS = ("pick-act", "pick-v8c", "pick-v8c-xyz")
 
 
@@ -106,12 +109,17 @@ def load_stages(run, version=1):
     return stages
 
 
-def serve_roll_jepa(link, task, path):
+def serve_roll_jepa(link, task, path, version="e0"):
     from roll_jepa.inference import ReplayPolicy
 
-    roll_jepa.verify_checkpoint(path, task)
+    roll_jepa.verify_checkpoint(path, task, version)
     model = ReplayPolicy(path, task, "cuda")
     cfg = model.config
+    # E0 predates the experiment field. Later releases record the matched baseline.
+    if (cfg.get("experiment", "E0") != version.upper() or cfg["task"] != task or cfg["seed"] != 42
+            or (version == "e2" and cfg.get("e0_sha256") != roll_jepa.CHECKSUMS[task])
+            or (version == "e3-c" and cfg.get("e2_sha256") != roll_jepa.E2_CHECKSUMS[task])):
+        raise ValueError("Roll-JEPA 权重版本、任务或基线不匹配")
     if (cfg["variant"] != "full50" or cfg["train_trials"] != list(range(1, 51))
             or cfg["validation_trials"] or cfg["horizon"] != roll_jepa.HORIZON
             or max(cfg["lags"]) + 1 != roll_jepa.HISTORY):
@@ -140,7 +148,8 @@ def serve(link: Connection, kind: str, path: Path, base_checkpoint: Path | None 
     if base_checkpoint is not None and kind != "act-relative":
         raise ValueError("双模型仅适用于相对末端 ACT")
     if kind in roll_jepa.TASKS:
-        return serve_roll_jepa(link, roll_jepa.TASKS[kind], path)
+        task, version = roll_jepa.ROUTES[kind]
+        return serve_roll_jepa(link, task, path, version)
     torch.set_float32_matmul_precision("high")
     stages = None
     pick_phase_filter = kind == "pick-v8c-xyz"
@@ -218,7 +227,7 @@ def serve(link: Connection, kind: str, path: Path, base_checkpoint: Path | None 
         infer(warm_images, warm_states, warm_box, stage=stage, progress=(0, 0))
         latencies.append(time.monotonic()-start)
         if stages:
-            print(f"{stage} · CUDA {latencies[-1]*1000:.1f} ms", flush=True)
+            logger.info("%s · CUDA %.1f ms", stage, latencies[-1]*1000)
     link.send((horizon, max(latencies), goal_uv, getattr(model, "site", None)))
     while True:
         try:
@@ -233,6 +242,9 @@ def serve(link: Connection, kind: str, path: Path, base_checkpoint: Path | None 
 
 
 if __name__ == "__main__":
+    from common.diagnostics import configure_logging
+
+    configure_logging("tube_box_transfer", color=sys.stdout.isatty())
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fd", type=int)
     parser.add_argument("kind", choices=(*ACT_REPRESENTATIONS, "dp", "act-multistage", "act-multistage-v2",

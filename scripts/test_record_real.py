@@ -201,7 +201,11 @@ def test_v8c_selected_goal_and_capture(tmp_path, monkeypatch, stop_at):
     assert task["options"] == ["--policy", "act-relative", "--continuous-y-v8c", "--side", "right",
                                "--wrist-serial", "140122074456"]
     task.update(arm="B", can_port="can1", selected_cameras=cameras)
-    monkeypatch.setattr(cli, "verify_binding", Mock())
+    link_b = dict(channel="can1", ifindex=11, usb="3-7.1", serial="002B002F4648571020303731",
+                  operstate="UP", state="ERROR-ACTIVE", bitrate=1_000_000)
+    task["can_transport"] = link_b.copy()
+    monkeypatch.setattr(cli.can_binding, "inventory", lambda: [link_b])
+    monkeypatch.setattr(cli.can_binding, "NET", tmp_path / "net")
     device = SimpleNamespace(get_info=lambda field: "140122074456" if field == rs.camera_info.serial_number
                              else "RealSense D435I")
     monkeypatch.setattr(rs, "context", lambda: SimpleNamespace(query_devices=lambda: [device]))
@@ -291,7 +295,9 @@ def test_v8c_selected_goal_and_capture(tmp_path, monkeypatch, stop_at):
     result = cli.run_box(tmp_path, task)
     assert result["outcome"] == "withdrawal_complete" and result["hold_confirmed"]
     assert result["home"] == "complete"
-    connection.assert_called_once_with("can1", wait_for_feedback=False)
+    connection.assert_called_once()
+    assert connection.call_args.args == ("can1",) and not connection.call_args.kwargs["wait_for_feedback"]
+    connection.call_args.kwargs["verify_binding"]()
     assert streams == ["324422300699", "140122074456"]
     assert capture.WristCamera.call_count == 1
     assert capture.WristCamera.call_args.kwargs["serial"] == "211622069098"

@@ -4,14 +4,17 @@ import math
 from threading import Event, Lock
 import time
 
+from ..diagnostics import get_logger
 from .piper_can import fresh, STILL_ANGLE_RAD, STILL_WINDOW_S
+
+logger = get_logger(__name__)
 
 
 class ExpertStopped(RuntimeError):
     pass
 
 
-def hold_enabled_joints(robot):
+def hold_enabled_joints(robot, *, check_transport=None):
     """Acquire a new six-axis sample, issue one MoveJ hold, then verify feedback."""
     report = {"sent": False, "confirmed": False}
     try:
@@ -33,6 +36,8 @@ def hold_enabled_joints(robot):
             raise RuntimeError("控制器反馈异常或不在 CAN 控制模式")
         if robot.get_joints_enable_status_list() != [True] * 6:
             raise RuntimeError("六轴使能未确认")
+        if check_transport is not None:
+            check_transport()
         sent_at = time.time()
         robot.move_j(target)
         report.update(sent=True, target_rad=target, sent_ns=round(sent_at * 1e9))
@@ -66,35 +71,57 @@ def hold_enabled_joints(robot):
             time.sleep(.01)
         raise TimeoutError("未在时限内同时确认六轴使能和原位停稳")
     except Exception as exc:
-        report["error"] = str(exc)
+        report["error"] = str(exc) or type(exc).__name__
         return report
 
 
 class ExpertStop:
-    def __init__(self):
+    """Optional check_transport must raise on an invalid link and never re-enter this lock."""
+
+    def __init__(self, *, check_transport=None):
         self.requested = Event()
         self.lock = Lock()
+        self._check_transport = check_transport
+        self._transport_error = None
         self.arm = None
         self.dispatched = False
         self.report = None
 
     def check(self):
+        if self._transport_error is not None:
+            # A cleanup write must preserve the original failure, including its type.
+            raise self._transport_error
         if self.requested.is_set():
             raise ExpertStopped("专家轨迹已停止")
 
     def write(self, method, *args, **kwargs):
         with self.lock:
             self.check()
+            if self._check_transport is not None:
+                try:
+                    self._check_transport()
+                except Exception as exc:
+                    # Latch before releasing the lock. A concurrent stop must not send
+                    # a hold to a different adapter, even after an earlier valid write.
+                    self._transport_error = exc
+                    self.report = dict(sent=False, confirmed=False, error=str(exc) or type(exc).__name__)
+                    self.requested.set()
+                    logger.error("CAN 身份校验失败，已拒绝写入，未发送保持指令，请检查现场。%s", self.report["error"])
+                    raise
+                self.check()  # A stop can be requested while checking the transport.
             self.dispatched = True
             return method(*args, **kwargs)
 
     def _hold_locked(self):
         if self.arm is not None and self.dispatched and self.report is None:
-            self.report = hold_enabled_joints(self.arm.robot)
-            if self.report["confirmed"]:
-                print("停止反馈已确认：六轴使能，关节已在保持目标处停稳。", flush=True)
+            if self._check_transport is None:
+                self.report = hold_enabled_joints(self.arm.robot)
             else:
-                print(f"未确认原位保持，请立即检查现场：{self.report['error']}", flush=True)
+                self.report = hold_enabled_joints(self.arm.robot, check_transport=self._check_transport)
+            if self.report["confirmed"]:
+                logger.info("停止反馈已确认，六轴使能，关节已在保持目标处停稳。")
+            else:
+                logger.error("未确认原位保持，请立即检查现场。%s", self.report["error"])
 
     def request(self):
         self.requested.set()

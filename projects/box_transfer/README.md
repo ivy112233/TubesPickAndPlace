@@ -13,7 +13,32 @@
 
 [box-arm](box-arm) 的采集和验证子命令使用仓库根目录的 `.venv/`。部分采集模式还会加载 ROS 和本机 Conda 环境。训练环境见[训练说明](training/README.md)。数据集、训练权重和报告按本机路径列出，需单独准备。
 
-两个单次验证入口均可加 `--policy roll-jepa` 选择对应的 50 条全量模型。见[放盒](docs/placement_validation.md#roll-jepa-白桌放盒)和[取盒](docs/pick_validation.md#roll-jepa-取盒)。用 `./box-arm replay-roll-jepa --trial 27` 离线回放两项任务，不连接设备。切回 ACT 请在上次验证结束后重新选择策略。
+两个单次验证入口均可选 `--policy roll-jepa`（E0）、`--policy roll-jepa-e2`（事件加权 E2）或 `--policy roll-jepa-e3-c`（按运动转折调节历史梯度的 E3-C）。[放盒](docs/placement_validation.md#roll-jepa-白桌放盒)和[取盒](docs/pick_validation.md#roll-jepa-取盒)分别加载各自 50 条示范的全量权重。用 `./box-arm replay-roll-jepa --version e3-c --trial 27` 离线回放两项任务，不连接设备。回放省略版本时使用 E0。切回 ACT 请在上次验证结束后重新选择策略。
+
+## 验证前核对搬运臂
+
+`validate` 和 `validate-pick` 在真机模式下按[工作站适配器清单](../tube_sorting/config/can_adapters.yaml)的 `box_transfer` 序列号选择搬运臂 B，忽略遥操配置里记录的接口名。用下面的只读命令检查接口归属和状态。
+
+```bash
+python3 ../tube_sorting/common/hardware/can_binding.py
+```
+
+目前 B 臂适配器序列号是 `002B002F4648571020303731`。确认 USB-CAN 到机械臂的实体接线与角色一致，尤其是在重新插线后。仅当 B 臂接口未启用时，用 `./box-arm can <本次查到的接口名>` 激活。程序要求唯一匹配、`UP`、`ERROR-ACTIVE` 和 1 Mbit/s。识别失败会中止，不会激活接口或切换到另一个 CAN。
+
+连接前后会复核 USB 序列号、接口名、接口索引及总线状态，并检查 SDK 实际发送套接字。发送控制和保持指令前再次读取接口索引及 USB 序列号。若身份无法确认，程序会拒绝写入，包括保持指令。此时不能假定机械臂已停稳，请按现场安全流程处理。运行目录中的 `config_snapshot.json` 和 `result.json` 记录本次绑定。
+
+## 放盒与取盒验证日志
+
+`validate` 和 `validate-pick` 使用 [common.diagnostics](../common/diagnostics/terminal_logging.py) 的 `tube_box_transfer` 日志，格式为 `时间 | 文件名 [行号] | 级别 | 消息`。交互终端按级别着色，每轮记录目录中的 `console.log` 保存去色文本。预检和模型预热发生在创建本轮记录之前，可在终端查看。放盒视频在退出本轮记录后合成，导出结果也在终端显示。
+
+| 级别 | 主要内容 |
+| --- | --- |
+| DEBUG | 盒座取盒时 P4、P5 的实测 TCP、位置与姿态误差 |
+| INFO | 模型就绪、目标框、阶段切换、到位或撤手判定、保持确认 |
+| WARNING | 选框无效、画面延迟取消确认、人工停止、放盒达到策略时限 |
+| ERROR | 验证异常、CAN 身份校验失败、保持未确认、导出失败 |
+
+复盘时先看验证结束行的策略、`outcome` 和原位保持状态，再核对 `result.json` 中的 `hold.confirmed`。放盒撤手摘要记录 TCP 在基座 Y 轴上的推进与撤回距离，盒子实际位移需看录像。取盒 P5 摘要记录触发时的 XYZ 距离及姿态误差。两个摘要都在退出控制后输出，定位录像请使用触发拍号和 30 Hz 帧率。逐拍动作和图像仍保存在原有 CSV 和 SQLite 中。
 
 ## 文件位置
 
@@ -37,7 +62,7 @@
 
 ## 白桌取盒到 P5
 
-[取盒模型真机验证](docs/pick_validation.md)使用 `./box-arm validate-pick --policy v8c --check-cameras` 检查双相机、模型与逆解。指定 `--policy act` 切换到普通相对 TCP ACT。现场启动运动时改用 `--execute`，机械臂直接 MoveJ 到统一起点，停稳后再用 D455 识别。桌上已有盒子就锁框并预推理，没盒子就持续等待。按 Enter 放行单次取盒，空格或 Esc 请求停止。
+[取盒模型真机验证](docs/pick_validation.md)使用 `./box-arm validate-pick --policy v8c --check-cameras` 检查双相机、模型与逆解。指定 `--policy act` 切换到普通相对 TCP ACT。现场启动运动时改用 `--execute`，机械臂直接 MoveJ 到统一起点，停稳后再用 D455 识别。E2 和 E3-C 默认手选盒子或蓝区内的盒心，其他策略默认自动识别，可用 `--target-selection click` 或 `auto` 切换。核对绿框与净空后按 Enter 放行单次取盒，空格或 Esc 请求停止。
 
 取盒验证从 B 臂接管后停稳的实际位置直接 MoveJ 到取盒起点，无需匹配预设姿态或先回零。可选的 `./box-arm validate-pick --check-start` 只读预检当前姿态到取盒起点的桌面净空。
 

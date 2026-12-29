@@ -340,6 +340,43 @@ def test_payload_hold_and_p5_are_independent_of_demo_positions(monkeypatch):
     assert step(5,[.51,-.02,.217],90) == 50 and guard.done
 
 
+def test_p5_uses_measured_xyz_radius_even_when_orientation_misses(monkeypatch):
+    import tube_box_transfer.policy.pick as pick
+
+    p5 = vp.Point("P5", (0., 0., .217), (0., 0., 0., 1.))
+    guard = PickGuard(p5, vp.offline_joint_limits())
+    actual = np.zeros(6)
+    target = guard.bounds.mean(axis=1)
+    arm = SimpleNamespace(joints=SimpleNamespace(msg=actual),
+                          grip=SimpleNamespace(msg=SimpleNamespace(force=-.6)),
+                          gripper_width_mm=lambda: 85.)
+    xyz = np.array([[.005, .005, .217]])
+    angle = np.deg2rad(3.89)  # Measured at the first in-range frame on 2026-12-29.
+
+    def fk(joints):
+        np.testing.assert_array_equal(joints, actual[None, :])
+        return xyz, np.array([[0., np.sin(angle/2), 0., np.cos(angle/2)]])
+
+    monkeypatch.setattr(pick, "tcp_poses", fk)
+    guard.check(arm, 0, target, 85.)
+    arm.gripper_width_mm = lambda: 52.5
+    guard.check(arm, 1, target, 50.)
+    assert "held" in guard.events and not guard.done  # Each axis < 6 mm, norm > 6 mm.
+    xyz[0] = [0., 0., .2231]
+    guard.check(arm, 2, target, 50.)
+    assert not guard.done and "p5" not in guard.events
+    xyz[0] = [.006, 0., .217]
+    arm.grip.msg.force = 0.
+    with pytest.raises(ValueError, match="受力"):
+        guard.check(arm, 3, target, 50.)
+    assert not guard.done
+    arm.grip.msg.force = -.6
+    assert guard.check(arm, 4, target, 50.) == 50.
+    assert guard.done and guard.events["p5"] == 4
+    assert guard.p5_at_trigger["position_error_mm"] == pytest.approx(6.)
+    assert guard.p5_at_trigger["orientation_error_deg"] == pytest.approx(3.89)
+
+
 # CAN takeover changed J2 and J3 by over two degrees in run 20261224_145918.
 PARKED = np.deg2rad([.653, -2.421, 2.384, 34.811, 1.017, -2.805])
 AFTER_CAN = np.deg2rad([.653, 0., .123, 35.03, 1.017, -2.805])
@@ -413,17 +450,16 @@ def test_direct_single_move_j_from_settled_pose(entry_setup, monkeypatch, takeov
     arm.accept_feedback.assert_called_once()
 
 
-def test_execute_accepts_box_already_visible_at_launch(monkeypatch, entry_setup, tmp_path):
+def test_execute_accepts_box_already_visible_at_launch(monkeypatch, entry_setup, tmp_path, box_station):
     from contextlib import nullcontext
     image = frame()
     assert vp.table_boxes(image, entry_setup.target.roi)
     cams = Mock()
     cams.pair.return_value = (image, image)
-    entry_setup.task["selected_cameras"] = {}
+    entry_setup.task["selected_cameras"] = {name: {"serial": name} for name in vp.CAMERAS}
     entry_setup.verify_camera_ids = Mock()
     monkeypatch.setattr(vp, "PROJECT", tmp_path)
     monkeypatch.setattr(vp.shutil, "disk_usage", lambda _:SimpleNamespace(free=10*1024**3))
-    monkeypatch.setattr(vp.box_cycle, "bind_box_station", Mock())
     monkeypatch.setattr(vp, "camera_session", lambda _:nullcontext(cams))
     monkeypatch.setattr(vp, "table_boxes", Mock(side_effect=AssertionError("early detection")))
     monkeypatch.setattr(vp, "run_pick", Mock())
@@ -434,6 +470,7 @@ def test_execute_accepts_box_already_visible_at_launch(monkeypatch, entry_setup,
     folder = vp.run_pick.call_args.args[-1]
     assert folder.parent == tmp_path / "output/pick_from_table"
     config = json.loads((folder / "config_snapshot.json").read_text())
+    assert config["task_config"]["can_transport"] == box_station[1]
     assert (config["policy"], config["horizon"], config["ensemble_steps"]) == ("v8c", 50, 50)
     assert json.loads((folder / "result.json").read_text())["status"] == "interrupted"
     vp.table_boxes.assert_not_called()

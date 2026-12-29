@@ -13,21 +13,6 @@ sys.path.insert(0, str(PROJECT/"scripts"))
 import box_cycle as cycle
 
 
-@pytest.fixture
-def box_station(monkeypatch):
-    import record_real as station
-
-    links = [
-        dict(channel="can0", serial="002100445547570420303135"),
-        dict(channel="can1", serial="002B002F4648571020303731"),
-    ]
-    for link in links:
-        link.update(operstate="UP", state="ERROR-ACTIVE", bitrate=1_000_000)
-    monkeypatch.setattr(station.can_binding, "inventory", lambda: links)
-    monkeypatch.setattr(station, "verify_cameras", lambda selected: None)
-    return links
-
-
 def test_station_rejects_inactive_or_reassigned_box_adapter(box_station):
     task = cycle.load_task("place_on_table")
     verify = cycle.bind_box_station(task)

@@ -1,0 +1,18 @@
+{
+  "experiment":"2026-12-29 E4. Local protocol before fitting. No hardware, no deployment.",
+  "baseline":"experiments/roll_jepa/e2_events_20261228",
+  "variants":["E4-0","E4-A","E4-B","E4-C"],
+  "inputs":"Use only causal D455 frames aligned to the original ACT control clock. Rebuild the global view from raw video, reuse the frozen wrist features. Green prompt, marked-frame tracker and geometry shared by offline preparation and single-frame replay. No stage or future observations as features.",
+  "place":"One fixed training-only affine calibration from predeclared push and x targets to desired pixel center on the 45 training trials. No per-trial post-action bbox supplied. Same 98x93 prompt generation for projected center or historical click.",
+  "pick":"Startup lock by median edges over the last 16 pre-query detections (the separate one-second machine guard remains unchanged), only one table box allowed. Reuse the actual locked prompt from the historical trace. Preserve green source box. Apply the fixed E3 training-only stop rule [190,v-46,292,v+52] to all trials, including 01-05 with different push plan. No future fallback.",
+  "E4-0":"Corrected prompt only; isolates the new goal source and rendering vs archived E2.",
+  "E4-A":"Add explicit numeric stop box xyxy to E4-0. For placement this is a redundant encoding of the prescribed goal.",
+  "E4-B":"Add causal current box xyxy and visibility to E4-A. Do not impute missing coordinates with the target.",
+  "E4-C":"Add signed remaining distance (tanh with 12 pixel scale), 4-tick speed, confidence and time since lost to E4-B.",
+  "preflight_change":"Before fitting: 19/50 clips lack one full second of uninterrupted clean detections before the first query. Use 16 consecutive unique-table-box detections for the D455 prompt in the offline policy. No queries from later frames. Stored historical locks can only be consumed as recorded.",
+  "training":"E2 budgets, 4000 fixed steps, same seeds 42/43/44 on original 45/5, same event weights, samples, initial shared weights. 13 extra state columns initialized at zero, mask inactive inputs. A/B/C each also refit on all 50, seed 42. No selection.",
+  "primary":{"place":"E2 Y ensemble command MAE mm over [-15,15) around push end","pick":"E2 absolute reach timing error in ticks; count misses; no gain if new misses"},
+  "contrasts":"All vs E2, A vs 0, B vs A, C vs B. Average seeds within trials; paired 5^5 bootstrap, descriptive intervals. Report secondary and tradeoffs; no independent test set.",
+  "replay":"Fixed E0 failure traces. Place [1092,1127) mean positive ensemble Y, count and raw first; sustained five nonpositive [1092,1168). Pick [720,886) Z, [1633,2056) sustained three >1mm Y and closing width <70mm. No causal claim or deployment. Inspect simultaneous box signals.",
+  "diagnostics":"Track visibility, missing ages, edge error proxies after release. Sensitivity to removing or shifting measured box, keeping identical images, interpreted as artificial perturbations only. No fit on validation or failure metrics."
+}

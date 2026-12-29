@@ -1,0 +1,69 @@
+{
+  "description": "Straight wrist. Both fingers in a common image plane at the measured current height. V10 pre-close images with confirmed contact, D415 lift and loaded return. No width scaling.",
+  "references": [
+    {
+      "id": "20261228_003830_363350_AG5_BF3_pick",
+      "folder": "output/ppo/v10_dual_p11/20261228_003759_855595_v10_gui/20261228_003830_363350_AG5_BF3_pick",
+      "support": "d415",
+      "z_mm": 220.35299999999998,
+      "rim_uv": [
+        348.14026641845703,
+        406.68861389160156
+      ],
+      "stationary_offsets_uv": [
+        [
+          28.91057415294864,
+          8.996128123589642
+        ],
+        [
+          -28.464882495393226,
+          8.996128123589642
+        ]
+      ],
+      "sha256": {
+        "pick_evidence/after_descent.json": "0e400a1a146362160ba1f923711abc085730eab7fa752dcdb409cbc635d162f5",
+        "pick_evidence/after_descent.png": "2c47d6a09eccb4adeef29d0c3b9e5e0d9733e88048c31c09494cdf110614d576",
+        "pick_evidence/after_close.json": "d099349d0a3a9e93e1015e8c618cbee199ab21e3ff4eeae9a4868e3206f2e9ee",
+        "pick_evidence/after_close.png": "6406e731f77ceb198620d3f40cad7ee074d402a3426c4b451e84231de7593895",
+        "pick_evidence/after_lift.json": "f7953f25cab5bcb31a1ed3c4e2ec9536131f1be5d87528c5f489a390981337f7",
+        "pick_evidence/after_lift.png": "a9db6ab30c9a1e88344d55782eb475bbb01f5bed16428a0486529c9a29715ff0",
+        "pick_evidence/loaded_obs3.json": "786aa3ea18198eaaab48ebf9f91aa898c4ecaa790a7523d3e44eb8531c4a0d5e",
+        "pick_evidence/loaded_obs3.png": "817eabe0f0ea417c6244c423297aa8c881d71f8f56bf026b326f6540f36e97de",
+        "config_snapshot.json": "e5adc156775736386f39b35d6bad294196d2b415007d40f520acd46469ab74a8",
+        "io.json": "8c81255b4dc8a5c507e6c1b35d04d6226a34ee4bcf1f4863b9c077c0d0bd9ed2"
+      }
+    },
+    {
+      "id": "20261227_184830_244933_AE4_BE4_pick",
+      "folder": "output/ppo/v10_dual_p3/20261227_184654_911437_v10_gui/20261227_184830_244933_AE4_BE4_pick",
+      "support": "d415",
+      "z_mm": 220.579,
+      "rim_uv": [
+        348.1522521972656,
+        408.29978942871094
+      ],
+      "stationary_offsets_uv": [
+        [
+          28.30122760257774,
+          10.171611348917054
+        ],
+        [
+          -28.2281893246211,
+          10.171611348917054
+        ]
+      ],
+      "sha256": {
+        "pick_evidence/after_descent.json": "a80c56925b2d0e4c332a08d41ffa547a78a8a609a093672913c99c754b90b829",
+        "pick_evidence/after_descent.png": "c4b2e31c63050eac10e24e3028424d9e00ac58aa523c83941353ec095cf9349a",
+        "pick_evidence/after_close.json": "16a7b8efeb4a5eec1c1a1ea84bcf4a0e15fbaef27b259b60e9946d07d43ef23e",
+        "pick_evidence/after_close.png": "68190db06c4e49acad704cbcde717cd269463898c64e3031872510dcf813ca45",
+        "pick_evidence/after_lift.json": "fa0d4d365cc8520d86f5931ff1e4f32510aa9dc519c97d7662091d2228043360",
+        "pick_evidence/after_lift.png": "b96b453bac4950f3dd7e60244e4b52eb7390bbe1413083d486f15b9bbc4c5e54",
+        "pick_evidence/loaded_obs3.json": "894f77e3d28c1345da7520f59f505455a6f008af34f78b9bf02bf758b6bbdd22",
+        "pick_evidence/loaded_obs3.png": "5e3a51fbebedf39fd31eb7589009701f542b80a440935132efa39c0c82d4b7b2",
+        "config_snapshot.json": "472bcd4d141f87566d84a9ec8c730b67b106e9994d0a9b72a9841872fa2fb061",
+        "io.json": "cfac3aa7295215ddf81f98cb08208e05c0ceb12085d78e36fbe14a44f448f811"
+      }
+    }
+  ]
+}

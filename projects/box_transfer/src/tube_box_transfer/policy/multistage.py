@@ -1,11 +1,14 @@
 """Causal feedback routing shared by replay and the supervised V1/V2 trials."""
 from collections import deque
+import logging
 
 import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 from ..placement_vision import inside, lid_contours
+
+logger = logging.getLogger(__name__)
 
 # A stage owns its predictions until a transition. Open and clear are non-policy states.
 ORDER = ("carry", "open", "reposition", "push", "clear", "done")
@@ -241,7 +244,7 @@ class StationTrial:
             raise RuntimeError(f"{self.version} 已中止 · {self.fsm.reason}")
         if stage != prev:
             plans.clear()
-            print(f"{self.version} 拍 {tick} · {prev} → {stage}", flush=True)
+            logger.info("%s 拍 %d · %s → %s", self.version, tick, prev, stage)
             if stage != "done":
                 self.start = measured.copy()
             if stage == "push":

@@ -1,0 +1,4 @@
+interface:
+  display_name: "机器人故障诊断"
+  short_description: "从双臂工作站的历史记录定位首次异常，区分故障、停止与实物结果"
+  default_prompt: "用 $robot-debug 离线排查这次运行，找出最早有证据的异常和下一项验证。"

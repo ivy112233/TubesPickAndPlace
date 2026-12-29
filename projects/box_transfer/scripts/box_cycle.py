@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Record a table pickup to P5, optionally paired with a preceding placement."""
 import argparse
+import logging
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 import math
@@ -20,10 +21,11 @@ from tube_box_transfer.motion.back_contact import (
 )
 from tube_box_transfer.motion.fixture_kinematics import POSITION_TOLERANCE_M
 from tube_box_transfer.skills.fixture_pick import solve_waypoint
-from common.diagnostics import TaskError
+from common.diagnostics import TaskError, configure_logging
 from tube_box_transfer.motion.teaching import Point, load_points
 
 CONFIG = PROJECT / "config/box_cycle.json"
+logger = logging.getLogger("tube_box_transfer.box_cycle")
 sys.path.append(str(PROJECT.parents[1] / "scripts"))
 SETUP_MOVES = ("front_above", "pickup_start")
 RECORDED_MOVES = ("back_above", "back_contact", "push_out", "push_clear",
@@ -31,13 +33,49 @@ RECORDED_MOVES = ("back_above", "back_contact", "push_out", "push_clear",
 MOVES = SETUP_MOVES + RECORDED_MOVES
 
 
+def verify_box_binding(task):
+    """Compare the whole original B snapshot, including Linux ifindex and USB path."""
+    import record_real as station
+
+    if task.get("arm") != "B" or not task.get("can_transport"):
+        raise RuntimeError("缺少搬运臂 B 的 USB-CAN 绑定，禁止使用默认接口")
+    station.verify_binding(task)
+
+
+def box_write_guard(task):
+    """Recheck sysfs at dispatch time without spawning ip during the control loop."""
+    import record_real as station
+
+    link = task["can_transport"]
+    channel, serial, index = link["channel"], link["serial"], link["ifindex"]
+    interface = station.can_binding.NET / channel
+    index_path = interface / "ifindex"
+    serial_path = interface / "device/../serial"
+
+    def check():
+        try:
+            actual_index = int(index_path.read_text())
+            actual_serial = serial_path.read_text().strip()
+        except (OSError, ValueError) as exc:
+            raise RuntimeError(f"无法核验搬运臂 B 的 USB-CAN 绑定 {channel} · {serial}") from exc
+        if (actual_index, actual_serial) != (index, serial):
+            raise RuntimeError(f"搬运臂 B 的 CAN 绑定发生变化，{channel} 预期 {index}/{serial}，"
+                               f"实测 {actual_index}/{actual_serial}")
+
+    return check
+
+
 def bind_box_station(task, *, cameras=True):
     """Use the workstation's B bindings only for live sessions. Keep offline planning device-free."""
     import record_real as station
 
-    link = station.transport("B")
+    link = dict(station.transport("B"))
+    if (type(link.get("ifindex")) is not int or link["ifindex"] <= 0
+            or not isinstance(link.get("channel"), str) or not link["channel"].strip()
+            or not isinstance(link.get("serial"), str) or not link["serial"].strip()):
+        raise RuntimeError("搬运臂 B 的 USB-CAN 身份不完整，无法绑定")
     task.update(arm="B", can_port=link["channel"], can_transport=link)
-    print(f"搬盒臂 B · {link['channel']} · USB-CAN {link['serial']}", flush=True)
+    logger.info("搬盒臂 B · %s · USB-CAN %s · ifindex %d", link["channel"], link["serial"], link["ifindex"])
     if cameras:
         specs = station.camera_specs("B", None)
         selected = task["selected_cameras"]
@@ -46,8 +84,8 @@ def bind_box_station(task, *, cameras=True):
         selected["wrist_d435_1"] = dict(selected["wrist_d435_1"], serial=wrist["serial"],
                                         model=wrist["model"].lower())
         station.verify_cameras(selected)
-        print(f"腕部 D435i {wrist['serial']} · 全局 D455 {selected['global_d455']['serial']}", flush=True)
-    return station.verify_binding
+        logger.info("腕部 D435i %s · 全局 D455 %s", wrist["serial"], selected["global_d455"]["serial"])
+    return verify_box_binding
 
 
 def point_record(config, n):
@@ -265,6 +303,7 @@ def record_pickup(arm, pick_dir, task, fixture, vision, table_points, paths, jaw
 
 
 def main():
+    configure_logging("tube_box_transfer")
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--teach", type=int, choices=range(2,8), metavar="2..7")

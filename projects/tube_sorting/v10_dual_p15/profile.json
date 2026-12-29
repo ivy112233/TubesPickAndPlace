@@ -1,0 +1,47 @@
+{
+  "release": "V10_2_press_20261227_final_sim.zip",
+  "sha256": "2fe2fa26fb7ea7901559333e1b4fe16813740f039fe19c129cb577e7633b10e7",
+  "profile": "v102_release",
+  "actors": {
+    "ra_place419": "e1ea533977ae60f6539036859625008c501332a14c68a114a084a987bea6b233",
+    "v10b_regT419": "0b79fc2eda9f540b8523b81efd71beac69514abcd96fdd7818a32df62e239d6a",
+    "v10b_rotretainT419": "7cce8f5648603cfa744b587a7d9aff37df709263b8ff1e74eb6cac62b846fd91",
+    "v10s_pick419": "711248e56ad0e862debc3abd6ae91da14074bebbf3eb25d756caf9a0ca4423ff",
+    "join419": "d0957ab0d1503e885c162bb32009f97e7cd69b24caa0eebfde6005ae00b5c78e",
+    "field_join": "31041f6f2a0e4f468024e1aba82b26b71531caf78d59925581584729afa4f828"
+  },
+  "sources": {
+    "src/calib.json": "a09e57b114921fb821a9d71ea5aee153c2a1e844d5d7c241b2fbb21e2de3e256",
+    "src/grid.csv": "d394ddc70596bec2e3024f0c299f34c73847638bf5e00328c79d18ee06b451f8",
+    "src/p0_calib.json": "20de85fb2b1d1c0b1d89bd5923a6dbbcad8143b14af70c794b7bd3002343231d",
+    "src/survey_net.py": "6471b77b6ba7b98eb6ff8d22cc6b5957a6aabfb506dcc93f2c66b3442e4c9730",
+    "src/slot_vote.py": "837da693bac0438d0423018a322964d9c209fac57ed6af498a704fb28d019b3a",
+    "src/slot_mass.py": "6da3d5d662c7352e1f19be1a4d4335068513856619710cda58106ba453161372",
+    "src/near_actor.py": "4c47ecb2e783ccb60fba8efac486abc79abb9869367789fadafdd608ff9f11aa",
+    "src/fine_tip.py": "35b55f0e15bdf0e7f673804f8f27efac4b597ef2bf9ec454d2d2042d11cb3dd2"
+  },
+  "network": {
+    "survey": "v10b_regT419",
+    "pick": "v10s_pick419",
+    "place": "ra_place419",
+    "low": "v10b_rotretainT419",
+    "pick_xy": "join419",
+    "place_xy": "field_join"
+  },
+  "low_mm": 53.0,
+  "profile_levels": [
+    1,
+    2
+  ],
+  "sha256_assets": {
+    "__init__.py": "48ef9f113f7744832b1af060aede4e817133ebb8ccfed0f071c3b167fd6258c3",
+    "calib.json": "a09e57b114921fb821a9d71ea5aee153c2a1e844d5d7c241b2fbb21e2de3e256",
+    "fine_tip.py": "35b55f0e15bdf0e7f673804f8f27efac4b597ef2bf9ec454d2d2042d11cb3dd2",
+    "grid.csv": "d394ddc70596bec2e3024f0c299f34c73847638bf5e00328c79d18ee06b451f8",
+    "near_actor.py": "3fd91b5c7e6f13899802287793b97f2306f1db6079b4bfafbba25e2c7a3078f7",
+    "p0_calib.json": "20de85fb2b1d1c0b1d89bd5923a6dbbcad8143b14af70c794b7bd3002343231d",
+    "slot_mass.py": "f2b60e1d5fd86a726fed845271698b63c68167057c132e615a1038c1db828dfb",
+    "slot_vote.py": "fe490d154a38727f531165a841711801294a1f81a76a554394805bfa4ec99fcd",
+    "survey_net.py": "6471b77b6ba7b98eb6ff8d22cc6b5957a6aabfb506dcc93f2c66b3442e4c9730"
+  }
+}

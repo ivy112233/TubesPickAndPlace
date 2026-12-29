@@ -1,0 +1,48 @@
+{
+  "source": "output/ppo/{order}/live.jsonl and pick_evidence/after_descent.json",
+  "method": "midrange of stopped Z minus terminal command for all six straight-wrist PPO descents on 2026-12-25. No lift-label selection.",
+  "samples": [
+    {
+      "order": "20261225_215807_760859_AG4_BD4_single",
+      "target_z_mm": 220.01584103237354,
+      "settled_z_mm": 220.361,
+      "feedback_sha256": "f48fb7b5bef6410d1a9dd3f67e900a90aacaaef806eb0fc0b8c15e776ced340f",
+      "log_sha256": "c1b24133d6b0609d7cfd5e3158f788bbfbdeefe1525c29d1312025d5433dd9ff"
+    },
+    {
+      "order": "20261225_221327_227453_AG4_BD4_single",
+      "target_z_mm": 220.01591353412897,
+      "settled_z_mm": 220.396,
+      "feedback_sha256": "33b50e6b7d7593e8f8597d18a65509c15705112b3885f66287d5ae53702cc464",
+      "log_sha256": "22b4b770146e39819037ffe7b10ba4f46f6734fe57f0c8efdfbc461639e21bd6"
+    },
+    {
+      "order": "20261225_222720_917379_AG4_BD4_single",
+      "target_z_mm": 220.01586745134856,
+      "settled_z_mm": 219.981,
+      "feedback_sha256": "2e41a87ee6d7b4f0fd6c0bcf243db5e27c1bc7f8825b8bc82829a008e17e54d8",
+      "log_sha256": "c20d18c8cdc0c50d2d9490ee768cc776a533458135afe2a8fb618e4761f6dbdb"
+    },
+    {
+      "order": "20261225_230228_528759_AF4_BD3_single",
+      "target_z_mm": 220.0165693908697,
+      "settled_z_mm": 220.563,
+      "feedback_sha256": "74773567ea48ed01eeb251e8921c63d77580177b2c60ffa1ee0b2879977b1020",
+      "log_sha256": "1d76423831297b9414fdaf524cb87fc7148b9c9511034ebfe46272ae377f90c7"
+    },
+    {
+      "order": "20261225_230704_882817_AG4_BD4_single",
+      "target_z_mm": 220.01590674217456,
+      "settled_z_mm": 220.128,
+      "feedback_sha256": "50321d3249eb80b8a69beae1c1bd412d8aad762ab8cafb237dfa0883f14e1d4d",
+      "log_sha256": "1a5adf5c4b54fe0794f37aebcaa80eb0a3d41e2f6c4dd728b3f0692ef6efa955"
+    },
+    {
+      "order": "20261225_233919_555528_AF4_BD3_single",
+      "target_z_mm": 220.0166584357223,
+      "settled_z_mm": 220.196,
+      "feedback_sha256": "3e86b96fbd687b6b9cbc9dfa6da258fa810bdaed710d14f4729940cf400db347",
+      "log_sha256": "91e123538d3b57542aaddc8778d64711da76c097834951c0103689f9787b93d7"
+    }
+  ]
+}

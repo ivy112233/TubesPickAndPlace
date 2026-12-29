@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from threading import Event, Thread
 import time
 from types import SimpleNamespace
@@ -77,6 +78,96 @@ def test_stop_before_motion_leaves_hardware_untouched():
         with ctl.attached(arm):
             arm.send_joints([.5]*6)
     assert arm.robot.method_calls == []
+
+
+def test_first_transport_failure_blocks_dispatch_and_preserves_cause_through_cleanup():
+    arm = powered_arm()
+    failure = OSError("USB-CAN 已断开")
+    verify = Mock(side_effect=[failure, RuntimeError("unexpected retry")])
+    ctl = ExpertStop(check_transport=verify)
+    with pytest.raises(OSError) as caught:
+        with ctl.attached(arm):
+            try:
+                arm.write_command(arm.robot.enable)
+            finally:
+                # The linear motion path restores the mode from a finally block.
+                arm.write_command(arm.robot.set_auto_set_motion_mode_enabled, True)
+    assert caught.value is failure
+    assert ctl.requested.is_set() and not ctl.dispatched
+    assert ctl.report == dict(sent=False, confirmed=False, error=str(failure))
+    ctl.request()
+    verify.assert_called_once_with()
+    assert arm.robot.method_calls == [] and arm.stop_control is None
+
+
+def test_hold_rechecks_identity_after_reading_feedback():
+    arm = powered_arm()
+    verify = Mock()
+    ctl = ExpertStop(check_transport=verify)
+
+    def swapped_during_feedback():
+        verify.side_effect = RuntimeError("适配器已更换")
+        return [True] * 6
+
+    arm.robot.get_joints_enable_status_list.side_effect = swapped_during_feedback
+    with pytest.raises(ExpertStopped):
+        with ctl.attached(arm):
+            arm.send_joints([.5]*6)
+            ctl.request()
+            ctl.request()
+    assert verify.call_count == 2
+    arm.robot.move_j.assert_called_once_with([.5]*6)
+    assert ctl.report == dict(sent=False, confirmed=False, error="适配器已更换")
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_stop_racing_transport_check_cancels_write_and_holds_only_on_original_link(changed):
+    arm = powered_arm()
+    checking, release = Event(), Event()
+    failure = RuntimeError("CAN ifindex 已变化")
+
+    def verify():
+        if arm.robot.enable.called and not checking.is_set():
+            checking.set()
+            assert release.wait(3)
+            if changed:
+                raise failure
+
+    ctl = ExpertStop(check_transport=verify)
+    expected = RuntimeError if changed else ExpertStopped
+    with pytest.raises(expected) as outer:
+        with ctl.attached(arm), ThreadPoolExecutor(max_workers=2) as pool:
+            arm.write_command(arm.robot.enable)
+            write = pool.submit(arm.write_command, arm.gripper.move_gripper_m, value=.09)
+            assert checking.wait(2)
+            stop = pool.submit(ctl.request)
+            assert ctl.requested.wait(2)
+            release.set()
+            with pytest.raises(expected) as inner:
+                write.result(timeout=3)
+            stop.result(timeout=3)
+            ctl.request()
+    arm.gripper.move_gripper_m.assert_not_called()
+    assert ctl.dispatched
+    if changed:
+        assert outer.value is inner.value is failure
+        assert ctl.report == dict(sent=False, confirmed=False, error=str(failure))
+        arm.robot.move_j.assert_not_called()
+    else:
+        assert ctl.report["sent"] and ctl.report["confirmed"]
+        arm.robot.move_j.assert_called_once_with([.13]*6)
+
+
+def test_default_stop_retains_single_argument_hold(monkeypatch):
+    arm = powered_arm()
+    hold = Mock(return_value=dict(sent=True, confirmed=True))
+    monkeypatch.setattr("tube_box_transfer.hardware.expert_stop.hold_enabled_joints", hold)
+    ctl = ExpertStop()
+    with pytest.raises(ExpertStopped):
+        with ctl.attached(arm):
+            arm.send_joints([.3]*6)
+            ctl.request()
+    hold.assert_called_once_with(arm.robot)
 
 
 @pytest.mark.parametrize("failure", ["stale", "disabled", "drifting"])

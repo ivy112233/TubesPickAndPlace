@@ -2,6 +2,7 @@
 from contextlib import ExitStack
 import hashlib
 import json
+import logging
 import random
 import secrets
 import shutil
@@ -19,6 +20,7 @@ from tube_box_transfer.motion.fixture_kinematics import POSITION_TOLERANCE_M, OR
 from tube_box_transfer.policy.live import policy_process, valid_box
 from tube_box_transfer.policy.placement_finish import PostPushFinish
 
+logger = logging.getLogger("tube_box_transfer.baseline_trials")
 POLICIES = PROJECT / "output/placement_policies"
 MATRIX = POLICIES / "action_matrix"
 
@@ -126,11 +128,11 @@ def run_batch(args, task, plan, vision, panel_class, make_box, operate, save_vid
         boxes = ([make_box(x, y, roi) for x, y in zip(centers[::2], centers[1::2])] if centers
                  else select_goals(task, roi, make_box, seed, preview=args.execute))
         if boxes is None:
-            print("已取消选框，未启动批测。", flush=True)
+            logger.warning("已取消选框，未启动批测。")
             return
         trials = shared_schedule(seed, boxes)
-        print("共用位置 --seed", seed, "--goal-centers",
-              *(v for x,y,r,b in boxes for v in ((x+r)//2,(y+b)//2)), flush=True)
+        logger.info("共用位置 --seed %d --goal-centers %s", seed,
+                    " ".join(f"{(x+r)//2} {(y+b)//2}" for x, y, r, b in boxes))
     else:
         audit = json.loads((POLICIES/"20261211_1412/audit.json").read_text())
         trials = schedule(seed, audit["episodes"], lambda x, y: make_box(x, y, roi), paired=paired)
@@ -139,10 +141,10 @@ def run_batch(args, task, plan, vision, panel_class, make_box, operate, save_vid
                                     if getattr(args, "baseline_windows", False) else 1)
     end = getattr(args, "end_trial", None) or len(trials)
     selected = trials[args.start_trial-1:end]
-    print(f"随机种子 {seed} · 第 {args.start_trial} 至 {end} 轮", flush=True)
+    logger.info("随机种子 %d · 第 %d 至 %d 轮", seed, args.start_trial, end)
     for t in selected:
-        print(f"{t['index']:02}/{len(trials)} {t['representation']} 执行 {t['execution_steps']} 步 "
-              f"目标框 {t['goal']}", flush=True)
+        logger.info("%02d/%d %s 执行 %d 步 目标框 %s", t["index"], len(trials), t["representation"],
+                    t["execution_steps"], t["goal"])
     weights = checkpoints()
     with ExitStack() as stack:
         models = {}
@@ -153,14 +155,14 @@ def run_batch(args, task, plan, vision, panel_class, make_box, operate, save_vid
                 raise ValueError("需要 50 步且仅通过图像接收目标框的 ACT 基线")
             models[kind] = link, horizon
         if not args.execute:
-            print(f"选定的 {len(models)} 组 ACT 权重、动作定义、GPU 推理与取盒路径预检通过。未驱动机械臂。")
+            logger.info("选定的 %d 组 ACT 权重、动作定义、GPU 推理与取盒路径预检通过。未驱动机械臂。", len(models))
             return
         root = getattr(args, "batch_root", None) or PROJECT/"output/place_on_table"
         directory = run_path(root, "baselines")
         directory.mkdir(parents=True)
         summary = dict(seed=seed, side=args.side, start_trial=args.start_trial, end_trial=end, paired=paired, trials=trials)
         save(directory/"batch.json", summary)
-        print(f"批次记录 {directory}", flush=True)
+        logger.info("批次记录 %s", directory)
         for trial in selected:
             if shutil.disk_usage(directory).free < 4 * 1024**3:
                 raise OSError("剩余空间不足 4 GiB，下一轮未启动")
@@ -177,7 +179,8 @@ def run_batch(args, task, plan, vision, panel_class, make_box, operate, save_vid
             opts.batch_dir = directory
             opts.table_z = vision["push_geometry"]["table_z_mm"] / 1000
             link, horizon = models[kind]
-            print(f"第 {panel.trial}/{len(trials)} 轮 · {kind} · 确认空爪停稳、盒子就位、当前位置到 P0 及取放路径净空、手已离开后点击右下角启动。", flush=True)
+            logger.info("第 %d/%d 轮 · %s · 确认空爪停稳、盒子就位、当前位置到 P0 及取放路径净空、手已离开后点击右下角启动。",
+                        panel.trial, len(trials), kind)
             try:
                 operate(opts, task, plan, link, horizon, weights[kind], panel)
             finally:
@@ -189,10 +192,10 @@ def run_batch(args, task, plan, vision, panel_class, make_box, operate, save_vid
                     save(directory/"batch.json", summary)
                     save_video(panel)
             if panel.directory is None or panel.cancelled:
-                print("操作员取消批测。", flush=True)
+                logger.warning("操作员取消批测。")
                 return
             if (trial.get("outcome") != "withdrawal_complete" or trial.get("home") != "complete"
                     or not trial.get("held")):
-                print("批次已停止。请先确认机械臂和盒子状态，下一轮不会自行启动。", flush=True)
+                logger.error("批次已停止。请先确认机械臂和盒子状态，下一轮不会自行启动。")
                 return
-        print("本批次已结束，最后一轮已回零。", flush=True)
+        logger.info("本批次已结束，最后一轮已回零。")

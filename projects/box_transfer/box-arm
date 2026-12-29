@@ -5,9 +5,9 @@ project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd -- "$project/../.." && pwd)
 
 usage() {
-    echo "抓放录像回放: box-arm replay-roll-jepa [--task place|pick|both] [--trial 1..50]（纯离线）"
-    echo "白桌取盒验证: box-arm validate-pick [--policy v8c|v8c-xyz|act|roll-jepa] [--check-cameras | --check-start | --execute]"
-    echo "用法: box-arm can <CAN接口>（激活后退出）| box-arm [CAN接口]（打开示教）；高级入口：box-arm validate --policy act|act-relative|roll-jepa|act-baselines|dp [--execute] | box-arm expert [--execute] | box-arm cycle [--panel] [--trial 1..50] [--execute] | box-arm cycle --pick-only 放盒目录 [--execute] | box-arm cycle --teach N | box-arm table-pick [--placement 目录] [--execute] | box-arm collect place_on_table [--execute] | box-arm pick [--execute] | box-arm start <CAN接口> | box-arm gui [GUI参数]"
+    echo "抓放录像回放: box-arm replay-roll-jepa [--version e0|e2|e3-c] [--task place|pick|both] [--trial 1..50]（纯离线）"
+    echo "白桌取盒验证: box-arm validate-pick [--policy v8c|v8c-xyz|act|roll-jepa|roll-jepa-e2|roll-jepa-e3-c] [--target-selection click|auto] [--check-cameras | --check-start | --execute]"
+    echo "用法: box-arm can <CAN接口>（激活后退出）| box-arm [CAN接口]（打开示教）；高级入口：box-arm validate --policy act|act-relative|roll-jepa|roll-jepa-e2|roll-jepa-e3-c|act-baselines|dp [--execute] | box-arm expert [--execute] | box-arm cycle [--panel] [--trial 1..50] [--execute] | box-arm cycle --pick-only 放盒目录 [--execute] | box-arm cycle --teach N | box-arm table-pick [--placement 目录] [--execute] | box-arm collect place_on_table [--execute] | box-arm pick [--execute] | box-arm start <CAN接口> | box-arm gui [GUI参数]"
 }
 case "${1:-}" in
     can|start)

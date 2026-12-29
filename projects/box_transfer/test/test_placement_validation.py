@@ -241,10 +241,10 @@ def test_expired_inference_never_commands_motion(kind, horizon, monkeypatch):
     arm.set_gripper_width.assert_not_called()
 
 
-def test_fixture_failure_prevents_policy_handover(tmp_path, monkeypatch):
+def test_fixture_failure_prevents_policy_handover(tmp_path, monkeypatch, bound_box):
     arm = fake_arm()
     monkeypatch.setattr(entry, "PROJECT", tmp_path)
-    monkeypatch.setattr(entry, "piper_session", lambda port: nullcontext(arm))
+    monkeypatch.setattr(entry, "piper_session", lambda port, *, verify_binding: nullcontext(arm))
     monkeypatch.setattr(entry, "measured_state", Mock())
     pickup = Mock()
     pickup.pick_from_fixture.side_effect = RuntimeError("P5 not reached")
@@ -252,7 +252,7 @@ def test_fixture_failure_prevents_policy_handover(tmp_path, monkeypatch):
     rollout = Mock()
     monkeypatch.setattr(entry, "rollout", rollout)
     args = SimpleNamespace(policy="dp", side="right")
-    task = dict(can_port="can0", trajectory="demo", selected_cameras={})
+    task = dict(bound_box, trajectory="demo", selected_cameras={})
     with pytest.raises(RuntimeError, match="P5 not reached"):
         entry.run_trial(args, task, None, Mock(), entry.Panel(None, []), ExpertStop(),
                         Mock(), 8, Path("best.pt"))
@@ -263,13 +263,16 @@ def test_fixture_failure_prevents_policy_handover(tmp_path, monkeypatch):
     assert [e["event"] for e in events] == ["started", "stage", "finished"]
     assert events[1]["name"] == "fixture_pick"
     assert "P5 not reached" in events[-1]["error"]
-    assert "本次验证记录" in (result.parent / "console.log").read_text()
+    log = (result.parent / "console.log").read_text()
+    assert " | INFO | 本次验证记录" in log
+    assert " | ERROR | 放盒验证结束 · dp · interrupted" in log and "P5 not reached" in log
+    assert "validate_placement.py [" in log and "\x1b" not in log
     assert json.loads(result.read_text())["outcome"] == "interrupted"
 
 
 @pytest.mark.parametrize("kind", ["dp", "act", "act-relative"])
 @pytest.mark.parametrize("settled_at_handover", [True, False])
-def test_nonzero_pick_start_reaches_policy_only_after_settled_p5(tmp_path, monkeypatch, settled_at_handover, kind):
+def test_nonzero_pick_start_reaches_policy_only_after_settled_p5(tmp_path, monkeypatch, settled_at_handover, kind, bound_box):
     arm = fake_arm()
     arm.gripper_width_mm.return_value = 52.4
     arm.joints.msg[3] = .4
@@ -277,7 +280,7 @@ def test_nonzero_pick_start_reaches_policy_only_after_settled_p5(tmp_path, monke
     target = SimpleNamespace(xyz_m=(.3, 0., .2), quat_xyzw=(0., 0., 0., 1.))
     arm.observed.return_value = target
     monkeypatch.setattr(entry, "PROJECT", tmp_path)
-    monkeypatch.setattr(entry, "piper_session", lambda channel: nullcontext(arm))
+    monkeypatch.setattr(entry, "piper_session", lambda channel, *, verify_binding: nullcontext(arm))
     panel = entry.Panel(BOX, [.12, .04, .42, .95])
     panel.phase = "pick"
     stages = []
@@ -308,7 +311,7 @@ def test_nonzero_pick_start_reaches_policy_only_after_settled_p5(tmp_path, monke
     rollout = Mock(side_effect=start_policy)
     monkeypatch.setattr(entry, "rollout", rollout)
     args = SimpleNamespace(policy=kind, side="right", max_seconds=1., incremental_y=kind=="act-relative")
-    task = dict(can_port="can0", trajectory="demo", selected_cameras={}, gripper_max_width_mm=90.)
+    task = dict(bound_box, trajectory="demo", selected_cameras={}, gripper_max_width_mm=90.)
     cams = SimpleNamespace(pair=lambda **kwargs: FRAMES, observation=Mock())
     trial_args = (args, task, SimpleNamespace(handover=target), cams, panel, ExpertStop(),
                   Mock(), 8, Path("best.pt"))
@@ -575,7 +578,7 @@ def test_finish_default_only_for_v9a():
 
 
 @pytest.mark.parametrize("mode", ["withdrawal_complete", "time_limit", "operator_stop", "operator_finished", "empty"])
-def test_v9a_termination_and_hold(tmp_path, monkeypatch, mode):
+def test_v9a_termination_and_hold(tmp_path, monkeypatch, mode, bound_box):
     clock = Clock()
     arm = fake_arm()
     arm.joints_still.return_value = True
@@ -583,7 +586,7 @@ def test_v9a_termination_and_hold(tmp_path, monkeypatch, mode):
     pose = SimpleNamespace(xyz_m=(.3, 0., .2), quat_xyzw=(0., 0., 0., 1.))
     arm.observed.return_value = pose
     monkeypatch.setattr(entry, "PROJECT", tmp_path)
-    monkeypatch.setattr(entry, "piper_session", lambda channel: nullcontext(arm))
+    monkeypatch.setattr(entry, "piper_session", lambda channel, *, verify_binding: nullcontext(arm))
     monkeypatch.setattr(entry, "measured_state", Mock())
     monkeypatch.setattr(entry, "FixturePickup", Mock())
     monkeypatch.setattr(live.FixturePickup, "check_gripper", lambda self: None)
@@ -621,7 +624,7 @@ def test_v9a_termination_and_hold(tmp_path, monkeypatch, mode):
     link.send.side_effect = query
     cams = SimpleNamespace(pair=lambda **kw: FRAMES, observation=lambda *a, **kw: ([clock.t], [FRAMES], [(clock.t,clock.t)]))
     args = SimpleNamespace(policy="act-relative", side="right", max_seconds=1.)
-    task = dict(can_port="can0", trajectory="demo", selected_cameras={}, gripper_max_width_mm=90.)
+    task = dict(bound_box, trajectory="demo", selected_cameras={}, gripper_max_width_mm=90.)
     trial_args = (args, task, SimpleNamespace(handover=pose), cams, panel, control, link, 50, Path("A.pt"))
     if mode == "empty":
         with pytest.raises(ValueError, match="P5 夹爪开度"):
@@ -633,10 +636,17 @@ def test_v9a_termination_and_hold(tmp_path, monkeypatch, mode):
     result = json.loads(next(tmp_path.rglob("result.json")).read_text())
     assert result["outcome"] == mode and result["hold"]["confirmed"]
     hold.assert_called_once_with(arm.robot)
+    log = (panel.directory / "console.log").read_text()
+    level = "INFO" if mode == "withdrawal_complete" else "WARNING"
+    assert f" | {level} | 放盒验证结束 · act-relative · {mode} · 原位保持已确认" in log
+    assert log.count("放盒验证结束") == 1 and "expert_stop.py [" in log
+    assert log.count(" | INFO | 停止反馈已确认") == 1
     if mode == "withdrawal_complete":
+        assert " | INFO | 撤手判定触发 · 第 25 拍 · 实测 TCP 沿 Y 推进 120.0 mm · 撤回 40.0 mm" in log
         assert result["post_push_finish"]["events"]["finish"] == 25
         assert result["act_trace"]["ticks_saved"] == link.send.call_count == arm.send_joints.call_count == 26
     else:
+        assert "撤手判定触发" not in log
         assert "finish" not in result["post_push_finish"]["events"]
 
 

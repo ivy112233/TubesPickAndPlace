@@ -214,14 +214,14 @@ def test_batch_confirmation_requires_press_and_release_on_button():
 
 @pytest.mark.parametrize("smooth", [False, True])
 @pytest.mark.parametrize("mode",["moving","timeout","normal","home_fault"])
-def test_batch_trial_returns_only_after_detected_finish(tmp_path,monkeypatch,mode,smooth):
+def test_batch_trial_returns_only_after_detected_finish(tmp_path,monkeypatch,mode,smooth,bound_box):
     arm = Mock()
     arm.joints.msg = [-.01752,-.04218,.04321,.60404,-.03128,-.12755]
     arm.joints_still.return_value = mode != "moving"
     arm.gripper_width_mm.return_value = 52.5
     pose = SimpleNamespace(xyz_m=(.3,.02,.21),quat_xyzw=(0,0,0,1))
     arm.observed.return_value = pose
-    monkeypatch.setattr(entry,"piper_session",lambda _:nullcontext(arm))
+    monkeypatch.setattr(entry,"piper_session",lambda channel, *, verify_binding: nullcontext(arm))
     pick = Mock()
     monkeypatch.setattr(entry,"FixturePickup",pick)
     monkeypatch.setattr(entry,"measured_state",Mock())
@@ -248,7 +248,7 @@ def test_batch_trial_returns_only_after_detected_finish(tmp_path,monkeypatch,mod
                            batch_dir=tmp_path,table_z=.078,max_seconds=60)
     if smooth:
         args.policy, args.baseline_trial, args.smooth_p5 = "act", None, True
-    task = dict(trajectory="demo",can_port="can0",selected_cameras={},gripper_max_width_mm=90)
+    task = dict(bound_box, trajectory="demo", selected_cameras={},gripper_max_width_mm=90)
     with pytest.raises(ValueError,match="clearance") if mode=="home_fault" else nullcontext():
         entry.run_trial(args,task,SimpleNamespace(handover=pose),cams,panel,control,Mock(),50,Path("best.pt"))
     report = json.loads((panel.directory/"result.json").read_text())
@@ -267,7 +267,7 @@ def test_batch_trial_returns_only_after_detected_finish(tmp_path,monkeypatch,mod
 
 
 @pytest.mark.parametrize("mode,teach", [(0,0),(0,2),(2,2),(1,0)])
-def test_nonzero_start_waits_for_still_feedback_without_reopening(monkeypatch,mode,teach):
+def test_nonzero_start_waits_for_still_feedback_without_reopening(monkeypatch,mode,teach,bound_box):
     from time import time
     panel = entry.Panel(BOX, ROI)
     panel.trial = 1
@@ -310,12 +310,14 @@ def test_nonzero_start_waits_for_still_feedback_without_reopening(monkeypatch,mo
         assert not panel.start_clicked
         return 27
     monkeypatch.setattr(entry.cv2,"waitKey",wait)
-    task = dict(selected_cameras={k:dict(serial=k) for k in live.CAMERAS},can_port="can0",rgb_profile="640x480x30")
+    task = dict(bound_box, selected_cameras={k:dict(serial=k) for k in live.CAMERAS},rgb_profile="640x480x30")
     entry.operate(SimpleNamespace(policy="act-relative-joints"),task,None,None,50,None,panel)
     assert panel.box == BOX and panel.trial == 1 and panel.directory is None
     assert entry.cv2.namedWindow.call_count == entry.cv2.destroyAllWindows.call_count == 1
     assert entry.cv2.imshow.call_count == 4
     monitor.assert_called_once()
+    assert monitor.call_args.args == ("can1",)
+    monitor.call_args.kwargs["verify_binding"]()
     run.assert_not_called()
     arm.ensure_can_control.assert_not_called()
 

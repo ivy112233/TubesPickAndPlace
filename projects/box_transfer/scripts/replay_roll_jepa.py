@@ -48,7 +48,7 @@ def observations(folder, count):
             yield tuple(frames), states[t], feedback[t, 1]
 
 
-def replay(task, trial):
+def replay(task, trial, version="e0"):
     pick = task == "pick"
     source = "pick_policies/20261224_pick50" if pick else "placement_policies/20261211_1412"
     rows = json.loads((PROJECT / "output" / source / "audit.json").read_text())["episodes"]
@@ -59,9 +59,10 @@ def replay(task, trial):
     solver = fixture_ik(bounds)
     finish = None if pick else RollJepaFinish()
     guard = PickGuard(plan_pick(PROJECT / load_task("place_on_table")["trajectory"]).handover, bounds) if pick else None
-    kind = "pick-roll-jepa" if pick else "roll-jepa"
+    kind = roll_jepa.worker_kind(task, version)
+    checkpoint = roll_jepa.checkpoint(PROJECT, task, version)
     times, plans = [], deque()
-    with live.policy_process(PROJECT, kind, roll_jepa.checkpoint(PROJECT, task)) as (link, horizon):
+    with live.policy_process(PROJECT, kind, checkpoint) as (link, horizon):
         samples = observations(folder, row["marked_training_frames"])
         for tick, (frames, state, force) in enumerate(samples):
             feedback = SimpleNamespace(joint_limits=bounds, joints=SimpleNamespace(msg=state[:6]),
@@ -83,7 +84,7 @@ def replay(task, trial):
     detector = guard or finish
     if not detector.done:
         raise ValueError(f"{task} 录像结束前未满足停止条件 {detector.events}")
-    return dict(task=task, trial=trial, ticks=len(times), events=detector.events,
+    return dict(task=task, version=version, trial=trial, ticks=len(times), events=detector.events,
                 p95_ms=round(float(np.percentile(times, 95)), 3), max_ms=round(max(times), 3),
                 over_period=sum(t >= 1000/live.FPS for t in times))
 
@@ -91,9 +92,11 @@ def replay(task, trial):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--task", choices=("place", "pick", "both"), default="both")
+    cli.add_argument("--version", choices=tuple(roll_jepa.RELEASES), default="e0")
     cli.add_argument("--trial", type=int, choices=range(1, 51), default=27)
     args = cli.parse_args()
     logger = configure_logging("tube_box_transfer", color=False)
     cv2.setNumThreads(1)
     for name in (("place", "pick") if args.task == "both" else (args.task,)):
-        logger.info("Roll-JEPA 离线回放，反馈来自示范录像与记录，未连接设备 %s", replay(name, args.trial))
+        logger.info("Roll-JEPA 离线回放，反馈来自示范录像与记录，未连接设备 %s",
+                    replay(name, args.trial, args.version))

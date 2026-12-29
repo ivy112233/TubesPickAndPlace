@@ -73,7 +73,8 @@ def main():
     audit = verify_history()
     audit["E2_policies_checked"] = check_policies(run)
     files = list((PROJECT / "training/roll_jepa").glob("*.py"))
-    files += list(DESIGN.parent.glob("*.py")) + [DESIGN]
+    files += list(DESIGN.parent.glob("*.py")) + [DESIGN, DESIGN.with_name("README.md")]
+    files += list(DESIGN.parents[1].glob("*.md"))
     files += list((PROJECT / "test").glob("test_roll_jepa*.py"))
     files += [PROJECT / p for p in ("training/train_placement.py", "training/relative_tcp.py",
                                     "src/tube_box_transfer/motion/relative_tcp.py",

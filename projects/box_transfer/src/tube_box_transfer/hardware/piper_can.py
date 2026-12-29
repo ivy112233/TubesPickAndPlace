@@ -11,12 +11,14 @@ from scipy.spatial.transform import Rotation
 
 from common.trajectory import follow_line
 
+from ..diagnostics import get_logger
 from ..motion.fixture_kinematics import (
     LINE_LEAD_M, ORIENTATION_TOLERANCE_RAD, POSITION_TOLERANCE_M, TCP_OFFSET,
     fixture_ik, fixture_line, offset_pose,
 )
 from ..motion.teaching import Point
 
+logger = get_logger(__name__)
 ARM_JOINTS = tuple(f"joint{i}" for i in range(1, 7))
 STANDBY_OR_TEACH_ENDED = {(0, 0), (0, 2), (2, 2)}
 STILL_WINDOW_S = 0.15
@@ -37,8 +39,19 @@ def driver_lease():
         yield lock.fileno()
 
 
+def _verify_socketcan(robot, channel):
+    """Check the bound transmit socket, independent of the SDK configuration."""
+    try:
+        address = robot.get_context().get_comm().send_bus.socket.getsockname()
+    except (AttributeError, TypeError, OSError) as exc:
+        raise RuntimeError("无法核验 SDK 实际绑定的 SocketCAN 接口") from exc
+    if (not isinstance(address, tuple) or not address or not isinstance(address[0], str)
+            or not address[0].strip() or address[0] != channel):
+        raise RuntimeError(f"SDK 的 SocketCAN 绑定与预期接口 {channel} 不符，实际地址 {address!r}")
+
+
 @contextmanager
-def connected_piper(channel: str, *, wait_for_feedback=True):
+def connected_piper(channel: str, *, wait_for_feedback=True, verify_binding=None):
     from pyAgxArm import AgxArmFactory, PiperFW, create_agx_arm_config
 
     config = create_agx_arm_config(
@@ -46,7 +59,14 @@ def connected_piper(channel: str, *, wait_for_feedback=True):
     )
     robot = AgxArmFactory.create_arm(config)
     try:
+        if verify_binding is not None:
+            if not isinstance(channel, str) or not channel.strip():
+                raise ValueError("请指定非空的 SocketCAN 接口")
+            verify_binding()
         robot.connect()
+        if verify_binding is not None:
+            verify_binding()
+            _verify_socketcan(robot, channel)
         gripper = robot.init_effector(robot.OPTIONS.EFFECTOR.AGX_GRIPPER)
         arm = PiperCanArm(robot, gripper, config["joint_limits"])
         if wait_for_feedback:
@@ -58,8 +78,8 @@ def connected_piper(channel: str, *, wait_for_feedback=True):
 
 
 @contextmanager
-def piper_session(channel: str):
-    with driver_lease(), connected_piper(channel) as arm:
+def piper_session(channel: str, *, verify_binding=None):
+    with driver_lease(), connected_piper(channel, verify_binding=verify_binding) as arm:
         yield arm
 
 
@@ -199,7 +219,7 @@ class PiperCanArm:
         self.write_command(self.robot.set_speed_percent, 10)
         self.send_joints(self.joints.msg)
         self.still_since = None
-        print("已发送当前六轴关节角作为保持目标，等待 CAN 控制就绪", flush=True)
+        logger.info("已发送当前六轴关节角作为保持目标，等待 CAN 控制就绪")
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
             self.poll()

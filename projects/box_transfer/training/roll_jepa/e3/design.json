@@ -1,0 +1,19 @@
+{
+  "study": "E3, 2026-12-28. Local protocol before policy fitting. No independent test or hardware rollout.",
+  "baseline": "experiments/roll_jepa/e2_events_20261228",
+  "paper": "https://arxiv.org/html/2602.12032v1#S4",
+  "variants": ["E3-A", "E3-B", "E3-C", "C-random"],
+  "E3-A": "Remove 16-tick (10-channel) delta. Train with these normalized inputs zero and matching first-layer columns exactly zero. Keep checkpoint contract.",
+  "E3-B": "Mask all 20 standardized history features jointly to zero per training query with probability 0.30. Independent RNG. Unmasked at inference.",
+  "E3-C": "GAP adaptation. Kinematic change points from Eq.4 and recurrent transition probabilities, estimated only in each training split. At query t or t+16, scale only the per-example contributions to the history columns of the first state layer by lambda*(1-rho) during early training. Preserve current pose, UV and forward activations. Standard AdamW after gradient adjustment. Not the entire proprioception branch.",
+  "C-random": "Same gradient schedule, circularly shift transition scores within each trajectory by a seed-specific random lag in [25%,75%]. Identical score distribution prior to sampling. 45 trials only.",
+  "mask_probability": 0.30,
+  "gap_lambda": 0.3,
+  "gap_steps": 2000,
+  "training": "Use E2 actions, event weights and normalization. E0 cache, E2 sampling order and budget, 4000 steps, seeds 42/43/44 on original 45/5 splits. Fixed last checkpoint. Full50 seed 42 for A/B/C separately. No model selection. D455 unchanged.",
+  "primary": {"place": "E2 ensemble Y MAE mm, [last push -15, last push +15)", "pick": "Reach onset absolute delay using the original E2 sustained 2 mm threshold. Count misses separately. No improvement claim if misses increase."},
+  "secondary": "Both tasks: peak, signed and absolute push and jaw errors, trajectory and other E2 endpoints. Mechanism: sensitivity to history and shifted goals, not a performance metric.",
+  "estimation": "For each task and contrast average three matched seeds within each held-out trajectory. Report 5 paired differences and all 5^5 bootstrap percentile intervals. Descriptive. A, B, C and control vs E2, C vs control. Do not interpret correlated frames or seeds as independent trials.",
+  "failure_traces": "Original E0 feedback only, E2 vs full50 refits. Place positive part and signed mean of ensemble dY, positive count [1092,1127), first sustained five dY<=0 [1092,1168). Pick [720,886) Z, [1633,2056) mean dY, consecutive 3 dY>1 mm and width <70 mm. Check raw first step. No closed-loop outcomes.",
+  "decision": "Smaller signed commands alone or a transient threshold crossing do not establish recovery. Check normal precision, early or wrong-way behavior, reach and grasp; no automatic promotion."
+}

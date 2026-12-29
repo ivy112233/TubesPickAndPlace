@@ -11,6 +11,7 @@ from scipy.spatial.transform import Rotation
 
 from common.diagnostics import TaskError
 
+from ..diagnostics import get_logger
 from ..motion.fixture_kinematics import (
     ORIENTATION_TOLERANCE_RAD, POSITION_TOLERANCE_M, TCP_OFFSET,
     fixture_ik, fixture_line, offset_pose, tcp_pose,
@@ -18,6 +19,7 @@ from ..motion.fixture_kinematics import (
 from ..motion.teaching import Point
 from . import ArmState
 
+logger = get_logger(__name__)
 DEFAULT_APPROACH_MM_BY_SIDE = {"right": 100.0, "left": 95.0}
 P0_RISE_M = 0.050
 P5_RISE_M = 0.050
@@ -177,8 +179,8 @@ class FixturePickup:
             xyz = ", ".join(f"{v * 1000:.1f}" for v in actual.xyz_m)
             distance_mm = 1000 * math.dist(actual.xyz_m, point.xyz_m)
             angle_deg = math.degrees(orientation_error(actual))
-            print(f"{point.name} · {label} · 实测 TCP XYZ(mm)=({xyz})，距 {point.name} {distance_mm:.1f} mm，"
-                  f"姿态误差 {angle_deg:.2f}°，关节静止={self.arm.joints_still()}", flush=True)
+            logger.debug("%s · %s · 实测 TCP XYZ(mm)=(%s)，距 %s %.1f mm，姿态误差 %.2f°，关节静止=%s",
+                         point.name, label, xyz, point.name, distance_mm, angle_deg, self.arm.joints_still())
 
         def check_feedback():
             nonlocal next_report
@@ -195,12 +197,13 @@ class FixturePickup:
         start = self.arm.observed()
         if report_progress:
             report_pose("准备直线路径")
+        target_mm = tuple(round(v * 1000, 2) for v in point.xyz_m)
         if joints_rad is None:
-            print(f"{point.name} · EAIK 直线运动至 {point.xyz_m}", flush=True)
+            logger.info("%s · EAIK 直线运动至 TCP XYZ(mm)=%s", point.name, target_mm)
             self.arm.follow_linear(point, check_feedback)
         else:
             self.arm.command_joints(point, joints_rad)
-            print(f"{point.name} · 已发送 MoveJ 目标 {point.xyz_m}", flush=True)
+            logger.info("%s · 已发送 MoveJ 目标 TCP XYZ(mm)=%s", point.name, target_mm)
 
         phase = "确认到位与停稳"
         next_report = 0.0
@@ -247,7 +250,7 @@ class FixturePickup:
         self.arm.ensure_can_control()
         if not self.arm.ready_for_next() or not self.arm.joints_still():
             raise ValueError("请先停稳机械臂")
-        print("P0 · 张开至 90 mm", flush=True)
+        logger.info("P0 · 张开至 90 mm")
         self.arm.set_gripper_width(90)
 
         def opened():
@@ -259,7 +262,7 @@ class FixturePickup:
         self.move(self.plan.overhead, opened, joints_rad=self.plan.overhead_joints_rad)
         self.move(self.plan.approach, opened)
         self.move(self.plan.insert, opened)
-        print("P3 · 原位夹紧至 50 mm", flush=True)
+        logger.info("P3 · 原位夹紧至 50 mm")
         if self.on_stage:
             self.on_stage("P3")
         self.arm.set_gripper_width(50)

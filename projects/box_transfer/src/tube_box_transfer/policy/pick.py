@@ -29,6 +29,12 @@ class PickTarget:
         self.candidate = self.locked = None
         self.reason = "WAIT FOR ONE BOX"
 
+    @staticmethod
+    def same_box(reference, current):
+        """Apply the same colour and four-pixel movement limit to selection and lock."""
+        return (current is not None and reference[0] == current[0]
+                and max(abs(a-b) for a, b in zip(reference[1], current[1])) <= 4)
+
     def update(self, stamp, image):
         if stamp == self.last:
             return self.locked
@@ -57,7 +63,7 @@ class PickTarget:
             return None
         color, rect = match
         if self.locked:
-            if color == self.locked[0] and max(abs(a-b) for a,b in zip(rect,self.locked[1])) <= 4:
+            if self.same_box(self.locked, match):
                 return self.locked
             self.locked = None
             self.history.clear()
@@ -79,9 +85,12 @@ class PickTarget:
 class PickGuard:
     """Check joint limits and payload feedback. Use FK only for completion events."""
 
+    P5_RADIUS_M = .006
+
     def __init__(self, p5, joint_limits):
         self.bounds = np.asarray([joint_limits[name] for name in ARM_JOINTS])
         self.p5 = p5
+        self.p5_at_trigger = None
         self.events = {}
         self.done = False
         self.last_tick = None
@@ -130,9 +139,12 @@ class PickGuard:
         xyz, quat = tcp_poses(actual[None, :])
         if xyz[0, 2] >= .19:
             self.events.setdefault("lifted", tick)
-        if np.linalg.norm(xyz[0]-self.p5.xyz_m) <= .006:
-            err = Rotation.from_quat(quat[0]).inv() * Rotation.from_quat(self.p5.quat_xyzw)
-            if err.magnitude() <= np.deg2rad(3):
-                self.events["p5"] = tick
-                self.done = True
+        distance = np.linalg.norm(xyz[0] - self.p5.xyz_m)
+        if distance <= self.P5_RADIUS_M:
+            self.events["p5"] = tick
+            self.done = True
+            # Orientation is a diagnostic only. End on the first in-range TCP sample.
+            rotation = Rotation.from_quat(quat[0]).inv() * Rotation.from_quat(self.p5.quat_xyzw)
+            self.p5_at_trigger = dict(position_error_mm=float(distance * 1000),
+                                      orientation_error_deg=float(np.degrees(rotation.magnitude())))
         return 50.

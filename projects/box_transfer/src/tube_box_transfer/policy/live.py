@@ -13,6 +13,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 from common.geometry import euler_xyz
 
+from ..diagnostics import get_logger
 from ..hardware.piper_can import ARM_JOINTS
 from ..motion.fixture_kinematics import fixture_ik
 from ..motion.act_actions import ACT_REPRESENTATIONS, absolute_plan, ensemble_at, pick_ensemble_at
@@ -25,11 +26,12 @@ from .act_trace import ActTick, ActTrace, TickTiming
 from .placement_finish import PostPushFinish
 from .release_switch import ReleaseSwitchACT
 
+logger = get_logger(__name__)
 CAMERAS = ("global_d455", "wrist_d435_1")
 FPS = 30
 PICK_HORIZON = 50
 PICK_ENSEMBLE_STEPS = dict.fromkeys(("pick-act", "pick-v8c", "pick-v8c-xyz"), PICK_HORIZON)
-PICK_ENSEMBLE_STEPS["pick-roll-jepa"] = roll_jepa.HORIZON
+PICK_ENSEMBLE_STEPS.update({kind: roll_jepa.HORIZON for kind, task in roll_jepa.TASKS.items() if task == "pick"})
 CHUNK_REPRESENTATIONS = {**ACT_REPRESENTATIONS, "roll-jepa": "relative_tcp"}
 P5_BLEND_STEPS = 36
 # Authors' eval_real_robot.py defaults for policy control.
@@ -96,7 +98,7 @@ def policy_process(project: Path, kind: str, checkpoint: Path, *, base_checkpoin
             budget = (DP_QUERY_STEPS if kind == "dp" else 1) / FPS
             if latency >= budget:
                 raise TimeoutError(f"CUDA 预热耗时 {latency*1000:.0f} ms，超过推理周期 {budget*1000:.0f} ms")
-            print(f"{kind.upper()} 已就绪，动作块 {horizon} 步，预热推理 {latency*1000:.0f} ms", flush=True)
+            logger.info("%s 已就绪，动作块 %d 步，预热推理 %.1f ms", kind.upper(), horizon, latency*1000)
             yield link, horizon
         finally:
             link.close()

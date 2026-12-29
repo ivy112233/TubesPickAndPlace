@@ -16,10 +16,12 @@ import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+import box_cycle
 from collect_episode import PROJECT, load_task
 from common.diagnostics import configure_logging
 from common.diagnostics.run_record import event, model_info, record_run, run_path
 from export_placement_video import PickupPreview, export_video
+from tube_box_transfer.diagnostics import get_logger, log_validation_result
 from tube_box_transfer.hardware.expert_recording import color_stream
 from tube_box_transfer.hardware.expert_stop import ExpertStop, ExpertStopped
 from tube_box_transfer.hardware.piper_can import (
@@ -40,6 +42,7 @@ from tube_box_transfer.policy.live import (
 )
 from tube_box_transfer.skills.fixture_pick import FixturePickup, check_fixture_lines, measured_state, offline_joint_limits, plan_pick
 
+logger = get_logger("tube_box_transfer.validate_placement")
 DEFAULT_RUN = PROJECT / "output/placement_policies/20261211_1412"
 JOINT_RUN = PROJECT / "output/placement_policies/20261213_joint_goal_act"
 RELATIVE_RUN = PROJECT / "output/placement_policies/20261211_194823_act_relative_tcp"
@@ -57,6 +60,7 @@ MULTISTAGE_RUN = PROJECT / "output/placement_policies/20261215_multistage_v1"
 MULTISTAGE_V2_RUN = PROJECT / "output/placement_policies/20261215_multistage_v2_retreat"
 V1_BOX = (111, 153, 209, 246)  # fixed-size box at the center of held-out trial 1
 WINDOW = "Piper placement | D455 (left) + wrist D435 (right)"
+ROLL_POLICIES = roll_jepa.POLICY_VERSIONS
 
 
 # Median annotated width and height in the 50 audited 640 x 480 D455 recordings.
@@ -81,8 +85,8 @@ def prepare_multistage(vision, goal, version=1):
     _, _, rows, _, _ = prepare_placement("right", fsm.x-1000*taught.xyz_m[0],
                                           fsm.end_y-1000*contact.xyz_m[1], False)
     clearance = supplement_clearance(rows, vision["push_geometry"]["table_z_mm"])
-    print(f"多阶段 V{version} · 框 {goal} · X 参考 {fsm.x:.1f} mm · Y 终点参考 {fsm.end_y:.1f} mm"
-          f" · 示教推盒最小模型净空 {min(clearance.values()):.1f} mm", flush=True)
+    logger.info("多阶段 V%d · 框 %s · X 参考 %.1f mm · Y 终点参考 %.1f mm · 示教推盒最小模型净空 %.1f mm",
+                version, goal, fsm.x, fsm.end_y, min(clearance.values()))
     return trial(reference, goal, vision["table_roi_normalized"], rows)
 
 
@@ -252,7 +256,7 @@ class Panel:
         if self.phase != "ready" or self.start_reason():
             return False
         if kind != "dp" and self.box is None:
-            print("请先点击左侧 D455 白桌上的目标中心，核对绿框后再按空格。", flush=True)
+            logger.warning("请先点击左侧 D455 白桌上的目标中心，核对绿框后再按空格。")
             return False
         self.phase = "pick"
         return True
@@ -275,15 +279,16 @@ class Panel:
         if event == cv2.EVENT_LBUTTONDOWN and 0 <= x < FRAME_SHAPE[1] and 0 <= y < FRAME_SHAPE[0]:
             try:
                 self.box = fixed_goal_box(x, y, self.table_roi)
+                logger.info("D455 已选像素 (%d, %d) · 目标框 %s", x, y, self.box)
             except ValueError as exc:
                 self.box = None
-                print(exc, flush=True)
+                logger.warning("D455 选框无效 · %s", exc)
 
     def confirm_goal(self) -> None:
         if self.phase == "goal" and self.box is not None:
             self.confirm.set()
         else:
-            print("请在 P5 停稳后，点击左侧 D455 白桌上的目标中心。", flush=True)
+            logger.warning("请在 P5 停稳后，点击左侧 D455 白桌上的目标中心。")
 
     def show(self, frames: tuple, kind: str) -> np.ndarray:
         global_image, wrist = frames
@@ -320,7 +325,7 @@ def manual_act_trial(args):
 
 
 def auto_finish_enabled(args, link, horizon: int) -> bool:
-    if args.policy == "roll-jepa":
+    if args.policy in ROLL_POLICIES:
         return horizon == roll_jepa.HORIZON and not getattr(args, "no_auto_finish", False)
     if manual_act_trial(args) or getattr(args, "ensemble_steps", None):
         return args.policy == "act-relative" and horizon == PostPushFinish.horizon
@@ -333,6 +338,14 @@ def auto_finish_enabled(args, link, horizon: int) -> bool:
             and getattr(link, "goal_site", None) == "encoder")
 
 
+def verify_placement_binding(task, station):
+    box_cycle.verify_box_binding(task)
+    if station is not None:
+        if station.channel != task["can_port"]:
+            raise RuntimeError("录制工位接口与搬运臂 B 的 USB-CAN 绑定不一致")
+        station.verify_binding()
+
+
 def run_trial(args, task: dict, plan, cams: Cameras, panel: Panel, control: ExpertStop,
               link, horizon: int, checkpoint: Path, *, active_arm=None) -> None:
     if args.policy != "dp" and panel.box is None:
@@ -342,6 +355,8 @@ def run_trial(args, task: dict, plan, cams: Cameras, panel: Panel, control: Expe
     directory.mkdir(parents=True)
     config = dict(policy=args.policy, model=model_info(checkpoint), side=args.side,
                   task_config=task, horizon=horizon, goal=panel.box)
+    if args.policy in ROLL_POLICIES:
+        config["model_version"] = ROLL_POLICIES[args.policy].upper()
     with record_run(directory, task="place_on_table", config=config):
         panel.directory = directory
         _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint, active_arm)
@@ -350,11 +365,14 @@ def run_trial(args, task: dict, plan, cams: Cameras, panel: Panel, control: Expe
 def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint, active_arm):
     directory = panel.directory
     station = getattr(args, "station", None)
-    print(f"本次验证记录 {directory}", flush=True)
+    # All Roll-JEPA releases share the relative TCP controller and trace format.
+    rollout_kind = "roll-jepa" if args.policy in ROLL_POLICIES else args.policy
+    logger.info("本次验证记录 %s · 放盒 · %s · 盒位 %s · %s", directory, args.policy, args.side, task["can_port"])
     report = dict(policy=args.policy, checkpoint=str(checkpoint), side=args.side,
                   trajectory=task["trajectory"], cameras=task["selected_cameras"], fps=FPS,
-                  can_port=task["can_port"], outcome="interrupted", action_horizon=horizon,
-                  action_representation=CHUNK_REPRESENTATIONS.get(args.policy, "absolute_joints"),
+                  can_port=task["can_port"], can_transport=task.get("can_transport"),
+                  outcome="interrupted", action_horizon=horizon,
+                  action_representation=CHUNK_REPRESENTATIONS.get(rollout_kind, "absolute_joints"),
                   gripper_control="policy_width", policy_sdk_speed_percent=PLACEMENT_SDK_SPEED_PERCENT,
                   query_interval_steps=DP_QUERY_STEPS if args.policy == "dp" else getattr(args, "execution_steps", 1))
     if report["query_interval_steps"] > 1 and args.policy != "dp":
@@ -378,9 +396,10 @@ def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint
     push_y = PushYAggregation(restore_position=True) if getattr(args, "incremental_y", False) else None
     hybrid = ReleaseSwitchACT() if getattr(args, "hybrid_act", False) else None
     detector = PostPushFinish
-    if args.policy == "roll-jepa":
+    if rollout_kind == "roll-jepa":
         detector = RollJepaFinish
-        report.update(ensemble_window_steps=horizon, feedback_history_steps=roll_jepa.HISTORY)
+        report.update(ensemble_window_steps=horizon, feedback_history_steps=roll_jepa.HISTORY,
+                      model_version=ROLL_POLICIES[args.policy].upper())
     finish = detector() if auto_finish_enabled(args, link, horizon) else None
     multistage = getattr(args, "multistage", None)
     if multistage is not None:
@@ -396,10 +415,14 @@ def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint
         report["y_aggregation"] = "position_push_increment_8_withdraw_position"
         report["y_phase_ticks"] = push_y.events
     try:
-        session = nullcontext(active_arm) if active_arm is not None else piper_session(task["can_port"])
+        # Revalidate under the preview arm's lease, or on both sides of the new SDK connection.
+        verify = partial(verify_placement_binding, task, station)
+        verify()
+        session = (nullcontext(active_arm) if active_arm is not None else
+                   piper_session(task["can_port"], verify_binding=verify))
         with ExitStack() as recording, session as arm, control.attached(arm):
+            verify()
             if station is not None:
-                station.verify_binding()
                 station.check()
                 station.trial_directory = directory
                 station.goal = panel.box
@@ -409,7 +432,7 @@ def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint
                 raise ValueError("自动回零需要启用结束判定")
             if return_home and not arm.joints_still():
                 report.update(outcome="start_not_ready", start_joints_rad=list(arm.joints.msg))
-                print("机械臂未停稳，本轮没有下发指令。", flush=True)
+                logger.warning("机械臂未停稳，本轮没有下发指令。")
                 return
             arm.before_command = cams.pair
             report["start_joints_rad"] = list(arm.joints.msg)
@@ -418,13 +441,14 @@ def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint
             pick.pick_from_fixture(measured_state(arm, "empty"), "base")
             if args.policy == "dp":
                 panel.phase = "goal"
-                print("P5 已停稳。确认夹持可靠，核对 D455 目标框，按 Enter 启动 DP。", flush=True)
+                logger.info("P5 已停稳。确认夹持可靠，核对 D455 目标框，按 Enter 启动 DP。")
                 while not panel.confirm.wait(.03):
                     arm.poll()
                     if fault := arm.motion_block():
                         raise RuntimeError(fault)
                     cams.pair()
             control.check()
+            verify()
             arm.poll()
             arm.check_motion()
             actual = arm.observed()
@@ -440,7 +464,7 @@ def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint
                 # Loaded fixture grasps measured 52.4-52.5 mm at P5, empty command is 50 mm.
                 if not 52.0 <= width <= 57.5:
                     raise ValueError(f"P5 夹爪开度 {width:.1f} mm 超出持盒范围，取消策略交接")
-                print(f"P5 已停稳，夹爪开度 {width:.1f} mm，自动切换 {args.policy}。", flush=True)
+                logger.info("P5 已停稳，夹爪开度 %.1f mm，自动切换 %s。", width, args.policy)
             box = panel.box
             report["goal_xyxy_px"] = box
             event(directory, "stage", name="policy", goal_xyxy_px=box,
@@ -449,6 +473,7 @@ def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint
             if not cv2.imwrite(str(directory/"goal_d455.png"), draw_goal(images[0], box)):
                 raise OSError("无法写入目标框记录")
             panel.phase = "policy"
+            logger.info("开始单次放盒 · %s · D455 目标框 %s · 按 Esc 或 Q 停止并请求保持。", args.policy, box)
             if station is not None:
                 station.stage("policy")
             with (directory/"actions.csv").open("x", buffering=1) as file:
@@ -457,13 +482,13 @@ def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint
                 log.writerow(["tick", *(f"{p}_{k}" for p in ("actual","pred","sent") for k in columns),
                               "latest_query_tick", "plan_step"])
                 capture = cams.observation
-                if args.policy in CHUNK_REPRESENTATIONS:
+                if rollout_kind in CHUNK_REPRESENTATIONS:
                     trace = recording.enter_context(ActTrace(directory/"act_trace.sqlite3", horizon,
                                                              relative_tcp=report["action_representation"].endswith("_tcp"),
                                                              hybrid=hybrid is not None,
                                                              multistage=multistage is not None))
                     capture = partial(capture, include_frame_stamps=True)
-                rollout(arm, capture, box, link, args.policy, horizon,
+                rollout(arm, capture, box, link, rollout_kind, horizon,
                         task["gripper_max_width_mm"], args.max_seconds, log, trace,
                         push_y=push_y, hybrid=hybrid, finish=finish, smooth_p5=smooth_p5,
                         **({"ensemble_steps": ensemble_steps} if ensemble_steps else {}),
@@ -475,7 +500,7 @@ def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint
                 panel.phase = "home"
                 if station is not None:
                     station.stage("home")
-                print("已确认推盒撤手，正在预检退出路径并回零，请勿靠近。", flush=True)
+                logger.info("已确认推盒撤手，正在预检退出路径并回零，请勿靠近。")
                 report["home"]["status"] = "in_progress"
                 try:
                     home_after_finish(pick, finish, report["home"], args.table_z)
@@ -503,7 +528,11 @@ def _run_trial(args, task, plan, cams, panel, control, link, horizon, checkpoint
             station.completed = (report["outcome"] == "withdrawal_complete"
                                  and report["home"]["status"] == "complete"
                                  and bool((control.report or {}).get("confirmed")))
-        print(f"验证结束 · {report['outcome']} · {directory}", flush=True)
+        finish_report = report.get("post_push_finish", {})
+        if "advance_mm" in finish_report:
+            logger.info("撤手判定触发 · 第 %d 拍 · 实测 TCP 沿 Y 推进 %.1f mm · 撤回 %.1f mm",
+                        finish_report["events"]["finish"], finish_report["advance_mm"], finish_report["retreat_mm"])
+        log_validation_result(logger, "放盒", report, directory)
 
 
 def checked_start(monitor, *trial_args):
@@ -521,18 +550,18 @@ def checked_start(monitor, *trial_args):
 
 
 def operate(args, task, plan, link, horizon, checkpoint, panel: Panel) -> None:
-    control = ExpertStop()
     station = getattr(args, "station", None)
+    verify = partial(verify_placement_binding, task, station)
+    verify()
+    control = ExpertStop(check_transport=box_cycle.box_write_guard(task))
     with ExitStack() as stack:
         # Observe without reserving the driver during manual setup. The worker
         # acquires the exclusive lease and rechecks before creating a trial.
         monitor = None
-        if station is not None:
-            station.verify_binding()
         if panel.trial is not None:
-            monitor = stack.enter_context(connected_piper(task["can_port"], wait_for_feedback=False))
-        if station is not None:
-            station.verify_binding()
+            monitor = stack.enter_context(connected_piper(task["can_port"], wait_for_feedback=False,
+                                                          verify_binding=verify))
+            verify()
         streams = {k: stack.enter_context(color_stream(task["selected_cameras"][k]["serial"],
                                                        task["rgb_profile"])) for k in CAMERAS}
         cams = Cameras(streams)
@@ -548,9 +577,9 @@ def operate(args, task, plan, link, horizon, checkpoint, panel: Panel) -> None:
         next_draw = 0.
         retry_at = 0.
         if panel.trial is None and args.policy != "dp":
-            print(f"按空格前在左侧 D455 点击或核对目标框。启动后 P5 停稳并通过检查将直接切换 {args.policy}。", flush=True)
+            logger.info("按空格前在左侧 D455 点击或核对目标框。启动后 P5 停稳并通过检查将直接切换 %s。", args.policy)
         if panel.trial is None:
-            print("确认空爪、机械臂停稳、盒子就位，抓取及放置全程路径净空，手已离开后按空格。", flush=True)
+            logger.info("确认空爪、机械臂停稳、盒子就位，抓取及放置全程路径净空，手已离开后按空格。")
         try:
             while True:
                 if job is not None and job.done():
@@ -605,7 +634,7 @@ def save_video(panel: Panel) -> None:
     try:
         report = json.loads((directory/"result.json").read_text())
         if not (report.get("hold") or {}).get("confirmed"):
-            print("未确认停止保持，跳过自动导出，请先检查现场。", flush=True)
+            logger.error("未确认停止保持，跳过自动导出，请先检查现场。")
             return
         if not report["act_trace"]["ticks_saved"]:
             return
@@ -613,19 +642,20 @@ def save_video(panel: Panel) -> None:
             try:
                 from export_multistage_act import export
                 summary, chunks = export(directory)
-                print(f"ACT 原始输出已保存 {summary.name} · {chunks.name}", flush=True)
+                logger.info("ACT 原始输出已保存 %s · %s", summary.name, chunks.name)
             except Exception as exc:
-                print(f"ACT 逐拍导出失败，原始数据库已保留。{exc}", file=sys.stderr)
-        print("已退出控制，正在合成双相机视频。", flush=True)
+                logger.error("ACT 逐拍导出失败，原始数据库已保留。%s", exc)
+        logger.info("已退出控制，正在合成双相机视频。")
         path = export_video(directory, panel.pickup.frames, FPS)
-        print(f"双相机视频已保存 {path}", flush=True)
+        logger.info("双相机视频已保存 %s", path)
     except Exception as exc:
-        print(f"视频导出失败，原始策略记录已保留，可稍后重新导出。{exc}", file=sys.stderr)
+        logger.error("视频导出失败，原始策略记录已保留，可稍后重新导出。%s", exc)
 
 
 def main(argv=None, *, station=None) -> None:
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    cli.add_argument("--policy", required=True, choices=("act","act-relative","roll-jepa","dp","act-baselines"))
+    cli.add_argument("--policy", required=True, choices=("act", "act-relative", *ROLL_POLICIES, "dp", "act-baselines"),
+                     help="roll-jepa、roll-jepa-e2 和 roll-jepa-e3-c 分别加载 E0、E2 和 E3-C 的 50 条放盒权重")
     cli.add_argument("--seed", type=int, help="四基线批测的随机种子，默认自动生成")
     cli.add_argument("--baseline-windows", action="store_true", help="四基线绝对策略每 50 拍、相对策略每 30 拍重规划")
     cli.add_argument("--goal-centers", nargs=6, type=int, help="按顺序复用三个目标中心 x1 y1 x2 y2 x3 y3")
@@ -661,8 +691,8 @@ def main(argv=None, *, station=None) -> None:
     cli.add_argument("--no-auto-finish", action="store_true", help="关闭 V9-A 或 Roll-JEPA 推盒撤手后的自动结束")
     cli.add_argument("--execute", action="store_true", help="打开真机验证窗口")
     args = cli.parse_args(argv)
-    logger = configure_logging("tube_box_transfer")
-    if args.policy == "roll-jepa" and args.run:
+    configure_logging("tube_box_transfer", color=sys.stdout.isatty())
+    if args.policy in ROLL_POLICIES and args.run:
         cli.error("Roll-JEPA 仅使用已核验的 50 条放盒权重，不能指定 --run")
     if station is not None:
         if not args.execute or not args.continuous_y_v8c:
@@ -727,12 +757,16 @@ def main(argv=None, *, station=None) -> None:
         panel.set_block("正在读取机械臂反馈")
         args.table_z = vision["push_geometry"]["table_z_mm"] / 1000
     if args.hybrid_act:
-        print("双 ACT · 联合监督搬运，实测张开后 8 拍切至原版，推盒 50 拍位置平均，撤手 Y 缩至 8 拍", flush=True)
+        logger.info("双 ACT · 联合监督搬运，实测张开后 8 拍切至原版，推盒 50 拍位置平均，撤手 Y 缩至 8 拍")
     if args.incremental_y:
-        print("Y 轴分阶段集成 · 搬运放置使用位置平均，推送使用 8 拍增量平均，确认撤手后恢复位置平均", flush=True)
+        logger.info("Y 轴分阶段集成 · 搬运放置使用位置平均，推送使用 8 拍增量平均，确认撤手后恢复位置平均")
     task = load_task("place_on_table")
-    if station is not None:
-        task["can_port"] = station.channel
+    if args.execute:
+        # The teleop profile's can_port is not a live device identity. Freeze one
+        # snapshot per invocation, including all trials of a baseline batch.
+        box_cycle.bind_box_station(task, cameras=False)
+        if station is not None:
+            verify_placement_binding(task, station)
     if args.wrist_serial:
         import pyrealsense2 as rs
         devices = {d.get_info(rs.camera_info.serial_number): d.get_info(rs.camera_info.name)
@@ -742,7 +776,7 @@ def main(argv=None, *, station=None) -> None:
             raise ValueError("找不到指定的腕部 D435 或 D435i")
         task["selected_cameras"]["wrist_d435_1"] = dict(
             task["selected_cameras"]["wrist_d435_1"], serial=args.wrist_serial, model=model[0].lower())
-        print(f"本次腕部相机 {model[0]} · {args.wrist_serial}", flush=True)
+        logger.info("本次腕部相机 %s · %s", model[0], args.wrist_serial)
     if set(task["selected_cameras"]) != set(CAMERAS) or task["rgb_profile"] != "640x480x30":
         raise ValueError("相机配置与训练不一致")
     if station is not None:
@@ -751,7 +785,7 @@ def main(argv=None, *, station=None) -> None:
                 raise ValueError(f"录制与 V8-C 的相机序列号不一致 {name}")
     plan = plan_pick(PROJECT/task["trajectory"], side=args.side)
     checked = check_fixture_lines(plan)
-    if args.policy in ("act-relative", "act-baselines", "roll-jepa"):
+    if args.policy in ("act-relative", "act-baselines", *ROLL_POLICIES):
         # Check both TCP offsets and legal continuous IK at the planned P5 before hardware.
         q = np.asarray(checked[-1].joints_rad[-1])
         target, = decode_chunk(np.zeros((1, 7)), q)
@@ -766,8 +800,8 @@ def main(argv=None, *, station=None) -> None:
         checkpoint = MULTISTAGE_V2_RUN if args.stage_version == 2 else MULTISTAGE_RUN
     elif manual:
         checkpoint = MANUAL_ACT[manual][2]
-    elif args.policy == "roll-jepa":
-        checkpoint = roll_jepa.checkpoint(PROJECT, "place")
+    elif args.policy in ROLL_POLICIES:
+        checkpoint = roll_jepa.checkpoint(PROJECT, "place", ROLL_POLICIES[args.policy])
     elif args.policy == "act-relative":
         run = (args.run or (JOINT_RUN if args.hybrid_act else RELATIVE_RUN)).resolve()
         checkpoint = args.checkpoint.resolve() if args.checkpoint else run / "act/best.pt"
@@ -782,27 +816,28 @@ def main(argv=None, *, station=None) -> None:
         link, horizon = stack.enter_context(policy_process(PROJECT, kind, checkpoint, base_checkpoint=base))
         if args.stage_version and (horizon != 50 or link.requires_goal_uv or link.goal_site is not None):
             raise ValueError("多阶段模型的动作块或输入规格不匹配")
-        if args.policy == "roll-jepa":
-            logger.info("Roll-JEPA 放盒 · 50 条全量模型 · %d 拍相对 TCP · 每拍重规划 · 撤手自动结束 %s",
-                        horizon, "启用" if auto_finish_enabled(args, link, horizon) else "关闭")
+        if args.policy in ROLL_POLICIES:
+            logger.info("Roll-JEPA %s 放盒 · 50 条全量模型 · %d 拍相对 TCP · 每拍重规划 · 撤手自动结束 %s",
+                        ROLL_POLICIES[args.policy].upper(), horizon,
+                        "启用" if auto_finish_enabled(args, link, horizon) else "关闭")
         elif manual:
             if horizon != PostPushFinish.horizon or link.requires_goal_uv != args.continuous_y_v8c or link.goal_site is not None:
                 raise ValueError(f"{MANUAL_ACT[manual][0]} 输入或动作块不匹配")
-            print(f"{MANUAL_ACT[manual][0]} · 左图点击目标中心，核对绿框后点击右下角启动。撤手后检查路径并回零。", flush=True)
+            logger.info("%s · 左图点击目标中心，核对绿框后点击右下角启动。撤手后检查路径并回零。", MANUAL_ACT[manual][0])
         elif args.ensemble_steps:
             if not auto_finish_enabled(args, link, horizon) or link.requires_goal_uv or link.goal_site is not None:
                 raise ValueError("时间集成实验需要 50 步原版相对 TCP ACT")
-            print(f"相对 TCP · 预测 50 步 · 每拍重规划 · 集成 {args.ensemble_steps} 拍 · 目标框 {panel.box}", flush=True)
+            logger.info("相对 TCP · 预测 50 步 · 每拍重规划 · 集成 %d 拍 · 目标框 %s", args.ensemble_steps, panel.box)
         elif args.smooth_p5:
             if not auto_finish_enabled(args, link, horizon):
                 raise ValueError("P5 平滑对照需要 50 步绝对关节角 ACT")
-            print(f"P5 平滑对照 · {P5_BLEND_STEPS} 拍 · {panel.box} · 推盒撤手后检查路径并回零", flush=True)
+            logger.info("P5 平滑对照 · %d 拍 · %s · 推盒撤手后检查路径并回零", P5_BLEND_STEPS, panel.box)
         elif auto_finish_enabled(args, link, horizon):
-            print("V9-A 已启用推盒撤手后的自动结束，仍保留人工停止和执行时限。", flush=True)
+            logger.info("V9-A 已启用推盒撤手后的自动结束，仍保留人工停止和执行时限。")
         if args.execute:
             operate(args, task, plan, link, horizon, checkpoint, panel)
         else:
-            print(f"离线预检通过：{args.side} 盒位 P0–P5、{checkpoint}、双相机输入与 CUDA 推理。")
+            logger.info("放盒离线预检通过 · %s 盒位 P0–P5 · %s · 双相机输入与 CUDA 推理。", args.side, checkpoint)
 
 
 if __name__ == "__main__":
@@ -810,4 +845,5 @@ if __name__ == "__main__":
     try:
         main()
     except (RuntimeError, ValueError, OSError, KeyError, EOFError, cv2.error) as exc:
-        sys.exit(str(exc) or "策略进程已断开，请检查上方错误")
+        logger.error("放盒验证失败 · %s · %s", type(exc).__name__, str(exc) or "策略进程已断开，请检查上方错误")
+        raise SystemExit(1) from None

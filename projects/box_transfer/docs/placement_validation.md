@@ -4,17 +4,22 @@
 
 ## Roll-JEPA 白桌放盒
 
-`./box-arm validate --policy roll-jepa` 只做离线预检。使用固定的 [50 条放盒模型](../output/roll_jepa/20261227_white_table/place/full50_42/policy.pt)，校验任务、权重哈希、输入规格、P0–P5 路径、P5 正逆解及 CUDA。省略 `--wrist-serial` 才不会枚举现场相机。另可用 `./box-arm replay-roll-jepa --task place --trial 27` 逐拍回放原始示范的图像、反馈、时间集成和逆解，核对撤手结束条件。
-
-下列真机命令按最近验证记录中的 D435i 举例。启动前须现场核对腕部相机序列号、B 臂 CAN 绑定和净空。原放盒训练腕部是 D435，当前工位若换为 D435i，视角和成像差异可能影响输出。
+`--policy roll-jepa-e3-c` 选择[按运动转折调节历史梯度的 E3-C](../experiments/roll_jepa/e3_history_20261228/models/E3-C/place/full50_42/policy.pt)，`--policy roll-jepa-e2` 选择[阶段事件加权 E2](../experiments/roll_jepa/e2_events_20261228/models/place/full50_42/policy.pt)，`--policy roll-jepa` 选择[原版 E0](../output/roll_jepa/20261227_white_table/place/full50_42/policy.pt)。三个版本均使用放盒 50 条全量权重。预检校验任务、权重哈希、输入规格、P0–P5 路径、P5 正逆解及 CUDA。离线时省略 `--wrist-serial`，避免枚举现场相机。回放按示范图像和实测反馈核对时间集成、逆解与撤手结束条件。示范 27 已参与全量训练。
 
 ```bash
-./box-arm validate --policy roll-jepa --side right --wrist-serial 140122074456 --execute
+./box-arm validate --policy roll-jepa-e3-c
+./box-arm replay-roll-jepa --version e3-c --task place --trial 27
+```
+
+下列真机命令按最近验证记录中的 D435i 举例。启动前请[核对搬运臂的 USB-CAN 和现场接线](../README.md#验证前核对搬运臂)，检查腕部相机序列号和路径净空。`--wrist-serial` 只选择腕部相机。单次验证、批测和工位录制都按 `box_transfer` 的 USB-CAN 序列号绑定 B 臂，批次内不自动换接口。原放盒训练腕部是 D435，当前工位若换为 D435i，视角和成像差异可能影响输出。
+
+```bash
+./box-arm validate --policy roll-jepa-e3-c --side right --wrist-serial 140122074456 --execute
 ```
 
 1. 左键点左侧 D455 白桌目标中心，检查绿框。确认 B 臂空爪停稳、右侧盒子就位、人员已离开运动范围且实体急停可用后，聚焦窗口按空格。固定轨迹抓盒到 P5，停稳和持盒检查通过后自动转入策略，无第二次确认。
 2. 每拍用当前双图、固定框中心和最近最多 17 拍实测反馈，预测 16 步相对 TCP。按各自查询锚点解码，再按原时间权重集成最近 16 拍。推理端先将开度限制在 0–90 mm。记录中的动作块是限幅后的 16×7。控制频率为 30 Hz，历史断拍或目标变化时停止。保留 IK、关节限位、速率、跟随偏差、观测时效及超时检查。
-3. 默认沿用松爪、收爪、推送、撤手和连续静止的判据，预测静止检查读本模型全部 16 步。正常结束请求原位保持，不自动回零。策略时限默认 60 秒。Esc 或 Q 请求中止，策略阶段也可按 S 提前结束。核实保持反馈及实际落点。
+3. 默认沿用松爪、收爪、推送、撤手和连续静止的判据，预测静止检查读本模型全部 16 步。正常结束请求原位保持，不自动回零。策略时限默认 60 秒。按 Esc 或小写 `q` 请求中止，策略阶段也可按小写 `s` 提前结束。核实保持反馈及实际落点。
 
 切回同坐标表示的 ACT 时用 `--policy act-relative`，绝对关节角 ACT 用 `--policy act`。请先结束上一轮并确认现场状态，再启动另一个进程。各策略保持原有的结束方式。记录位于 `output/place_on_table/`。取盒另见[取盒验证](pick_validation.md)。
 
@@ -125,7 +130,7 @@
 ./box-arm validate --policy act-relative --side right --goal-box 121 178 219 271 --execute
 ```
 
-省略 `--execute` 可离线预检所选盒位的 P0–P5 轨迹，加载实际权重并用双路输入完成 CUDA 推理预热。默认使用右盒座。左盒座加 `--side left`。程序从 `config/teleop/place_on_table.json` 读取已激活的 CAN 接口和示教记录，从采集用相机配置读取 D455、腕部 D435 的实物序列号。
+省略 `--execute` 可预检所选盒位的 P0–P5 轨迹，加载实际权重并用双路输入完成 CUDA 推理预热。默认使用右盒座。左盒座加 `--side left`。程序从 `config/teleop/place_on_table.json` 读取示教记录，从采集用相机配置读取 D455、腕部 D435 的实物序列号。真机验证忽略该配置的 `can_port`，仅使用已通过身份核验的搬运臂接口。
 
 ## 操作
 

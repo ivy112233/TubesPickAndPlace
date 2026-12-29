@@ -1,6 +1,7 @@
 """Export side-by-side ACT observations after control has stopped. No hardware imports."""
 import argparse
 from contextlib import closing
+import logging
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -8,6 +9,8 @@ from tempfile import TemporaryDirectory
 
 import cv2
 import numpy as np
+
+logger = logging.getLogger("tube_box_transfer.export_placement_video")
 
 
 class PickupPreview:
@@ -27,7 +30,7 @@ class PickupPreview:
             if ok:
                 self.frames.append((stamp, encoded))
         except cv2.error as exc:
-            print(f"跳过取盒预览帧 {exc}", flush=True)
+            logger.warning("跳过取盒预览帧。%s", exc)
 
 
 def decode(blob, width):

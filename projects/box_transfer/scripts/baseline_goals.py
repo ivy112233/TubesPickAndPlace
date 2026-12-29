@@ -1,4 +1,5 @@
 """Select three common ACT test goals from the live D455, independently of demonstrations."""
+import logging
 import math
 import random
 
@@ -9,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 from tube_box_transfer.hardware.expert_recording import color_stream
 from tube_box_transfer.policy.live import FRAME_SHAPE
 
+logger = logging.getLogger("tube_box_transfer.baseline_goals")
 WINDOW = "D455 | 3 shared goals"
 COLORS = [(70, 255, 70), (255, 210, 30), (30, 180, 255)]
 
@@ -58,7 +60,7 @@ def select_goals(task, roi, make_box, seed, *, preview):
         mode, message = "手选", ""
 
     serial = task["selected_cameras"]["global_d455"]["serial"]
-    print("D455 选框 · R 重抽，或左键依次选 3 个中心，右键撤销。Enter 仅锁定目标。", flush=True)
+    logger.info("D455 选框 · R 重抽，或左键依次选 3 个中心，右键撤销。Enter 仅锁定目标。")
     with color_stream(serial, task["rgb_profile"]) as pipe:
         cv2.namedWindow(WINDOW, cv2.WINDOW_AUTOSIZE)
         try:

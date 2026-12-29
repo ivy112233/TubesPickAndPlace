@@ -13,7 +13,7 @@ from pathlib import Path
 import shutil
 import signal
 import sys
-from threading import Event, Timer
+from threading import Event, Lock, Timer
 import time
 
 import cv2
@@ -21,12 +21,14 @@ import numpy as np
 
 import box_cycle
 from collect_episode import PROJECT, load_task
+from common.diagnostics import TaskError, configure_logging
 from common.diagnostics.run_record import event, model_info, record_run, run_path
 from expert_table import TABLE_RETREAT_M, check_joint_sweep, save
 from expert_table_pick import check_start
 from export_placement_video import export_video
 from plan_table_placement import PUSH_UPRIGHT
 from validate_placement import Cameras
+from tube_box_transfer.diagnostics import get_logger, log_validation_result
 from tube_box_transfer.hardware.expert_recording import color_stream
 from tube_box_transfer.hardware.expert_stop import ExpertStop, ExpertStopped
 from tube_box_transfer.hardware.piper_can import STILL_ANGLE_RAD, STILL_WINDOW_S, piper_session
@@ -39,15 +41,17 @@ from tube_box_transfer.policy.live import (CAMERAS, FPS, PICK_HORIZON, _act_step
 from tube_box_transfer.policy.pick import PickGuard, PickTarget, table_boxes
 from tube_box_transfer.skills.fixture_pick import (FixturePickup, offline_joint_limits,
                                                    plan_pick, solve_waypoint)
-from common.diagnostics import TaskError
 
+logger = get_logger("tube_box_transfer.validate_pick")
 RUN = PROJECT/"output/pick_policies/20261224_pick50"
 DATA = PROJECT/"datasets/pick_from_table"
 WINDOW = "Piper B | D455 + D435i | PICK"
 CAMERA_RECOVERY_S = 10.  # Only while stationary at the pickup start.
+ROLL_POLICIES = roll_jepa.POLICY_VERSIONS
 CHECKPOINTS = {"act": RUN/"act/best.pt", "v8c": RUN/"v8c/final.pt",
                "v8c-xyz": RUN/"v8c_xyz/final.pt",
-               "roll-jepa": roll_jepa.checkpoint(PROJECT, "pick")}
+               **{name: roll_jepa.checkpoint(PROJECT, "pick", version)
+                  for name, version in ROLL_POLICIES.items()}}
 
 
 def read(path):
@@ -55,13 +59,13 @@ def read(path):
 
 
 def pick_horizon(policy):
-    return roll_jepa.HORIZON if policy == "roll-jepa" else PICK_HORIZON
+    return roll_jepa.HORIZON if policy in ROLL_POLICIES else PICK_HORIZON
 
 
 def verify_files(policy):
-    if policy == "roll-jepa":
-        summary = {"audit_sha256": "b3700fb4036054391f70a7d32d06d6c6a79dbedf60295f943a82cd42a5d9ae35",
-                   "roll-jepa_sha256": roll_jepa.CHECKSUMS["pick"]}
+    if policy in ROLL_POLICIES:
+        roll_jepa.verify_checkpoint(CHECKPOINTS[policy], "pick", ROLL_POLICIES[policy])
+        summary = {"audit_sha256": "b3700fb4036054391f70a7d32d06d6c6a79dbedf60295f943a82cd42a5d9ae35"}
     else:
         summary = read(RUN/"evaluation/summary.json")
     if policy == "v8c-xyz":
@@ -70,7 +74,10 @@ def verify_files(policy):
                 or xyz["v8c_sha256"] != summary["v8c_sha256"]):
             raise ValueError("XYZ 纠偏验证记录与原版 V8-C 不匹配")
         summary = xyz
-    for key, path in (("audit", RUN/"audit.json"), (policy, CHECKPOINTS[policy])):
+    files = {"audit": RUN/"audit.json"}
+    if policy not in ROLL_POLICIES:
+        files[policy] = CHECKPOINTS[policy]
+    for key, path in files.items():
         if hashlib.sha256(path.read_bytes()).hexdigest() != summary[key+"_sha256"]:
             raise ValueError(f"文件与已验证结果不一致 {path}")
     rows = read(RUN/"audit.json")["episodes"]
@@ -105,8 +112,8 @@ class Setup:
         self.screen(self.q)
         self.guard = PickGuard(self.p5, limits)
         self.guard.check_joints(self.q, "取盒起点")
-        print(f"取盒起点 TCP {np.round(np.array(self.pose.xyz_m)*1000,3)} mm · 空爪 {self.width:g} mm",
-              flush=True)
+        logger.info("取盒起点 TCP XYZ(mm)=%s · 空爪 %g mm",
+                    np.round(np.array(self.pose.xyz_m)*1000, 3), self.width)
 
     def screen(self, start):
         if np.shape(start) != (6,) or not np.isfinite(start).all():
@@ -165,11 +172,11 @@ def check_start_feedback(setup):
             or time.time()-min(rows[-1][20:])*1e-9 > STILL_WINDOW_S):
         raise ValueError("未确认 B 臂连续停稳")
     width, force = rows[-1][14]*1000, rows[-1][15]
-    print(f"只读 {link['channel']} · 六轴角度 {np.rad2deg(q[-1]).round(2)}° · "
-          f"开度 {width:.1f} mm · 力反馈 {force:.2f}", flush=True)
+    logger.info("只读 %s · 六轴角度 %s° · 开度 %.1f mm · 力反馈 %.2f",
+                link["channel"], np.rad2deg(q[-1]).round(2), width, force)
     check_empty_jaw(width, force)
     setup.screen(q[-1])
-    print("当前姿态 → 取盒起点 MoveJ 桌面净空预检通过 · 未接管控制，未发送指令", flush=True)
+    logger.info("当前姿态 → 取盒起点 MoveJ 桌面净空预检通过 · 未接管控制，未发送指令")
 
 
 def approach(arm, setup, report):
@@ -199,7 +206,7 @@ def approach(arm, setup, report):
     arm.poll()
     if not jaw_ready():
         raise ValueError("MoveJ 前未确认夹爪开度")
-    print("从当前位置直接 MoveJ 至取盒起点，请保持净空。", flush=True)
+    logger.info("从当前位置直接 MoveJ 至取盒起点，请保持净空。")
     pick.move(setup.pose, jaw_ready, joints_rad=setup.q)
     setup.check_ready(arm)
 
@@ -237,8 +244,8 @@ def preflight(setup, link):
             raise ValueError("取盒示范 27 未能稳定识别目标")
         state = np.r_[setup.q, setup.width/1000].astype(np.float32)
         checks = [infer_once(setup, link, frames, match[1], state) for _ in range(5)]
-        print(f"示范录像 27 · {match} · 首拍 TCP mm {checks[-1]['first_xyz_mm']} · "
-              f"推理和逆解耗时 ms {[c['latency_ms'] for c in checks]}", flush=True)
+        logger.info("示范录像 27 · %s · 首拍 TCP XYZ(mm)=%s · 推理和逆解耗时(ms)=%s",
+                    match, checks[-1]["first_xyz_mm"], [c["latency_ms"] for c in checks])
         if max(c["latency_ms"] for c in checks[1:]) >= 1000/FPS:
             raise TimeoutError("模型推理和逆解未满足 30 Hz 周期")
     finally:
@@ -270,13 +277,17 @@ def camera_session(setup):
         cams.on_frame = None
         cams.pair(for_policy=True)
         cams.observation(1, include_frame_stamps=True)
-        print(f"双相机预检通过 · {cameras} · 640×480 BGR8 · 收到 {counts}", flush=True)
+        logger.info("双相机预检通过 · %s · 640×480 BGR8 · 收到 %s", cameras, counts)
         yield cams
 
 
 class Panel:
-    def __init__(self, policy):
+    def __init__(self, policy, target_selection=None):
         self.policy = policy
+        manual = ROLL_POLICIES.get(policy) in ("e2", "e3-c")
+        self.target_selection = target_selection or ("click" if manual else "auto")
+        self.lock = Lock()
+        self.click = self.clicked_box = self.bound = self.shown_box = None
         self.status = "INITIALIZING | KEEP CLEAR"
         self.box = None
         self.preview = None
@@ -286,8 +297,79 @@ class Panel:
         self.missing_since = None
         self.ui_error = ""
 
-    def clear_preview(self):
+    def _reset(self):
         self.preview = self.confirmed = self.displayed = self.box = None
+        self.click = self.clicked_box = self.bound = self.shown_box = None
+
+    def clear_preview(self):
+        with self.lock:
+            self._reset()
+
+    def mouse(self, event, x, y, flags, target):
+        if event not in (cv2.EVENT_LBUTTONDOWN, cv2.EVENT_RBUTTONDOWN):
+            return
+        with self.lock:
+            if (self.target_selection != "click" or not self.waiting or self.missing_since is not None
+                    or not (0 <= x < 640 and 0 <= y < 480)):
+                return
+            shown = self.shown_box
+            self._reset()
+            if event == cv2.EVENT_RBUTTONDOWN:
+                self.status = "CLICK BOX OR BLUE AREA"
+                return
+            if shown is not None:
+                left, top, right, bottom = shown[1]
+                if left <= x < right and top <= y < bottom:
+                    self.clicked_box = shown
+            if self.clicked_box is None and cv2.pointPolygonTest(target.hull, (x, y), False) < 0:
+                self.status = "CLICK BOX OR BLUE AREA"
+                return
+            self.click = (x, y)
+            self.status = "CHECKING SELECTION"
+            logger.info("D455 已选像素 %s，等待实测框和 Enter 确认", self.click)
+
+    def eligible(self, target, match):
+        """Only a stable detection can supply the prompt, even for an empty-table click."""
+        with self.lock:
+            if self.bound is not None and self.bound is not match:
+                self._reset()
+            if self.clicked_box is not None and not target.same_box(self.clicked_box, match or target.candidate):
+                self._reset()
+            if match is None:
+                self.status = target.reason
+                return False
+            if self.target_selection == "click" and self.bound is None:
+                if self.click is None:
+                    self.status = "LEFT CLICK BOX | RIGHT CLICK TO RESET"
+                    return False
+                center = np.reshape(match[1], (2, 2)).mean(0)
+                if self.clicked_box is None and np.max(np.abs(center - self.click)) > 2 * target.jitter:
+                    self.status = "ALIGN BOX TO CROSS OR CLICK BOX"
+                    return False
+            self.bound = match
+            return True
+
+    def publish(self, match, prediction):
+        # A click during inference must not reinstate the cancelled selection.
+        with self.lock:
+            if self.bound is not match:
+                return False
+            color, box = match
+            if self.preview is not match:
+                self.confirmed = None
+                logger.info("已锁定 %s %s，预推理首拍 %s。等待现场按 Enter。", color, box, prediction)
+            self.box = box
+            self.status = f"{color.upper()} LOCKED | INFERENCE {prediction['latency_ms']:.1f} ms | CLEAR AREA + ENTER TO MOVE"
+            self.preview = match
+            return self.confirmed is match
+
+    def claim(self, match):
+        with self.lock:
+            if match is None or self.confirmed is not match or self.preview is not match or self.bound is not match:
+                return False
+            self.waiting = False
+            self.preview = self.confirmed = self.displayed = None
+            return True
 
     def fresh_pair(self, cams):
         """Retry only image timeouts while parked. Never relax inference freshness."""
@@ -298,7 +380,7 @@ class Panel:
             if self.missing_since is None:
                 self.missing_since = now
             if self.confirmed is not None:
-                print("画面延迟，已取消本次确认。恢复后请核对绿框并重新按 Enter。", flush=True)
+                logger.warning("画面延迟，已取消本次确认。恢复后请核对绿框并重新按 Enter。")
             self.clear_preview()
             elapsed = now-self.missing_since
             self.status = f"WAITING FOR FRESH CAMERA FRAMES | {elapsed:.1f} / {CAMERA_RECOVERY_S:g} s"
@@ -309,34 +391,49 @@ class Panel:
         return frames
 
     def show(self, cams, setup):
+        fresh = True
         try:
             left, right = cams.pair()
         except TimeoutError:
             if not self.waiting:
                 raise
+            fresh = False
+            self.clear_preview()
             left = right = np.zeros((480,640,3), np.uint8)
-        preview = self.preview
-        box = preview[1] if preview is not None else self.box
+        with self.lock:
+            preview, box, click = (self.preview, self.box, self.click) if fresh else (None, None, None)
+            waiting = fresh and self.waiting and self.missing_since is None
+            candidate = setup.target.candidate if waiting else None
+            status = self.status if fresh else "WAITING FOR FRESH CAMERA FRAMES"
+        if preview is not None:
+            box = preview[1]
         image = draw_goal(left, box) if box is not None else left.copy()
-        if self.waiting and box is None and self.missing_since is None:
+        if waiting and box is None:
             cv2.polylines(image, [np.rint(setup.target.hull).astype(np.int32)], True, (255,165,40), 2)
-            candidate = setup.target.candidate
             if candidate:
                 x,y,r,b = candidate[1]
                 cv2.rectangle(image,(x,y),(r-1,b-1),(0,180,255),2)
+            if click is not None:
+                cv2.drawMarker(image, click, (255, 0, 255), cv2.MARKER_CROSS, 23, 2)
+            if self.target_selection == "click":
+                cv2.putText(image, "CLICK BOX OR BLUE AREA | RIGHT CLICK: RESET", (8,465),
+                            cv2.FONT_HERSHEY_SIMPLEX,.53,(255,255,255),2,cv2.LINE_AA)
         pair = np.hstack((image, right))
         bar = np.full((52, pair.shape[1], 3), (36,31,25), np.uint8)
-        cv2.putText(bar, self.policy.upper()+"  |  "+self.status, (16,33),
+        cv2.putText(bar, self.policy.upper()+"  |  "+status, (16,33),
                     cv2.FONT_HERSHEY_SIMPLEX,.65,(242,242,242),1,cv2.LINE_AA)
         cv2.putText(bar, "ESC / SPACE: STOP", (1020,33), cv2.FONT_HERSHEY_SIMPLEX,
                     .63,(75,150,255),2,cv2.LINE_AA)
         cv2.imshow(WINDOW, np.vstack((pair,bar)))
-        self.displayed = preview
+        with self.lock:
+            self.displayed = preview if self.preview is preview else None
+            self.shown_box = preview or candidate
 
     def authorize(self):
         # The worker may have switched locks since the last UI frame.
-        if self.displayed is not None and self.displayed is self.preview:
-            self.confirmed = self.displayed
+        with self.lock:
+            if self.displayed is not None and self.displayed is self.preview:
+                self.confirmed = self.displayed
 
 
 def wait_for_box(arm, setup, cams, link, panel, control):
@@ -344,9 +441,12 @@ def wait_for_box(arm, setup, cams, link, panel, control):
     # been there the entire time, so no empty frame is required.
     last = cams.latest.get(CAMERAS[0], (None, None))[0]
     panel.waiting = True
-    print("起点已停稳。D455 开始识别白桌上的盒子，已有盒子可直接锁框，没有则继续等待。", flush=True)
-    print(f"等待放盒和按 Enter 不限时。画面延迟时暂停预推理，等候双相机恢复最多 {CAMERA_RECOVERY_S:g} 秒。", flush=True)
-    print("手和人员撤出、核对绿框和路径净空后，在预览窗口按 Enter 执行一次。空格或 Esc 停止。", flush=True)
+    if panel.target_selection == "click":
+        logger.info("起点已停稳。左图点选稳定的盒子，或先点击蓝区指定盒心，右键撤销。仅实测绿框可放行。")
+    else:
+        logger.info("起点已停稳。D455 自动识别白桌上的单个盒子。")
+    logger.info("等待放盒和按 Enter 不限时。画面延迟时暂停预推理，等候双相机恢复最多 %g 秒。", CAMERA_RECOVERY_S)
+    logger.info("手和人员撤出、核对绿框和路径净空后，在预览窗口按 Enter 执行一次。空格、Esc 或 Q 停止。")
     while True:
         control.check()
         arm.poll()
@@ -358,20 +458,12 @@ def wait_for_box(arm, setup, cams, link, panel, control):
             continue
         last = stamp
         match = setup.target.update(stamp, left)
-        if match is None:
-            panel.clear_preview()
-            panel.status = setup.target.reason
+        if not panel.eligible(setup.target, match):
             continue
         color, box = match
         state = np.array([*arm.joints.msg, arm.gripper_width_mm()/1000], dtype=np.float32)
         prediction = infer_once(setup, link, frames, box, state)
-        if panel.preview is not match:
-            panel.confirmed = None
-            print(f"已锁定 {color} {box}，预推理首拍 {prediction}。等待现场按 Enter。", flush=True)
-        panel.box = box
-        panel.status = f"{color.upper()} LOCKED | INFERENCE {prediction['latency_ms']:.1f} ms | CLEAR AREA + ENTER TO MOVE"
-        panel.preview = match
-        if panel.confirmed is match:
+        if panel.publish(match, prediction):
             # Confirm the same lock against the newest frame before accepting motion.
             control.check()
             if panel.fresh_pair(cams) is None:
@@ -380,7 +472,6 @@ def wait_for_box(arm, setup, cams, link, panel, control):
             if setup.target.update(latest, image) is not match:
                 panel.clear_preview()
                 continue
-            panel.preview = panel.confirmed = None
             return color, box, prediction
 
 
@@ -388,24 +479,29 @@ def run_pick(setup, cams, link, panel, control, verify, directory):
     task = setup.task
     horizon = pick_horizon(panel.policy)
     report = dict(policy=panel.policy, checkpoint=str(CHECKPOINTS[panel.policy]),
-                  can_transport=task["can_transport"], cameras=task["selected_cameras"],
+                  can_port=task["can_port"], can_transport=task["can_transport"], cameras=task["selected_cameras"],
                   task="pick_from_table", fps=FPS, prompt="fixed_initial_d455_box",
+                  target_selection=panel.target_selection,
                   action_representation="relative_tcp", action_horizon=horizon,
                   ensemble_window_steps=link.pick_ensemble_steps,
                   match_phase_and_corrections=link.pick_phase_filter,
                   joint_limits_rad=setup.guard.bounds.tolist(),
+                  p5_position_radius_mm=PickGuard.P5_RADIUS_M * 1000,
                   outcome="interrupted", events=setup.guard.events)
-    if panel.policy == "roll-jepa":
+    if panel.policy in ROLL_POLICIES:
+        report["model_version"] = ROLL_POLICIES[panel.policy].upper()
         report["feedback_history_steps"] = roll_jepa.HISTORY
     trace = None
     try:
         # Drain the trace only after the stop/hold and CAN session have unwound.
-        with ExitStack() as recording, piper_session(task["can_port"]) as arm, control.attached(arm):
+        verify(task)
+        session = piper_session(task["can_port"], verify_binding=partial(verify, task))
+        with ExitStack() as recording, session as arm, control.attached(arm):
             verify(task)
             control.check()
             arm.before_command = cams.pair
             panel.status = "DIRECT MOVEJ TO START | KEEP CLEAR"
-            print("准备从当前位置直接 MoveJ 至取盒起点，请远离运动区域。", flush=True)
+            logger.info("准备从当前位置直接 MoveJ 至取盒起点，请远离运动区域。")
             event(directory, "stage", name="approach")
             approach(arm, setup, report)
             report["start_rad"] = list(arm.joints.msg)
@@ -425,27 +521,29 @@ def run_pick(setup, cams, link, panel, control, verify, directory):
                 setup.check_ready(arm)
                 control.check()
                 if panel.fresh_pair(cams) is None:
-                    print("放行前画面延迟，等待恢复并重新确认。", flush=True)
+                    logger.warning("放行前画面延迟，等待恢复并重新确认。")
                     continue
                 stamp, image = cams.latest[CAMERAS[0]]
-                if setup.target.update(stamp, image) == (color,box):
+                if panel.claim(setup.target.update(stamp, image)):
                     break
                 panel.clear_preview()
-                print("放行前目标发生变化，等待重新锁框并确认。", flush=True)
-            panel.waiting = False
-            report.update(color=color, goal_xyxy_px=box, preview=preview)
-            event(directory, "stage", name="policy", color=color, goal_xyxy_px=box)
+                logger.warning("放行前目标发生变化，等待重新锁框并确认。")
+            report.update(color=color, goal_xyxy_px=box, operator_click_xy_px=panel.click, preview=preview)
+            event(directory, "stage", name="policy", policy=panel.policy, color=color, goal_xyxy_px=box,
+                  target_selection=panel.target_selection, operator_click_xy_px=panel.click)
             if not cv2.imwrite(str(directory/"goal_d455.png"), draw_goal(image,box)):
                 raise OSError("保存目标框失败")
             panel.status = "EXECUTING | FIXED START BOX | KEEP CLEAR"
-            print("开始单次取盒，使用固定起始框。按空格或 Esc 停止并请求保持。", flush=True)
+            logger.info("开始单次取盒 · %s · D455 固定起始框 %s · 按空格、Esc 或 Q 停止并请求保持。",
+                        panel.policy, box)
             rollout(arm, partial(cams.observation,include_frame_stamps=True), box, link,
-                    "roll-jepa" if panel.policy == "roll-jepa" else "act-relative",
+                    "roll-jepa" if panel.policy in ROLL_POLICIES else "act-relative",
                     horizon, 90, 115, log, trace, pick_guard=setup.guard)
             if not setup.guard.done:
                 raise TimeoutError("取盒 115 秒内未到达 P5")
             report["outcome"] = "p5_reached"
             control.request()
+            report["p5_at_trigger"] = setup.guard.p5_at_trigger
     except ExpertStopped:
         if panel.ui_error:
             report["error"] = panel.ui_error
@@ -461,10 +559,15 @@ def run_pick(setup, cams, link, panel, control, verify, directory):
         if report["outcome"] == "p5_reached" and not (control.report or {}).get("confirmed"):
             report["outcome"] = "hold_unconfirmed"
         save(directory/"result.json",report)
-        print(f"验证结束 · {report['outcome']} · {directory} · 未自动松爪或回零", flush=True)
+        if trigger := report.get("p5_at_trigger"):
+            logger.info("P5 到位触发 · 第 %d 拍 · XYZ 距离 %.3f mm · 半径 %g mm · 姿态误差 %.3f°（仅记录）",
+                        report["events"]["p5"], trigger["position_error_mm"], report["p5_position_radius_mm"],
+                        trigger["orientation_error_deg"])
+        log_validation_result(logger, "取盒", report, directory)
 
 
-def execute(setup, link, policy):
+def execute(setup, link, policy, target_selection=None):
+    panel = Panel(policy, target_selection)
     verify = box_cycle.bind_box_station(setup.task)
     setup.verify_camera_ids(setup.task["selected_cameras"])
     root = PROJECT/"output/pick_from_table"
@@ -474,18 +577,25 @@ def execute(setup, link, policy):
     directory = run_path(root, policy)
     directory.mkdir()
     config = dict(policy=policy, task_config=setup.task, model=model_info(CHECKPOINTS[policy]),
+                  target_selection=panel.target_selection,
                   horizon=pick_horizon(policy), ensemble_steps=link.pick_ensemble_steps,
                   match_phase_and_corrections=link.pick_phase_filter)
+    if policy in ROLL_POLICIES:
+        config["model_version"] = ROLL_POLICIES[policy].upper()
     with record_run(directory, task="pick_from_table", config=config):
-        _execute(setup, link, policy, verify, directory)
+        logger.info("本次验证记录 %s · 取盒 · %s · 选框 %s · %s", directory, policy,
+                    panel.target_selection, setup.task["can_port"])
+        _execute(setup, link, panel, verify, directory)
 
 
-def _execute(setup, link, policy, verify, directory):
-    control, panel = ExpertStop(), Panel(policy)
-    print("启动单次验证。确认空爪和运动路径净空。到位后识别盒子，等待 Enter 确认。", flush=True)
+def _execute(setup, link, panel, verify, directory):
+    control = ExpertStop(check_transport=box_cycle.box_write_guard(setup.task))
+    logger.info("启动单次验证。确认空爪和运动路径净空。到位后识别盒子，等待 Enter 确认。")
     with camera_session(setup) as cams, ExitStack() as ui:
         cv2.namedWindow(WINDOW, cv2.WINDOW_AUTOSIZE)
         ui.callback(cv2.destroyAllWindows)
+        if panel.target_selection == "click":
+            cv2.setMouseCallback(WINDOW, panel.mouse, setup.target)
         pool = ui.enter_context(ThreadPoolExecutor(max_workers=1))
         job = None
         next_draw = time.monotonic()
@@ -497,7 +607,7 @@ def _execute(setup, link, policy, verify, directory):
                     panel.show(cams, setup)
                     next_draw = now+1/FPS
                 key = cv2.waitKey(2) & 255
-                if key in (27,32,ord("q")) or cv2.getWindowProperty(WINDOW,cv2.WND_PROP_AUTOSIZE) < 0:
+                if key in (27,32,ord("q"),ord("Q")) or cv2.getWindowProperty(WINDOW,cv2.WND_PROP_AUTOSIZE) < 0:
                     break
                 if key in (10,13):
                     panel.authorize()
@@ -512,12 +622,15 @@ def _execute(setup, link, policy, verify, directory):
                 job.result()
     if (control.report or {}).get("confirmed") and (directory/"act_trace.sqlite3").exists():
         if read(directory/"result.json").get("ticks_saved",0):
-            print(f"双相机回放 {export_video(directory)}", flush=True)
+            logger.info("双相机视频已保存 %s", export_video(directory))
 
 
 def main(argv=None):
+    configure_logging("tube_box_transfer", color=sys.stdout.isatty())
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     cli.add_argument("--policy", choices=tuple(CHECKPOINTS), default="v8c")
+    cli.add_argument("--target-selection", choices=("click", "auto"),
+                     help="现场取盒目标选择方式。E2、E3-C 默认点击，其他策略默认自动识别")
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--check-start", action="store_true", help="只读 B 臂反馈，预检起步路径，不发送指令")
     mode.add_argument("--check-cameras", action="store_true", help="预检双相机、模型和逆解，不连接 CAN")
@@ -529,23 +642,26 @@ def main(argv=None):
         check_start_feedback(setup)
         return
     checkpoint = CHECKPOINTS[args.policy]
+    if args.policy in ROLL_POLICIES:
+        logger.info("Roll-JEPA %s 取盒 · 50 条全量模型 · %s", ROLL_POLICIES[args.policy].upper(), checkpoint)
     with policy_process(PROJECT, "pick-"+args.policy, checkpoint) as (link, horizon):
         if (horizon != pick_horizon(args.policy) or link.requires_goal_uv != (args.policy != "act")
                 or link.goal_site is not None or link.pick_phase_filter != (args.policy == "v8c-xyz")):
             raise ValueError("取盒策略输入规格不匹配")
         link.action_horizon = horizon
         match = " · 仅同阶段且逐轴纠偏标记一致" if link.pick_phase_filter else ""
-        print(f"取盒预测 {horizon} 步 · 时间集成最近 {link.pick_ensemble_steps} 步{match} · 每拍执行 1 步", flush=True)
+        logger.info("取盒预测 %d 步 · 时间集成最近 %d 步%s · 每拍执行 1 步",
+                    horizon, link.pick_ensemble_steps, match)
         if not args.execute:
             preflight(setup, link)
         if args.check_cameras:
             with camera_session(setup) as cams:
                 found = table_boxes(cams.pair()[0], setup.target.roi)
-                print(f"当前白桌候选 {found} · 未连接 CAN")
+                logger.info("当前白桌候选 %s · 未连接 CAN", found)
         elif args.execute:
-            execute(setup, link, args.policy)
+            execute(setup, link, args.policy, args.target_selection)
         else:
-            print("取盒离线预检通过，未连接相机和 CAN")
+            logger.info("取盒离线预检通过，未连接相机和 CAN")
 
 
 if __name__ == "__main__":
@@ -553,4 +669,5 @@ if __name__ == "__main__":
     try:
         main()
     except (ValueError, RuntimeError, OSError, KeyError, EOFError, cv2.error, TaskError) as exc:
-        sys.exit(str(exc) or "推理进程已断开")
+        logger.error("取盒验证失败 · %s · %s", type(exc).__name__, str(exc) or "推理进程已断开")
+        raise SystemExit(1) from None

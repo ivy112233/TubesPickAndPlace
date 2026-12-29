@@ -1,0 +1,4 @@
+interface:
+  display_name: "机器人离线验收"
+  short_description: "按本仓库改动选择离线回归，检查模型、控制、日志与跨项目依赖"
+  default_prompt: "用 $robot-verify 选择并运行与本次改动相关的离线检查，列出结果和未验证项。"
