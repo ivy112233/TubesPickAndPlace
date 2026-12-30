@@ -19,7 +19,7 @@ TubesPickAndPlace/
 │   ├── tube_sorting/          A 臂单管抓取、分拣与插放
 │   ├── box_transfer/          B 臂整盒搬运、示范采集与策略训练
 │   ├── teleop/                Quest 遥操作、ROS 2 驱动与多相机录像
-│   ├── piperx_teach/          PiPER-X 手动示教与双相机采集
+│   ├── piperx_capture/        B 臂拖动示教与三相机采集
 │   └── common/                多个子项目共用的 Python 模块
 ├── scripts/                   工作站启动、环境选择与跨项目录制入口
 ├── datasets/                  工作站级原始采集和跨项目交付数据
@@ -59,7 +59,7 @@ TubesPickAndPlace/
 - **单管分拣**。`ppo/` 统一存放 Grid02 直指版 GUI、策略适配、离线测试和运行说明。TAPIR 检查点位于 `models/causal_bootstapir_checkpoint.pt`。PPO 保持一套代码，使用 `ppo/weights/actor.pt` 和自动生成的校验文件更新同接口权重。新真机结果分到 `output/ppo/`、`output/visual_servo/`，离线结果分到 `experiments/ppo/`、`experiments/tests/`。保护 `ppo/calibration/`、`ppo/reference/`、`ppo/validation/` 和 `ppo/runs/`，删除数据前先查清模型之外的视觉配准和实机校验依赖。`visual_servo/` 存放视觉伺服界面与控制流程。`common/` 存放单管分拣共用的硬件、标定、感知、运动学和工位配置，与跨项目的 `projects/common/` 分开。直接通过 `tube_sorting.common` 和 `tube_sorting.visual_servo` 导入实际目录中的代码。两个启动入口为 `scripts/run_visual_servo.sh` 和 `scripts/run_ppo.sh`。`results/slot_approach/` 存放历史接近动作记录，`场景修改/` 存放基座 CAD 和标记图。
 - **整盒搬运**。`box-arm` 是统一命令入口。真机按任务写入 `output/place_on_table/`、`output/pick_from_table/`，另预留 `output/place_in_fixture/` 和 `output/full_cycle/`。新训练结果优先写入 `experiments/`。保留已由验证流程引用的历史权重路径。
 - **遥操作**。`src/` 下的 `oculus_reader/` 负责头显输入，`agx_arm_ros/` 负责驱动与机器人描述，`piper_policy_bridge/` 负责策略指令桥接。`img/` 放说明图片，`recordings/` 放录像。`build/`、`install/`、`log/` 分别存放构建产物、安装产物和日志。
-- **手动示教**。入口与 Python 模块沿用当前平铺布局。`sessions/` 保存各工位的示教记录，`validation/` 包含验证工具和结果，`vendor/` 与 `wheelhouse/` 存放本机离线依赖包，不随 Git 分发。
+- **手动示教**。入口与 Python 模块平铺。`tests/` 保存离线测试。`sessions/` 保存各批次原图、17 字段反馈和训练片段。`calibration*.json` 与 `.deps/` 是本机标定和依赖，不随 Git 分发。
 - **公共模块**。`geometry/` 管理坐标变换，`kinematics/` 管理运动学，`trajectory/` 管理轨迹规划，`diagnostics/` 管理错误和日志。工位专用参数留在所属子项目。
 
 ## 二、命名规范

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PiPER-X · P5 回座示教采集</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8eff0;color:#163547;font:16px/1.63 "Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:22px auto}article{background:white;padding:32px 46px;margin-bottom:20px;border-top:5px solid #08766f}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{color:#006c62;font-size:14px;font-weight:700}footer{font-size:13px;color:#4b6570;border-top:1px solid #bdcdd1;margin-top:18px;padding-top:10px}
+h1,h2,h3,p{margin:0}h1{font-size:29px;margin:9px 0;line-height:1.4}h2{font-size:20px;margin:21px 0 8px}h3{font-size:16px}p{margin:6px 0}strong,a,h2 span{color:#006e63}h2 span{margin-right:10px;font-size:.88em}
+button,kbd{font:inherit;border:1px solid #97bfbc;background:#f6fbfa;color:#07665c;padding:3px 12px;border-radius:5px}button{cursor:pointer}kbd{font-size:.92em;white-space:nowrap;padding:0 6px;font-weight:650}
+code,pre{font:.95em/1.5 "Liberation Mono",Consolas,monospace;overflow-wrap:anywhere}pre{white-space:pre-wrap;padding:12px 15px;border-radius:6px;background:#173b4b;color:#f8fffc;margin:9px 0}
+aside{border-left:3px solid #178475;background:#e9f5f1;padding:9px 14px;margin:12px 0;font-size:14px}aside.warn{color:#754514;border-color:#d18a33;background:#fff6e7}.hint{color:#456373;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid div{padding:10px 13px;border:1px solid #bfd6d6;border-radius:5px;font-size:14px}
+ol{margin:4px 0;padding-left:1.5em}li{margin:5px 0}li::marker{color:#006c62;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid #cbdce0}th{background:#143b4c;color:white}td:first-child{width:30%;font-weight:600;background:#f3f7f9}
+@media screen and (max-width:720px){main{margin:0}article{padding:18px 16px}.grid{grid-template-columns:1fr;gap:6px}h1{font-size:23px}h2{font-size:18px}body{font-size:15px}header{font-size:12px}button{padding:3px 7px}td,th{padding:6px}td:first-child{width:33%}}
+@page{size:A4;margin:13mm 14mm}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:white;font-size:10pt;line-height:1.43}main{margin:0}article{margin:0;padding:10px 0 0;break-after:page}article:last-child{break-after:auto}h1{font-size:18pt;margin:6px 0}h2{font-size:12.5pt;margin:13px 0 5px}h3{font-size:10.5pt}aside,.grid div,.hint,table{font-size:9.4pt}aside{padding:6px 10px;margin:7px 0}header,footer{font-size:9pt}footer{margin-top:10px}pre{padding:8px 12px;margin:6px 0}li{margin:4px 0}.no-print,button{display:none}td,th{padding:5px 8px}p{margin:4px 0}}
+
+
+summary{color:#006e63;font-weight:600;cursor:pointer}details img,figure img{display:block;width:100%;height:auto;margin:9px 0}figure{margin:12px 0}figcaption{font-size:13px;color:#48616b}
+.steps td:first-child{width:24%}
+.keys td:first-child{width:30%}.keys td{padding:6px 9px}
+@media screen and (max-width:560px){.steps,.keys{font-size:13px}.steps td:first-child{width:31%}kbd{padding:0 3px}.steps td,.steps th,.keys td{padding:6px 4px}.keys td:first-child{width:34%}}
+@media print{h2{margin-top:11px}.steps td,.steps th,.keys td{padding:4px 7px}.grid p{margin:3px 0}kbd{font-size:.95em}code{font-size:.91em}}
+</style>
+<main>
+<article>
+<header><span>PiPER-X　/　B 臂 · can1</span><span>P5　/　54 条采集</span><button onclick="window.print()">打印 / 存为 PDF</button></header>
+<h1>P5 回座示教 · 先自动复位，再白桌取盒</h1>
+<div class="grid"><div><strong><a href="#reset">先采 19–54　空爪自动复位 ↓</a></strong><p>共 36 条。空爪到达指定 P5，停稳后可微调位置和姿态，再调宽装盒。</p></div><div><strong><a href="#pick">再采 01–18　白桌自主取盒 ↓</a></strong><p>共 18 条。自主抓取并移至 P5，保留自然抓姿。</p></div></div>
+<h2>打开工作台</h2>
+<pre>ssh -X -C danny@192.168.137.40 'cd /home/danny/TubesPickAndPlace/projects/piperx_capture &amp;&amp; QT_X11_NO_MITSHM=1 ./run.sh gui --config calibration_split_20261230_155227_726276.json'</pre>
+<p class="hint">当前 D455 遮罩按第 19 条从右侧入画的握姿重标。重新打开工作台后，核对 P5、入座和退清处的预览。第 19 条 19:39:33 的「查看原片」窗口标题应显示 <b>D455 已重标</b>。原图不变，右下角显示新遮罩。复制原片时一并保留同目录的 <code>raw.d455.json</code>。</p>
+<p>确认标定文件和录制目录，点 <strong>P5 回座清单</strong>。首页的“示教采集”供自由录制使用。保持同一录制目录即可续采。</p>
+<p class="hint">重新打开清单时，按 <b>19 → 54 → 01 → 18</b> 的顺序选中第一条未录或需补采的任务，跳过合格和待复核条目。可手动选行，选中不会启动运动。编号和导出顺序仍与原表一致。</p>
+<details class="no-print"><summary>查看清单 · 默认从第 19 条开始</summary><img src="p5_ledger.png" alt="第 19 条选中，右下角为自动复位与调爪按钮"></details>
+<h2 id="reset"><span>19–54</span>空爪自动复位与装盒</h2>
+<p>先核对本条计划偏差和现场净空。第 19 条用绿盒、重载，目标左座。机械臂自动到标准 P5 绕基座 Z 轴 +1.5° 的姿态。盒子在夹爪里“夹持偏深”由操作员用工装准备。</p>
+<ol>
+<li><strong>空爪预检。</strong>结束示教或回放，空爪退清并停稳。点 <b>自动复位与调爪… → 复位预检</b>，只读反馈并检查目标和路径。</li>
+<li><strong>确认移动。</strong>核实人员撤出、路径净空、急停可用。勾选并点 <b>确认空爪移动</b>。B 臂从当前位姿沿关节空间路径前往本条 P5。核对相对本条目标的误差，<b>位置 ≤ 1.5 mm、姿态 ≤ 0.3°</b>。等待停稳和保持确认，全程不装盒。</li>
+<li><strong>基座位置与姿态微调（可跳过）。</strong>仅在空爪到位停稳后、锁定装盒前可用。<br>
+<b>位置 ΔXYZ</b> 从本条清单值开始。选择 0.5、1 或 2 mm 步长，点 X、Y、Z 的 − / +。相对标准 P5 的位置总偏移限于 X、Y 各 ±4 mm，Z ±3 mm。第 20 条的 Y 从 +4 减 0.5 后为 +3.5 mm。<br>
+<b>附加转角</b> 相对本条清单姿态，步长 0.5°、1° 或 1.5°，每轴限 ±1.5°。位置与角度可分别调整，也能一起执行。<b>还原位置</b> 恢复清单 ΔXYZ，<b>转角清零</b> 恢复清单姿态，<b>撤销编辑</b> 恢复上次生效的目标。<br>
+核对待执行目标。确认空爪、人员撤离和路径净空后，勾选并点 <b>执行微调</b> 才会移动。等停稳后查看 <b>到位实测 ΔXYZ</b>。步长表示目标变化，实际位移可能有差异。锁定后禁用微调，下次复位从本条清单目标开始。</li>
+<li><strong>停稳调宽。</strong>用 ±1、±5 或 60、75、90 mm 预设更改目标，范围 50–90 mm。确认空爪净空、勾选并点 <b>执行调宽</b> 才会动作。目标和实测开度均达到 60 mm 后点 <b>锁定调节，准备装盒</b>，等待锁定提示。</li>
+</ol>
+<details open class="no-print"><summary>查看基座位置与姿态微调 · 第 19 条离线演示</summary><img src="p5_xyz.png" alt="待执行 ΔXYZ（−1，+1，+1）mm，基座 Z 轴附加转角 −0.5°，使用第 19 条历史反馈和模拟开度演示"></details>
+<aside class="warn"><b>手指不得伸入夹口。</b> 界面锁定只禁用调节，不能替代安全隔离。使用独立支承和上料工具。没有合适的防护和支承时请勿装盒。</aside>
+<ol start="5">
+<li><strong>定位和夹持。</strong>按手内抓姿要求放好盒子。独立支承可靠，手和工具退出夹口后，单独勾选并点 <b>确认夹持至 55 mm</b>。驱动力指令仍为 1 N。查看实测开度和力反馈，开度须在 51–57.5 mm 内，力反馈须小于 −0.18 N，同时稳定至少 0.2 秒。未确认持盒时保持独立支承，不进入示教。</li>
+<li><strong>人工接管。</strong>等待夹持、停稳和控制进程退出确认。核实持盒状态，再按工位规程切换至原厂拖动示教记录状态。勾选后点 <b>进入拖动示教</b>，复核实测偏差后录制。</li>
+</ol>
+<aside class="warn">异常时点 <b>请求停止</b> 或按 <kbd>Esc</kbd>。已发出的调爪命令仍可能继续执行。保持净空与支承，按工位规程处置。软件停止不能替代实体急停。</aside>
+<p class="hint">轨迹结束后最多等待 5 秒。若提示位姿超限、未停稳或控制器未就绪，暂停装盒并检查工位。预检只覆盖关节限位及近似桌面、底面和盒座区域，未覆盖所有现场障碍物或自碰撞。请遵守工位规程，参阅 <a href="https://www.osha.gov/otm/section-4-safety-hazards/chapter-4">机器人系统防护指引</a>。</p>
+</article>
+<article>
+<header><span>PiPER-X　/　B 臂 · can1</span><span>P5　/　白桌取盒与录制</span></header>
+<h2 id="pick"><span>01–18</span>白桌取盒预检</h2>
+<details class="no-print"><summary>查看第 54 条与第 01 条的衔接</summary><img src="reset_list.png" alt="清单第 54 条下方为第 01 条，选中后入口切换为自主取盒至 P5"></details>
+<p>第 01 条用红盒、轻载，目标右座。称量盒子和内容物总重。白桌识别区只放一个目标盒，盒盖向上，边缘平行桌边。结束示教和回放，确认 B 臂空爪停稳，退出其他控制和录像程序。</p>
+<p>选中条目 → <strong>自主取盒至 P5…</strong> → <strong>取盒预检</strong>。默认 V8-C，可选 Roll-JEPA E3-C。预检校验模型、相机身份、B 臂反馈和起步路径，不发送运动指令。</p>
+<details class="no-print"><summary>查看自主取盒窗口</summary><img src="autopick.png" alt="自主取盒窗口的预检、启动确认和人工接管三个区域"></details>
+<h3>分两步确认运动</h3>
+<aside class="warn"><b>第一次确认就会运动。</b> 确认全程净空、人员撤离、急停可用并全程监看。勾选后点 <b>确认启动并移至取盒起点</b>，程序调爪至 40 mm，并从当前位置直接 MoveJ 到取盒起点。</aside>
+<p>起点停稳后，核对独立 <b>PICK</b> 预览中的绿框、盒色和实物。确认现场净空，单击 PICK 窗口，按 <kbd>Enter</kbd> 放行一次取盒。B 臂自主抓盒并移向 P5。盒色不符不会放行。</p>
+<aside class="warn">PICK 窗口按 <kbd>空格</kbd>、<kbd>Esc</kbd> 或 <kbd>Q</kbd>，或在工作台点 <b>请求停止</b>。软件停止不能替代实体急停。异常中止后先核实工位、夹爪和保持状态，禁止从中途或持盒姿态直接重启。</aside>
+<h3>确认停稳，人工接管</h3>
+<p>等待工作台显示 <strong>P5 已到达，原位保持已确认，取盒进程已退出</strong>。核实实物和持盒状态，按工位规程人工接管，进入原厂拖动示教记录状态，保留自然抓姿。勾选接管确认，点 <strong>进入拖动示教</strong>。接管后若示教相机连接失败，可从原窗口重连，程序不会重新取盒。</p>
+<h2><span>01–54</span>录一条回座示教</h2>
+<p class="hint">第 19–54 条的首次到位误差相对本条清单目标，微调和持盒交接误差相对各自生效目标。复核窗口显示最终 ΔXYZ 目标和附加角度，原片和训练文件保留首次到位、历次微调和持盒交接实测值。录制起点偏差仍相对标准 P5 计算。</p>
+<details class="no-print"><summary>查看复核界面 · 模拟数据</summary><img src="p5_review.png" alt="登记窗口中的空爪到位误差、持盒交接误差与录制起点偏差"></details>
+<ol><li>确认示教反馈、三路画面及 D455 遮罩。持盒在 P5 停稳后点 <strong>开始录制</strong>。</li>
+<li>拖动示教完成入座、松爪和退清，不直接用手扶正盒子。点 <strong>已退清 · 续录 1 秒</strong> 并保持静置。</li>
+<li>点 <strong>查看原片</strong>，核实录像和反馈，登记总重、手内抓姿、推次数、重抓次数等。选择同步复核与采集结果，点 <strong>保存登记</strong>。只有合格示教进入训练数据。</li></ol>
+<p class="hint">每次交接只录一条。退出示教后按工位规程复位，再从清单选择下一条或补采。原片及合格训练文件保留取盒报告关联或复位交接信息。自主取盒、复位及调爪过程不并入回座示教。</p>
+<footer><span>□ 持盒稳定　□ 反馈正常　□ 顶部遮罩　□ 退清静置</span><span>记录人 __________</span></footer>
+</article></main></html>

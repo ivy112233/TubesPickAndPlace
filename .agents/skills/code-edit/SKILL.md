@@ -26,7 +26,7 @@ description: 在 TubesPickAndPlace 中定位代码问题、修复缺陷、实现
 | 单管分拣 | 从仓库根目录运行 `scripts/python.sh V4 -m pytest test -q`，可将 `test` 换成子项目内的测试文件或用例 |
 | 整盒搬运 | 使用该项目的 Python 环境，在 `projects/box_transfer/` 下运行 `python3 -m pytest test -q` 或相关用例 |
 | 遥操作 | 在 `projects/teleop/` 中按包运行 `colcon test --packages-select <包名>`，再检查 `colcon test-result --verbose` |
-| 手动示教 | 按 `projects/piperx_teach/README.md` 选择对应工位的离线演示，先核实脚本是否访问设备 |
+| 手动示教 | 在 `projects/piperx_capture/` 运行 `./run.sh test` 或 `./run.sh demo` 做离线验证。标定和录制入口会访问设备 |
 
 改代码不授予实机操作权限。先核实启动行为，尤其是 Grid02 实机窗口在启动时就可能驱动夹爪。未经明确授权不连接现场设备或驱动机械臂。使用临时输出或新的运行目录，保留原始标定和历史数据。
 

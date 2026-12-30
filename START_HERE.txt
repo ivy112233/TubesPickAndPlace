@@ -16,7 +16,8 @@ B 臂 · 整盒搬运
   取盒、放盒与采集    projects/box_transfer/README.md
 
 其他工作站工具
-  手动示教与双相机    projects/piperx_teach/README.md
+  B 臂三相机拖动示教  projects/piperx_capture/README.md
+  离线示范与格式检查  ./projects/piperx_capture/run.sh demo
   Quest 与三路录像    projects/teleop/README.md
   单次真机任务录制    scripts/record_real.md
 

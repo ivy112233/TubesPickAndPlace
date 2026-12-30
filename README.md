@@ -10,7 +10,7 @@ A 臂负责在试管架之间抓放单支试管，B 臂负责在固定盒座和�
 | A 臂 · Grid02 直指版 PPO 抓放、模型自检和更新权重 | [操作指南](projects/tube_sorting/START_HERE.md#grid02-实机流程) · [标定与控制](projects/tube_sorting/ppo/README.md) | [ppo](projects/tube_sorting/ppo/) |
 | B 臂 · 盒座取盒、白桌放盒和取回 | [整盒搬运](projects/box_transfer/README.md) · [示范采集](projects/box_transfer/docs/demonstrations.md) | [tube_box_transfer](projects/box_transfer/src/tube_box_transfer/) |
 | B 臂 · 训练和验证 ACT、Diffusion Policy | [训练说明](projects/box_transfer/training/README.md) | [training](projects/box_transfer/training/) |
-| 手动拖动示教、双相机采集 | [PiPER-X 示教](projects/piperx_teach/README.md) | [piperx_teach](projects/piperx_teach/) |
+| B 臂 · can1 拖动示教、三路 RGB 采集与 D455 动态遮罩 | [PiPER-X 三相机示教](projects/piperx_capture/README.md) | [piperx_capture](projects/piperx_capture/) |
 | Quest 遥操作、三路 RGB 录像 | [遥操作说明](projects/teleop/README.md) | [teleop/src](projects/teleop/src/) |
 | 按单次任务同步录制相机与机械臂反馈 | [真机录制说明](scripts/record_real.md) | [record_real.py](scripts/record_real.py) |
 
@@ -42,7 +42,7 @@ Grid02 实机使用固定标定、本次双相机观测和机械臂反馈。**�
 | --- | --- |
 | [projects/tube_sorting/](projects/tube_sorting/) | 单管分拣的两套方法，项目内的 [common/](projects/tube_sorting/common/) 只服务于单管工位 |
 | [projects/box_transfer/](projects/box_transfer/) | 整盒任务、点位、训练与验证，统一入口为 [box-arm](projects/box_transfer/box-arm) |
-| [projects/piperx_teach/](projects/piperx_teach/) · [projects/teleop/](projects/teleop/) | 手动示教和 Quest 遥操作，分别维护运行环境 |
+| [projects/piperx_capture/](projects/piperx_capture/) · [projects/teleop/](projects/teleop/) | B 臂被动拖动示教和 Quest 遥操作 |
 | [projects/common/](projects/common/) | 两个机械臂项目共用的几何、运动学、轨迹和日志模块 |
 | [scripts/](scripts/) · [pyAgxArm/](pyAgxArm/) | 工作站启动与录制工具、机械臂 SDK |
 | [code-edit](.agents/skills/code-edit/SKILL.md) · [repo-organize](.agents/skills/repo-organize/SKILL.md) | 本仓库的代码修改、目录归属、命名和清理规范 |

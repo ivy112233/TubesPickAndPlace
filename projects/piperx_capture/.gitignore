@@ -1,0 +1,4 @@
+.deps/
+sessions/
+calibration*.json
+*.partial

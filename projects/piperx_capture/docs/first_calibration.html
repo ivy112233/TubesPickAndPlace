@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PiPER-X · D455 几何遮罩与首次标定现场表</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8eff0;color:#163547;font:16px/1.63 "Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:22px auto}article{background:white;padding:32px 46px;margin-bottom:20px;border-top:5px solid #08766f}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{color:#006c62;font-size:14px;font-weight:700}footer{font-size:13px;color:#4b6570;border-top:1px solid #bdcdd1;margin-top:18px;padding-top:10px}
+h1,h2,h3,p{margin:0}h1{font-size:29px;margin:9px 0;line-height:1.4}h2{font-size:20px;margin:21px 0 8px}h3{font-size:16px}p{margin:6px 0}strong,a,h2 span{color:#006e63}h2 span{margin-right:10px;font-size:.88em}
+button,kbd{font:inherit;border:1px solid #97bfbc;background:#f6fbfa;color:#07665c;padding:3px 12px;border-radius:5px}button{cursor:pointer}kbd{font-size:.92em;white-space:nowrap;padding:0 6px;font-weight:650}
+code,pre{font:.95em/1.5 "Liberation Mono",Consolas,monospace;overflow-wrap:anywhere}pre{white-space:pre-wrap;padding:12px 15px;border-radius:6px;background:#173b4b;color:#f8fffc;margin:9px 0}
+aside{border-left:3px solid #178475;background:#e9f5f1;padding:9px 14px;margin:12px 0;font-size:14px}aside.warn{color:#754514;border-color:#d18a33;background:#fff6e7}.hint{color:#456373;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid div{padding:10px 13px;border:1px solid #bfd6d6;border-radius:5px;font-size:14px}
+ol{margin:4px 0;padding-left:1.5em}li{margin:5px 0}li::marker{color:#006c62;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid #cbdce0}th{background:#143b4c;color:white}td:first-child{width:30%;font-weight:600;background:#f3f7f9}
+@media screen and (max-width:720px){main{margin:0}article{padding:18px 16px}.grid{grid-template-columns:1fr;gap:6px}h1{font-size:23px}h2{font-size:18px}body{font-size:15px}header{font-size:12px}button{padding:3px 7px}td,th{padding:6px}td:first-child{width:33%}}
+@page{size:A4;margin:13mm 14mm}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:white;font-size:10pt;line-height:1.43}main{margin:0}article{margin:0;padding:10px 0 0;break-after:page}article:last-child{break-after:auto}h1{font-size:18pt;margin:6px 0}h2{font-size:12.5pt;margin:13px 0 5px}h3{font-size:10.5pt}aside,.grid div,.hint,table{font-size:9.4pt}aside{padding:6px 10px;margin:7px 0}header,footer{font-size:9pt}footer{margin-top:10px}pre{padding:8px 12px;margin:6px 0}li{margin:4px 0}.no-print,button{display:none}td,th{padding:5px 8px}p{margin:4px 0}}
+
+
+summary{color:#006e63;font-weight:600;cursor:pointer}details img,figure img{display:block;width:100%;height:auto;margin:9px 0}figure{margin:12px 0}figcaption{font-size:13px;color:#48616b}
+.steps td:first-child{width:24%}
+.keys td:first-child{width:30%}.keys td{padding:6px 9px}
+@media screen and (max-width:560px){.steps,.keys{font-size:13px}.steps td:first-child{width:31%}kbd{padding:0 3px}.steps td,.steps th,.keys td{padding:6px 4px}.keys td:first-child{width:34%}}
+@media print{h2{margin-top:11px}.steps td,.steps th,.keys td{padding:4px 7px}.grid p{margin:3px 0}kbd{font-size:.95em}code{font-size:.91em}}
+</style>
+<main>
+<article>
+<header><span>PiPER-X　/　B 臂　·　can1</span><span>01　准备与外参</span><button onclick="window.print()">打印 / 存为 PDF</button></header>
+<h1>首次标定 · 双相机与分段遮罩</h1>
+<aside><strong>已有 D455 外参且机位未变</strong>　无需重新摆板。选原标定文件，点<strong>录制遮罩视频</strong> → <strong>开始录像</strong>。按画面左、中、右各停 2 秒，再走一遍常用轨迹。点<strong>停止并保存</strong>，告诉助手“遮罩视频已录好”。标注后在<strong>视频标注复核</strong>中确认并另存。也可<a href="#arm">手动调点</a>。</aside>
+<details open class="no-print"><summary>从本机打开新版工作台并录制视频</summary>
+<pre>ssh -X -C danny@192.168.137.40 'cd /home/danny/TubesPickAndPlace/projects/piperx_capture &amp;&amp; QT_X11_NO_MITSHM=1 ./run.sh gui'</pre>
+<ol><li>按工位规程做好拖动准备。等右上角显示“设备就绪”后再录像。仅打开 D455，原图不带遮罩，逐帧配对 can1 关节角。</li>
+<li>保持正常握姿，小臂从同一边入画，覆盖左右移动中容易漏遮的位置。若保存时提示三处距离太近，扩大横向范围补录。</li>
+<li>默认录像在主机 <code>sessions/mask_video_*/</code> 下，无需上传。标注完成后打开“视频标注复核”，选择该段 <code>d455.avi</code>，慢放对比原图与遮罩。确认手掌、小臂遮全，夹指和目标可见后点“保存并退出”。</li></ol>
+</details>
+<h2><span>01</span>准备工位</h2>
+<div class="grid"><div><strong>首次求外参时固定 ChArUco 板</strong><p>5 列 × 7 行，方格 50 mm，码边 37.5 mm，DICT_4X4_50。核对底部 100 mm 参考线与 250 × 350 mm 图案，避免缩印、弯曲、反光。</p></div>
+<div><strong>保持相机安装固定</strong><p>板平贴硬质底板，让两台相机都能看到。标定期间固定板、底座和 D455，D435i 支架与法兰保持刚性连接。D415 仅在录制时打开。</p></div></div>
+<p>按工位规程检查独立支撑、急停、线缆，退出其他控制和录像程序。</p>
+<p><strong>首次标定和调整遮罩无需进入示教模式。</strong> B 臂可保持待机或 CAN 控制模式。确认 can1 为 1 Mbit/s，反馈正常，无故障或轨迹回放。每次采样前等机械臂停稳。</p>
+<aside class="warn">夹爪保持开度模式，无需切换使能状态、闭合或调零。程序只读，退出不会停机。</aside>
+<h2><span>02</span>在机旁图形桌面启动</h2>
+<pre id="command">cd /home/danny/TubesPickAndPlace/projects/piperx_capture
+./run.sh gui</pre>
+<p>没有外参或安装变化时点击 <strong>首次标定</strong>。默认保存到 <code>calibration.json</code>，已有文件请另存。</p>
+<details class="no-print"><summary>查看工作台首页</summary><img src="launcher_p5.png" alt="中文工作台顶部的录制遮罩视频和视频标注复核入口"></details>
+<h2><span>03</span>双相机标定</h2>
+<p>左侧 D455，右侧 D435i。右上角显示“设备就绪”后，点击下方按钮。等待时查看画面下方的提示。</p>
+<table class="steps"><thead><tr><th>点击按钮</th><th>现场操作</th></tr></thead><tbody>
+<tr><td>锁定顶视参考</td><td>让顶部看全板，临时遮住板外同编号的方码。确认绿圈落在黑白格交点后点击左下角按钮，检查左侧出现“参考已锁定”。保持标定板固定。</td></tr>
+<tr><td>采集腕部姿态</td><td>腕部看清板并停稳后，每个姿态点击一次。改变位置和高度，绕至少两个不平行的轴改变倾角。建议采 15–20 组。点错可撤销上次采样。</td></tr>
+<tr><td>求解外参</td><td>查看两台相机的重投影误差。增减样本后重新求解。</td></tr>
+<tr><td>验证外参</td><td>换一个新姿态，停稳后点击。两路都能看清标定板时，可查看跨相机预测误差。</td></tr>
+<tr><td>编辑遮罩</td><td>确认误差后点击。进入第 2 页的三位置标定。</td></tr>
+</tbody></table>
+<details open class="no-print"><summary>双相机标定窗口 · 离线模拟</summary><img src="joint_collect.png" alt="模拟标定窗口，左下方的绿色按钮用于锁定顶视参考"></details>
+<aside>每次观测至少需要 4 个不同且非共线的内角点。若跨相机误差随姿态明显增大，检查板和支架是否移动、采样时是否停稳。</aside>
+<footer><span>板被碰动时点击“退出”，固定后重新标定</span><span>下一页　三位置分段遮罩 →</span></footer>
+</article>
+<article id="arm">
+<header><span>PiPER-X　/　D455 RGB</span><span>02　三位置标定与实时预览</span></header>
+<h1>手掌跟随腕部，小臂连到画面边缘</h1>
+<p>需要手动调整时，点击<strong>三位置遮罩</strong>并选择另存路径，或在录像复核中<strong>展开微调</strong>。新做双相机标定时点击<strong>编辑遮罩</strong>进入此页。</p>
+<h2><span>01</span>定格左、中、右三个位置</h2>
+<ol>
+<li><strong>选入画边。</strong>看 D455 画面，选择小臂从哪条边进入。三位共用一条边。默认右边，可改成下边、左边或上边。</li>
+<li><strong>定格左位。</strong>按顶视画面判断左右。腕部在常用范围左侧停稳后，点“定格左位”。定格只锁住画面与对应关节数据，程序不控制机械臂。</li>
+<li><strong>调整手掌。</strong>在左图拖动绿色区域内部或 1–4 号点，框住手掌和握柄。别把整个小臂框进去。</li>
+<li><strong>调整小臂。</strong>沿画面边缘拖动橙色 A、B，让两点夹住整段袖口或前臂。看右图，手与小臂应被遮住，夹指、试管和目标孔应可见。点“确认左位”。</li>
+<li><strong>中位、右位重复操作。</strong>每次都要定格、调整、确认。腕部 X 从左到右递增，相邻至少相差 12 px。尽量覆盖实际行程，四点编号方向保持一致。</li>
+</ol>
+<figure class="no-print"><img src="joint_preview.png" alt="中位定格，左图编辑手掌四点和小臂入口 A、B，右图预览涂黑结果"><figcaption>离线模拟 · 定格中位。绿色手掌、橙色小臂和标记只在编辑区显示。</figcaption></figure>
+<h2><span>02</span>实时检查，确认后另存</h2>
+<p>看到 <strong>3 / 3</strong> 和“实时插值”后，检查左右移动、升降、转腕和远近端。程序根据腕部横坐标在相邻两位之间平滑调整手掌和小臂。超出范围时沿用最近端的参数，手掌仍跟随腕部。</p>
+<table class="keys"><tbody>
+<tr><td>小臂侧面漏出</td><td>点击“左位 / 中位 / 右位”重采相应位置。用“+2 px”微调小臂余量，默认 12 px，三位共用。夹指被挡时缩小手掌或减少余量。</td></tr>
+<tr><td>手掌位置不准</td><td>定格后选“整体”或点号并按方向按钮微调。可缩放、旋转或改变投影高度。撤销或还原仅影响当前定格的轮廓与入口。</td></tr>
+<tr><td>选错位置或入画边</td><td>用“取消定格”放弃本次修改。需换边时点“重采三位”，只清空窗口内的三位记录。</td></tr>
+<tr><td>保存并退出</td><td>三位均已确认、设备就绪、实时预览有效时可保存。切换站位或握姿后重新检查。首次标定时重新求解外参会清空当前遮罩进度。</td></tr>
+</tbody></table>
+<details class="no-print"><summary>查看三位确认后的实时插值预览</summary><img src="interpolated.png" alt="离线模拟的实时插值预览，显示三处腕部横坐标和保存按钮"></details>
+<aside><strong>下次启动请选新文件。</strong>保存后本次工作台自动选用新配置。下次用“选择文件”打开另存的 JSON。旧配置仍使用旧四边形。仅 D455 应用遮罩，腕部和侧面保留原图。</aside>
+<h2><span>03</span>示教采集</h2>
+<aside class="warn">P5 回座请打开 <a href="p5_capture.html">54 条采集操作说明</a>。先采 19–54，空爪自动复位，停稳后单独调宽、装盒并夹持。再采 01–18，确认启动会调爪并移至取盒起点。两组都在 P5 持盒停稳并确认交接后由操作员接管。以下为自由示教。</aside>
+<p>正式录制需要原厂拖动示教记录状态。<a href="https://cdn.shopify.com/s/files/1/0551/0630/6141/files/PIPER_X_USER_MANUAL.pdf?v=1791861496#page=25">示教绿灯常亮为记录，闪烁为回放</a>。重新进入记录会清除上一条控制器示教轨迹。</p>
+<p>确认标定文件和录制目录，点击“示教采集”。确认右下角显示“三位置分段”，检查三路画面和夹爪宽度后点击“开始录制”。结束时点击“结束录制”，再选择“成功并导出”“标记失败”或“标记中断”。等待保存完成再录下一条。</p>
+<p class="hint">“夹爪宽度”显示控制器反馈值（毫米），新录制直接换算为米保存。</p>
+<footer><span>□ 双路预测　□ 遮罩覆盖　□ 夹指可见　□ 夹爪开度</span><span>记录人 __________</span></footer>
+</article>
+</main>
+</html>
